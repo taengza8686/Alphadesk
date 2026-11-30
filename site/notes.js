@@ -784,25 +784,72 @@ async function ntMviewLoad(force) {
     NT_MV.data = j; ntMviewDraw(false);
   } catch (e) { box.innerHTML = `<div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-rose-300 text-sm mt-2">${esc(e.message || e)}</div>`; }
 }
-function ntMviewSpark(days) {
+// 시장 공포·탐욕 지수(사이트 01 화면, 종가 기준) — Daily Review 날짜 D는 한국 시간 기준이라 D 이전 마지막 미국 종가와 맞춤
+function ntFgSeries() { const h = (typeof DATA !== 'undefined' && DATA?.fearGreed?.history) || null; return h && h.d?.length ? h : null; }
+function ntFgIdxBefore(fg, date) { let lo = 0, hi = fg.d.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (fg.d[m] < date) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+function ntMvCompare(days) {
+  const fg = ntFgSeries(); if (!fg || !days?.length) return null;
+  const pairs = days.map(d => ({ d, i: ntFgIdxBefore(fg, d.date) })).filter(p => p.i >= 0);
+  const corr = (a, b) => { const n = a.length; if (n < 12) return null; const ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;
+    let sab = 0, sa = 0, sb = 0; for (let k = 0; k < n; k++) { sab += (a[k] - ma) * (b[k] - mb); sa += (a[k] - ma) ** 2; sb += (b[k] - mb) ** 2; } return sa && sb ? sab / Math.sqrt(sa * sb) : null; };
+  const lags = [];
+  for (let L = -5; L <= 5; L++) {   // L>0: 내 View 뒤 L거래일의 시장 지수와 비교(=내 판단이 앞섬)
+    const ps = pairs.filter(p => p.i + L >= 0 && p.i + L < fg.v.length && isNum(fg.v[p.i + L]));
+    lags.push({ L, n: ps.length, r: corr(ps.map(p => p.d.score), ps.map(p => fg.v[p.i + L])) });
+  }
+  const last = Date.parse(days[days.length - 1].date), win = { '1W': 7, '1M': 30, '3M': 91 }, avg = {};
+  for (const [k, n] of Object.entries(win)) { const ps = pairs.filter(p => Date.parse(p.d.date) > last - n * 86400000); avg[k] = ps.length ? Math.round(ps.reduce((a, p) => a + fg.v[p.i], 0) / ps.length) : null; }
+  const ok = lags.filter(x => x.r != null);
+  const best = ok.length ? ok.reduce((a, b) => (b.r > a.r ? b : a)) : null, same = lags.find(x => x.L === 0);
+  return { fg, pairs, lags, best, same, avg, asOf: fg.d[fg.d.length - 1] };
+}
+function ntMviewSpark(days, cmp) {
   if (!days?.length) return '';
-  const W = 640, H = 120, pl = 26, pr = 8, pt = 8, pb = 18, n = days.length;
-  const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), y = v => pt + (100 - v) * (H - pt - pb) / 100;
-  const last = Date.parse(days[n - 1].date);
-  const band = (d0, col) => { const i = days.findIndex(d => Date.parse(d.date) > last - d0 * 86400000); return i < 0 ? '' : `<rect x="${x(i) - 3}" y="${pt}" width="${W - pr - x(i) + 3}" height="${H - pt - pb}" fill="${col}"/>`; };
-  const pts = days.map((d, i) => `${x(i).toFixed(1)},${y(d.score).toFixed(1)}`).join(' ');
-  const ma = days.map((d, i) => { const w = days.slice(Math.max(0, i - 4), i + 1); return `${x(i).toFixed(1)},${y(w.reduce((a, b) => a + b.score, 0) / w.length).toFixed(1)}`; }).join(' ');
+  const W = 640, H = 140, pl = 26, pr = 8, pt = 8, pb = 18;
+  const t0 = Date.parse(days[0].date) - 86400000, t1 = Math.max(Date.parse(days[days.length - 1].date), cmp ? Date.parse(cmp.asOf) : 0) + 86400000;
+  const x = d => pl + (Date.parse(d) - t0) / (t1 - t0) * (W - pl - pr), y = v => pt + (100 - v) * (H - pt - pb) / 100;
+  const last = Date.parse(days[days.length - 1].date);
+  const band = (n, col) => { const xs = x(new Date(last - n * 86400000).toISOString().slice(0, 10)); return `<rect x="${Math.max(pl, xs)}" y="${pt}" width="${W - pr - Math.max(pl, xs)}" height="${H - pt - pb}" fill="${col}"/>`; };
+  const pts = days.map(d => `${x(d.date).toFixed(1)},${y(d.score).toFixed(1)}`).join(' ');
+  const ma = days.map((d, i) => { const w = days.slice(Math.max(0, i - 4), i + 1); return `${x(d.date).toFixed(1)},${y(w.reduce((a, b) => a + b.score, 0) / w.length).toFixed(1)}`; }).join(' ');
+  let fgLine = '';
+  if (cmp) { const f = cmp.fg, seg = []; f.d.forEach((d, i) => { const t = Date.parse(d); if (t >= t0 && t <= t1 && isNum(f.v[i])) seg.push(`${x(d).toFixed(1)},${y(f.v[i]).toFixed(1)}`); });
+    fgLine = seg.length ? `<polyline points="${seg.join(' ')}" fill="none" stroke="#f97316" stroke-width="1.6" stroke-dasharray="4 2" opacity="0.9"><title>시장 공포·탐욕 지수(종가 기준)</title></polyline>` : ''; }
   const ticks = [0, 50, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-dasharray="${v === 50 ? '3 3' : '0'}" stroke-width="0.6"/><text x="${pl - 4}" y="${y(v) + 3}" text-anchor="end" fill="#64748b" font-size="9">${v}</text>`).join('');
-  const lbl = [0, Math.floor(n / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" fill="#64748b" font-size="9">${days[i].date.slice(5)}</text>`).join('');
-  const dots = days.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="3" fill="${ntMvColor(d.score)}" style="cursor:pointer" onclick="ntGo('${d.page}')"><title>${esc(d.date)} · ${d.score} (${ntMvLabel(d.score)})\n${esc(d.title)}${d.why ? '\n' + esc(d.why) : ''}${d.keywords?.length ? '\n#' + esc(d.keywords.join(' #')) : ''}</title></circle>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="max-height:150px">${band(30, 'rgba(56,189,248,0.05)')}${band(7, 'rgba(56,189,248,0.08)')}${ticks}<polyline points="${pts}" fill="none" stroke="#475569" stroke-width="1"/><polyline points="${ma}" fill="none" stroke="#38bdf8" stroke-width="1.6"/>${dots}${lbl}</svg>
-    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500 mt-1"><span>● 일별 점수 (점을 누르면 그날 노트로 이동)</span><span style="color:#38bdf8">━ 최근 5회 평균</span><span>옅은 음영 = 1M · 진한 음영 = 1W</span></div>`;
+  const lbl = []; let lm = ''; days.forEach(d => { const m = d.date.slice(0, 7); if (m !== lm) { lm = m; const xm = Math.max(pl, x(m + '-01')); if (xm < W - pr - 20) lbl.push(`<text x="${xm}" y="${H - 4}" fill="#64748b" font-size="9">${+m.slice(5)}월</text>`); } });
+  const dots = days.map(d => `<circle cx="${x(d.date)}" cy="${y(d.score)}" r="3" fill="${ntMvColor(d.score)}" style="cursor:pointer" onclick="ntGo('${d.page}')"><title>${esc(d.date)} · ${d.score} (${ntMvLabel(d.score)})\n${esc(d.title)}${d.why ? '\n' + esc(d.why) : ''}${d.keywords?.length ? '\n#' + esc(d.keywords.join(' #')) : ''}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="max-height:170px">${band(30, 'rgba(56,189,248,0.05)')}${band(7, 'rgba(56,189,248,0.08)')}${ticks}${lbl.join('')}${fgLine}<polyline points="${pts}" fill="none" stroke="#475569" stroke-width="1"/><polyline points="${ma}" fill="none" stroke="#38bdf8" stroke-width="1.6"/>${dots}</svg>
+    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500 mt-1"><span>● 내 View 일별 점수 (점을 누르면 그날 노트로)</span><span style="color:#38bdf8">━ 최근 5회 평균</span>${cmp ? '<span style="color:#f97316">┅ 시장 공포·탐욕 지수(01 화면, 종가)</span>' : ''}<span>음영 = 1M · 1W</span></div>`;
+}
+function ntMvCompareHtml(cmp, P) {
+  if (!cmp) return '<div class="text-[11px] text-slate-500 mt-2">시장 공포·탐욕 지수 데이터를 불러오지 못해 비교선은 생략했습니다(01 화면 데이터 로딩 후 다시 열어 보세요).</div>';
+  const rows = ['1W', '1M', '3M'].map(k => { const a = P[k]?.score, b = cmp.avg[k], g = isNum(a) && isNum(b) ? a - b : null;
+    return `<td class="px-2 py-1 text-center font-mono"><span style="color:${ntMvColor(a)}">${a ?? '-'}</span> <span class="text-slate-600">vs</span> <span style="color:#f97316">${b ?? '-'}</span><div class="text-[10px] ${g == null ? 'text-slate-500' : g >= 0 ? 'text-lime-300' : 'text-rose-300'}">${g == null ? '' : (g >= 0 ? '+' : '') + g + 'p'}</div></td>`; }).join('');
+  const b = cmp.best, s0 = cmp.same, f2 = v => v == null ? '-' : (v >= 0 ? '+' : '') + v.toFixed(2);
+  let verdict = '비교할 날짜가 부족해 앞섬/뒤처짐을 판단하기 어렵습니다';
+  if (b && s0 && s0.r != null) {
+    const strong = b.r >= 0.3, gap = b.r - s0.r;
+    if (!strong) verdict = `두 지수의 상관이 약합니다(최대 ${f2(b.r)}) — 내 판단이 시장 데이터와 다른 축(펀더멘털·정책 해석 등)을 보고 있을 가능성`;
+    else if (b.L === 0 || gap < 0.05) verdict = `내 판단은 시장 심리와 거의 같은 날 움직입니다(같은 날 상관 ${f2(s0.r)})`;
+    else if (b.L > 0) verdict = `내 판단이 시장 심리보다 약 ${b.L}거래일 <b class="text-lime-300">앞서는</b> 경향(${b.L}거래일 뒤 시장 지수와 상관 ${f2(b.r)}, 같은 날 ${f2(s0.r)})`;
+    else verdict = `내 판단이 시장 심리보다 약 ${-b.L}거래일 <b class="text-amber-300">뒤따르는</b> 경향(${-b.L}거래일 전 시장 지수와 상관 ${f2(b.r)}, 같은 날 ${f2(s0.r)})`;
+  }
+  const bars = cmp.lags.map(l => { const v = l.r; const h = v == null ? 0 : Math.abs(v) * 26; const col = v == null ? '#334155' : v >= 0 ? (l.L === b?.L ? '#38bdf8' : '#475569') : '#7f1d1d';
+    return `<div class="flex flex-col items-center w-7" title="${l.L > 0 ? '내 View ' + l.L + '거래일 뒤 시장' : l.L < 0 ? '내 View ' + (-l.L) + '거래일 전 시장' : '같은 날'} · 상관 ${f2(v)} · ${l.n}쌍"><div class="h-7 flex items-end"><div style="height:${h}px;width:10px;background:${col};border-radius:2px"></div></div><div class="text-[9px] text-slate-500">${l.L > 0 ? '+' + l.L : l.L}</div></div>`; }).join('');
+  return `<div class="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+    <div class="text-xs font-bold text-orange-300 mb-2">내 View 심리 vs 시장 공포·탐욕 지수</div>
+    <table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="font-normal">1W 평균</th><th class="font-normal">1M 평균</th><th class="font-normal">3M 평균</th></tr></thead><tbody><tr>${rows}</tr></tbody></table>
+    <div class="text-[10px] text-slate-500 mt-1 text-center">왼쪽 = 내 View · 오른쪽 = 시장(같은 날짜들의 평균) · 차이 + = 내가 시장보다 낙관적</div>
+    <div class="flex items-end gap-3 mt-3"><div class="flex items-end">${bars}</div><div class="text-[11px] text-slate-500 leading-tight pb-3">← 내가 뒤따름 · 앞섬 →<br>막대 = 시점을 옮겨 본 상관계수</div></div>
+    <div class="text-[12px] text-slate-200 mt-1">${verdict}</div>
+    <div class="text-[10px] text-slate-500 mt-1">시장 지수 기준일 ${esc(cmp.asOf)} · 비교 ${cmp.pairs.length}일 · Daily Review 날짜는 한국 시간이라 그 전날(직전 미국 종가) 시장 지수와 짝지음 · 표본이 적어(약 50일) 참고용</div></div>`;
 }
 function ntMviewDraw(refreshing) {
   const box = $('nt-mview'); if (!box) return;
   const j = NT_MV.data || {}, r = j.result;
   if (!r) { box.innerHTML = `<div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-slate-500 text-sm mt-2">아직 정리된 결과가 없습니다</div>`; return; }
-  const P = r.periods || {}, tab = NT_MV.tab;
+  const P = r.periods || {}, tab = NT_MV.tab, cmp = ntMvCompare(r.days);
+  if (!cmp && (NT_MV.retry = (NT_MV.retry || 0) + 1) <= 6) setTimeout(() => { if (ntFgSeries()) ntMviewDraw(); }, 2500);   // 사이트 데이터가 늦게 오면 다시 그림
   const card = k => { const p = P[k] || {}, v = p.score;
     return `<button onclick="NT_MV.tab='${k}';ntMviewDraw()" class="text-left rounded-xl border ${tab === k ? 'border-sky-500/70 bg-slate-900' : 'border-slate-800 bg-slate-950/40 hover:bg-slate-900/60'} p-3">
       <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">${k}</span><span class="text-[10px] text-slate-500">${p.n || 0}일${p.from ? ' · ' + esc(p.from.slice(5)) + '~' + esc(p.to.slice(5)) : ''}</span></div>
@@ -818,12 +865,13 @@ function ntMviewDraw(refreshing) {
       ${NT.canEdit ? `<button onclick="ntMviewLoad(true)" ${NT_MV.busy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:text-white">다시 계산</button>` : ''}</div></div>
     <div class="grid grid-cols-3 gap-2">${['1W', '1M', '3M'].map(card).join('')}</div>
     <div class="text-[11px] mt-2">${trend}</div>
-    <div class="mt-3">${ntMviewSpark(r.days)}</div>
+    <div class="mt-3">${ntMviewSpark(r.days, cmp)}</div>
     <div class="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
       <div class="text-xs font-bold text-sky-300 mb-1">${tab} 요약 ${p.headline ? '· <span class="text-white">' + esc(p.headline) + '</span>' : ''}</div>
       ${p.points?.length ? `<ul class="list-disc pl-5 space-y-0.5 text-[12.5px] text-slate-200">${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<div class="text-xs text-slate-500">요약 없음</div>'}
       ${p.tone ? `<div class="text-[12px] text-slate-400 mt-2">말투·심리: ${esc(p.tone)}</div>` : ''}
       ${p.keywords?.length ? `<div class="flex flex-wrap gap-1 mt-2">${p.keywords.map(k => `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-[11px] text-slate-300">#${esc(k)}</span>`).join('')}</div>` : ''}</div>
+    ${ntMvCompareHtml(cmp, P)}
     <div class="text-[10px] text-slate-500 mt-2">심리 지수 = 기간 안 날짜별 점수의 평균. 날짜별 점수는 AI가 그날 [View]의 키워드·말투·방향 판단을 보고 매긴 값(100 Risk-On, 50 중립, 0 Risk-Off)이라 참고용입니다.${r.note ? ' ⚠️ ' + esc(r.note) : ''}</div>`;
 }
 async function ntSearch() {
