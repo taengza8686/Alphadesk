@@ -729,11 +729,14 @@ async function ntRenderOverview(host) {
   companies.forEach(c => { const f = ntEarnFolder(c); if (f) ntKids(f.id).forEach(q => quarters.push({ q, c, k: ntQKey(q.title) })); });
   quarters.sort((a, b) => String(b.q.updated_at || '').localeCompare(String(a.q.updated_at || '')));
   const latest = ntLatestMr();
+  setTimeout(() => ntMviewLoad(), 0);
   host.innerHTML = `<div class="grid xl:grid-cols-5 gap-5">
-    <div class="xl:col-span-3 bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+    <div class="xl:col-span-3 space-y-5">
+    <div id="nt-mview" class="bg-terminal-panel border border-terminal-border rounded-2xl p-5"><div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-slate-500 text-sm mt-2">불러오는 중…</div></div>
+    <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3"><div><div class="text-sm font-bold text-white">최신 Market Review</div><div class="text-[11px] text-slate-500">${esc(latest ? ntPath(latest.id).slice(1).map(p => p.title).join(' › ') : '-')}</div></div>
       ${latest ? `<button onclick="ntGo('${latest.id}')" class="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:text-white">전체 보기 →</button>` : ''}</div>
-      <div id="nt-ov-mr" class="ne-ro text-sm"><div class="text-slate-500 text-sm">불러오는 중…</div></div></div>
+      <div id="nt-ov-mr" class="ne-ro text-sm"><div class="text-slate-500 text-sm">불러오는 중…</div></div></div></div>
     <div class="xl:col-span-2 space-y-5">
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
         <div class="text-sm font-bold text-white mb-2">노트 검색</div>
@@ -761,6 +764,67 @@ async function ntRenderOverview(host) {
       NoteEditor.create(box, { html: part, editable: false });
     } catch (e) { $('nt-ov-mr').innerHTML = `<div class="text-rose-300 text-sm">${esc(e.message)}</div>`; }
   } else $('nt-ov-mr').innerHTML = '<div class="text-slate-500 text-sm">Market Review가 없습니다</div>';
+}
+// ---------------------------------------------------------------- [최근 Market View 요약 및 심리]
+const NT_MV = { tab: '1W', busy: false, data: null };
+const ntMvLabel = v => v == null ? '-' : v >= 80 ? '강한 Risk-On' : v >= 60 ? 'Risk-On' : v > 40 ? '중립' : v > 20 ? 'Risk-Off' : '강한 Risk-Off';
+const ntMvColor = v => v == null ? '#64748b' : v >= 80 ? '#22c55e' : v >= 60 ? '#a3e635' : v > 40 ? '#facc15' : v > 20 ? '#fb923c' : '#ef4444';
+async function ntMviewLoad(force) {
+  const box = $('nt-mview'); if (!box) return;
+  try {
+    let j = force ? null : await ntApi('mview');
+    if (!j || ((j.stale) && NT.canEdit && !NT_MV.busy)) {
+      if (j?.result) { NT_MV.data = j; ntMviewDraw(true); }
+      else if (NT_MV.data?.result) { NT_MV.busy = true; ntMviewDraw(true); NT_MV.busy = false; }
+      else box.innerHTML = `<div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-slate-400 text-sm mt-2">${NT.canEdit ? '[View] 항목을 정리하는 중… (최대 1분)' : '아직 정리된 결과가 없습니다'}</div>`;
+      if (!NT.canEdit) return;
+      NT_MV.busy = true;
+      try { j = await ntPost('mview', {}); } finally { NT_MV.busy = false; }
+    }
+    NT_MV.data = j; ntMviewDraw(false);
+  } catch (e) { box.innerHTML = `<div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-rose-300 text-sm mt-2">${esc(e.message || e)}</div>`; }
+}
+function ntMviewSpark(days) {
+  if (!days?.length) return '';
+  const W = 640, H = 120, pl = 26, pr = 8, pt = 8, pb = 18, n = days.length;
+  const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), y = v => pt + (100 - v) * (H - pt - pb) / 100;
+  const last = Date.parse(days[n - 1].date);
+  const band = (d0, col) => { const i = days.findIndex(d => Date.parse(d.date) > last - d0 * 86400000); return i < 0 ? '' : `<rect x="${x(i) - 3}" y="${pt}" width="${W - pr - x(i) + 3}" height="${H - pt - pb}" fill="${col}"/>`; };
+  const pts = days.map((d, i) => `${x(i).toFixed(1)},${y(d.score).toFixed(1)}`).join(' ');
+  const ma = days.map((d, i) => { const w = days.slice(Math.max(0, i - 4), i + 1); return `${x(i).toFixed(1)},${y(w.reduce((a, b) => a + b.score, 0) / w.length).toFixed(1)}`; }).join(' ');
+  const ticks = [0, 50, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-dasharray="${v === 50 ? '3 3' : '0'}" stroke-width="0.6"/><text x="${pl - 4}" y="${y(v) + 3}" text-anchor="end" fill="#64748b" font-size="9">${v}</text>`).join('');
+  const lbl = [0, Math.floor(n / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" fill="#64748b" font-size="9">${days[i].date.slice(5)}</text>`).join('');
+  const dots = days.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="3" fill="${ntMvColor(d.score)}" style="cursor:pointer" onclick="ntGo('${d.page}')"><title>${esc(d.date)} · ${d.score} (${ntMvLabel(d.score)})\n${esc(d.title)}${d.why ? '\n' + esc(d.why) : ''}${d.keywords?.length ? '\n#' + esc(d.keywords.join(' #')) : ''}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="max-height:150px">${band(30, 'rgba(56,189,248,0.05)')}${band(7, 'rgba(56,189,248,0.08)')}${ticks}<polyline points="${pts}" fill="none" stroke="#475569" stroke-width="1"/><polyline points="${ma}" fill="none" stroke="#38bdf8" stroke-width="1.6"/>${dots}${lbl}</svg>
+    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500 mt-1"><span>● 일별 점수 (점을 누르면 그날 노트로 이동)</span><span style="color:#38bdf8">━ 최근 5회 평균</span><span>옅은 음영 = 1M · 진한 음영 = 1W</span></div>`;
+}
+function ntMviewDraw(refreshing) {
+  const box = $('nt-mview'); if (!box) return;
+  const j = NT_MV.data || {}, r = j.result;
+  if (!r) { box.innerHTML = `<div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-slate-500 text-sm mt-2">아직 정리된 결과가 없습니다</div>`; return; }
+  const P = r.periods || {}, tab = NT_MV.tab;
+  const card = k => { const p = P[k] || {}, v = p.score;
+    return `<button onclick="NT_MV.tab='${k}';ntMviewDraw()" class="text-left rounded-xl border ${tab === k ? 'border-sky-500/70 bg-slate-900' : 'border-slate-800 bg-slate-950/40 hover:bg-slate-900/60'} p-3">
+      <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">${k}</span><span class="text-[10px] text-slate-500">${p.n || 0}일${p.from ? ' · ' + esc(p.from.slice(5)) + '~' + esc(p.to.slice(5)) : ''}</span></div>
+      <div class="flex items-baseline gap-2 mt-1"><span class="font-mono text-2xl font-bold" style="color:${ntMvColor(v)}">${v ?? '-'}</span><span class="text-xs" style="color:${ntMvColor(v)}">${ntMvLabel(v)}</span></div>
+      <div class="relative h-1.5 rounded-full mt-2" style="background:linear-gradient(90deg,#ef4444,#fb923c,#facc15,#a3e635,#22c55e)">${v != null ? `<span class="absolute -top-1 w-1 h-3.5 bg-white rounded" style="left:calc(${v}% - 2px)"></span>` : ''}</div>
+      <div class="flex justify-between text-[9px] text-slate-600 mt-0.5"><span>Risk-Off 0</span><span>100 Risk-On</span></div></button>`; };
+  const p = P[tab] || {};
+  const d1 = P['1W']?.score, d3 = P['3M']?.score;
+  const trend = d1 != null && d3 != null ? (d1 - d3 >= 8 ? `<span class="text-lime-300">최근 1주 심리가 3개월 평균보다 ${d1 - d3}p 높음(개선)</span>` : d3 - d1 >= 8 ? `<span class="text-rose-300">최근 1주 심리가 3개월 평균보다 ${d3 - d1}p 낮음(악화)</span>` : '<span class="text-slate-400">최근 1주 심리는 3개월 평균과 비슷</span>') : '';
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 mb-3"><div><div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div>
+      <div class="text-[11px] text-slate-500">Daily Market Review의 [View] ${r.days?.length || 0}일(최근 3개월, 휴장·휴가일 제외) · 마지막 ${esc(r.lastView || '-')} · ${r.model ? '🤖 ' + esc(r.model) : '키워드 점수'} · ${esc(String(r.generatedAt || '').slice(0, 16).replace('T', ' '))} UTC</div></div>
+    <div class="flex items-center gap-2 shrink-0">${refreshing || NT_MV.busy ? '<span class="text-[11px] text-amber-300">새 View 반영 중…</span>' : j.stale ? '<span class="text-[11px] text-amber-300">새 View 있음</span>' : ''}
+      ${NT.canEdit ? `<button onclick="ntMviewLoad(true)" ${NT_MV.busy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:text-white">다시 계산</button>` : ''}</div></div>
+    <div class="grid grid-cols-3 gap-2">${['1W', '1M', '3M'].map(card).join('')}</div>
+    <div class="text-[11px] mt-2">${trend}</div>
+    <div class="mt-3">${ntMviewSpark(r.days)}</div>
+    <div class="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+      <div class="text-xs font-bold text-sky-300 mb-1">${tab} 요약 ${p.headline ? '· <span class="text-white">' + esc(p.headline) + '</span>' : ''}</div>
+      ${p.points?.length ? `<ul class="list-disc pl-5 space-y-0.5 text-[12.5px] text-slate-200">${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<div class="text-xs text-slate-500">요약 없음</div>'}
+      ${p.tone ? `<div class="text-[12px] text-slate-400 mt-2">말투·심리: ${esc(p.tone)}</div>` : ''}
+      ${p.keywords?.length ? `<div class="flex flex-wrap gap-1 mt-2">${p.keywords.map(k => `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-[11px] text-slate-300">#${esc(k)}</span>`).join('')}</div>` : ''}</div>
+    <div class="text-[10px] text-slate-500 mt-2">심리 지수 = 기간 안 날짜별 점수의 평균. 날짜별 점수는 AI가 그날 [View]의 키워드·말투·방향 판단을 보고 매긴 값(100 Risk-On, 50 중립, 0 Risk-Off)이라 참고용입니다.${r.note ? ' ⚠️ ' + esc(r.note) : ''}</div>`;
 }
 async function ntSearch() {
   const q = $('nt-search').value.trim(); const box = $('nt-search-res');

@@ -1,6 +1,7 @@
 // 07 분기 실적: 컨퍼런스콜 AI 정리 — POST {id}
 // 이번 분기와 직전 최대 3개 분기 페이지의 컨퍼런스콜 노트(태헌님이 정리한 글)만 읽어서 Gemini로 정리한다.
 import { json, needDb, needEditor, body, stripText } from '../../../functions-lib/notes.js';
+import { gemini } from '../../../functions-lib/gemini.js';
 
 function qKey(title) {
   const t = String(title || '');
@@ -22,24 +23,6 @@ function callText(html) {
   return t.replace(/\n{2,}/g, '\n').slice(0, 14000);
 }
 
-async function gemini(key, prompt) {
-  const models = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
-  let last = '';
-  for (const model of models) {
-    for (let a = 0; a < 3; a++) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
-      });
-      if ([429, 500, 502, 503, 504].includes(r.status)) { last = `${model} ${r.status}`; await new Promise(res => setTimeout(res, [3000, 8000, 15000][a])); continue; }
-      if (!r.ok) { last = `${model} ${r.status}`; break; }
-      const j = await r.json();
-      const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      try { return { model, data: JSON.parse(txt) }; } catch (e) { last = `${model} 응답 형식 오류`; break; }
-    }
-  }
-  throw new Error('Gemini 응답 실패: ' + last);
-}
 
 export async function onRequestPost({ request, env, data }) {
   const e = needDb(env) || needEditor(data); if (e) return e;
