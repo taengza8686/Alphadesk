@@ -360,7 +360,7 @@
       <div id="tab1-custom-table-box" class="space-y-4">
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2.5">
-            <input id="screener-search" type="text" oninput="currentPage=1; renderOverviewTable()" placeholder="티커 또는 기업명 검색 (예: NVDA, LITE)..." class="w-60 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <input id="screener-search" type="search" name="ad-screener-q" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="currentPage=1; renderOverviewTable()" placeholder="티커 또는 기업명 검색 (예: NVDA, LITE)..." class="w-60 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
             <select id="sector-filter" onchange="currentPage=1; renderOverviewTable()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none"><option value="ALL">전체 GICS 섹터</option></select>
             <select id="group-filter" onchange="onGroupFilterChange()" class="bg-slate-900 border border-indigo-700/60 rounded-xl px-3 py-2 text-xs text-indigo-200 focus:outline-none" title="AI 밸류체인 중심 투자 테마 대분류"><option value="ALL">전체 테마 대분류</option></select>
             <select id="theme-filter" onchange="currentPage=1; renderOverviewTable()" class="bg-slate-900 border border-indigo-700/60 rounded-xl px-3 py-2 text-xs text-indigo-200 focus:outline-none max-w-[220px]" title="세부 테마 (예: 하이퍼스케일러, 메모리, 광통신)"><option value="ALL">전체 세부 테마</option></select>
@@ -554,7 +554,7 @@
       <div id="pf-server-box" class="!hidden hidden bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-3 text-xs space-y-2">
         <div class="text-indigo-200">서버 저장을 켜면 회사 PC·집 PC·휴대폰 어디서 열어도 같은 포트폴리오가 뜹니다. GitHub 비밀값 <span class="font-mono">PF_PASSWORD</span>에 넣은 비밀번호를 한 번만 입력하세요(이 브라우저에 기억).</div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="pf-server-key" type="password" autocomplete="off" placeholder="서버 저장 비밀번호" class="w-56 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:outline-none focus:border-indigo-400" onkeydown="if(event.key==='Enter') connectServer()">
+          <input id="pf-server-key" type="password" name="ad-pf-key" autocomplete="new-password" placeholder="서버 저장 비밀번호" class="w-56 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:outline-none focus:border-indigo-400" onkeydown="if(event.key==='Enter') connectServer()">
           <button onclick="connectServer()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">연결</button>
           <button onclick="disconnectServer()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300">연결 해제</button>
           <span id="pf-server-msg" class="text-slate-400"></span>
@@ -652,7 +652,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="flex items-center bg-terminal-card border border-terminal-border rounded-xl overflow-hidden">
-            <input id="dd-search" list="dd-ticker-list" type="text" placeholder="티커·기업명 검색 (예: NVDA)" autocomplete="off" onkeydown="if(event.key==='Enter') searchDeepDiveTicker()" onchange="searchDeepDiveTicker(true)" class="w-48 bg-transparent px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
+            <input id="dd-search" list="dd-ticker-list" type="search" name="ad-dd-q" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="티커·기업명 검색 (예: NVDA)" autocomplete="off" onkeydown="if(event.key==='Enter') searchDeepDiveTicker()" onchange="searchDeepDiveTicker(true)" class="w-48 bg-transparent px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
             <button onclick="searchDeepDiveTicker()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs text-blue-400 font-semibold border-l border-terminal-border">검색</button>
           </div>
           <datalist id="dd-ticker-list"></datalist>
@@ -879,7 +879,7 @@
   <div id="port-add-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between"><h3 class="text-base font-bold text-white">포트폴리오 종목 추가</h3><button onclick="closePortAddModal()" class="text-slate-400 hover:text-white text-sm">✕</button></div>
-      <input id="port-modal-search" type="text" oninput="renderPortModalList()" placeholder="티커 또는 기업명 검색..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
+      <input id="port-modal-search" type="search" name="ad-port-q" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="renderPortModalList()" placeholder="티커 또는 기업명 검색..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
       <div id="port-modal-list" class="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl"></div>
     </div>
   </div>
@@ -1100,6 +1100,7 @@
   }
   function switchTab(tabId, sub) {
     currentTab = tabId;
+    setTimeout(clearAutofill, 50);
     if (sub && currentSub[tabId] !== undefined) currentSub[tabId] = sub;
     if (currentTab !== 'tab6' || tabId !== 'tab6') { try { ntFlush(); } catch (e) {} }
     ['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
@@ -2548,6 +2549,16 @@
       else alert(j.message || '제외 실패');
     } catch (e) { alert('네트워크 오류'); }
   }
+  // 브라우저가 검색창에 로그인 아이디를 자동 채우는 것 방지: 직접 타이핑하지 않은 값은 지움
+  const NO_AUTOFILL = ['screener-search', 'port-modal-search', 'dd-search', 'uni-ticker'];
+  function clearAutofill() {
+    NO_AUTOFILL.forEach(id => { const el = $(id); if (!el || el.dataset.typed) return;
+      if (el.value) { el.value = ''; if (id === 'screener-search' && typeof renderOverviewTable === 'function') { currentPage = 1; try { renderOverviewTable(); } catch (e) {} } } });
+  }
+  document.addEventListener('keydown', e => { const t = e.target; if (t && NO_AUTOFILL.includes(t.id)) t.dataset.typed = '1'; }, true);
+  document.addEventListener('mousedown', e => { const t = e.target; if (t && NO_AUTOFILL.includes(t.id)) t.dataset.typed = '1'; }, true);
+  document.addEventListener('paste', e => { const t = e.target; if (t && NO_AUTOFILL.includes(t.id)) t.dataset.typed = '1'; }, true);
+  [0, 400, 1500, 4000].forEach(ms => setTimeout(clearAutofill, ms));
   function openTickerChart() { const t = ($('new-ticker-symbol').value || '').trim().toUpperCase(); if (!t) return; closeAddTickerModal(); openAdhocChart(t); }
 
   // ---------------------------------------------------------------- init
