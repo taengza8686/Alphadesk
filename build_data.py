@@ -1579,6 +1579,36 @@ def stock_record(t, u, df, info, fin, sub, cik, prices, bench_cfg):
     return rec
 
 
+def user_extra_universe() -> list[dict]:
+    """사이트에서 추가한 Russell 1000 밖 종목 (Cloudflare KV 'universe:extra')."""
+    tok = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
+    acc = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    if not tok or not acc:
+        print("   추가 종목: Cloudflare 키 없음 → 건너뜀")
+        return []
+    try:
+        h = {"Authorization": "Bearer " + tok}
+        base = f"https://api.cloudflare.com/client/v4/accounts/{acc}/storage/kv/namespaces"
+        ns = None
+        for page in range(1, 6):
+            res = requests.get(base, headers=h, params={"per_page": 100, "page": page}, timeout=30).json().get("result") or []
+            ns = next((n["id"] for n in res if n.get("title") == "alphadesk-pf"), None)
+            if ns or len(res) < 100:
+                break
+        if not ns:
+            warn("추가 종목: KV(alphadesk-pf)를 찾지 못함")
+            return []
+        r = requests.get(f"{base}/{ns}/values/universe%3Aextra", headers=h, timeout=30)
+        if r.status_code == 404:
+            return []
+        r.raise_for_status()
+        items = (r.json() or {}).get("items") or []
+        return [i for i in items if isinstance(i, dict) and i.get("ticker")]
+    except Exception as ex:  # noqa: BLE001
+        warn(f"추가 종목 목록 읽기 실패: {str(ex)[:100]}")
+        return []
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(ROOT / "config.json"))
@@ -1675,6 +1705,19 @@ def main() -> None:
     else:
         uni = uni2[:target] if (args.max or source.startswith("Russell 1000 (")) else uni2
     print(f"   {source}: {len(uni)}종목")
+    if not args.tickers:
+        have = {u["ticker"] for u in uni}
+        extra = []
+        for it in user_extra_universe():
+            t = str(it["ticker"]).upper()
+            if t in have:
+                continue
+            have.add(t)
+            extra.append({"ticker": t, "name": it.get("name") or t, "sector": (overrides.get(t) or {}).get("sector", ""),
+                          "userAdded": True, "userTheme": it.get("theme") or "", "userGroup": it.get("group") or ""})
+        if extra:
+            uni = uni + extra
+            print(f"   + 사용자 추가 종목 {len(extra)}개: {', '.join(e['ticker'] for e in extra[:40])}")
 
     print("③ 가격 (Yahoo 일괄)")
     bench_cfg = cfg["benchmarks"]
@@ -1737,6 +1780,8 @@ def main() -> None:
             fin["cik"] = cik
         rec = stock_record(t, u, prices.get(ys), info, fin, sub, cik, prices, bench_cfg)
         rec["file"] = fkey(t)
+        if u.get("userAdded"):
+            rec.update({"userAdded": True, "userTheme": u.get("userTheme") or None, "userGroup": u.get("userGroup") or None})
         stocks.append(rec)
         df = prices.get(ys)
         if df is not None:
@@ -1776,7 +1821,7 @@ def main() -> None:
         print(f"   {len(sectors)}개")
 
     print("⑥ 공포·탐욕 지수")
-    fg = fear_greed(prices, [yahoo_symbol(s_["ticker"]) for s_ in stocks], cfg.get("fear_greed_calibration"))
+    fg = fear_greed(prices, [yahoo_symbol(s_["ticker"]) for s_ in stocks if not s_.get("userAdded")], cfg.get("fear_greed_calibration"))
     if fg:
         print(f"   {fg['asOf']}: {fg['score']} ({fg['label']})")
 
@@ -1789,7 +1834,7 @@ def main() -> None:
         warn(f"Macro Market 수집 실패: {ex}")
 
     print("⑥-2 최적 포트폴리오")
-    opt = optimal_portfolios(prices, stocks, prices["^GSPC"]["Close"]) if "^GSPC" in prices else None
+    opt = optimal_portfolios(prices, [s_ for s_ in stocks if not s_.get("userAdded")], prices["^GSPC"]["Close"]) if "^GSPC" in prices else None
     if opt:
         print("   " + ", ".join(f"{k}: {v['n']}종목 {v['ret']}%" for k, v in opt["windows"].items()))
 

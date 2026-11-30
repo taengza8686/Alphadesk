@@ -89,7 +89,8 @@
         <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium text-center transition-colors">TradingView ↗</a>
       </div>
       <button onclick="openAddTickerModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 transition-colors">+ Russell 1000 밖 티커 차트 조회</button>
-      <div class="text-[10px] text-slate-500 leading-relaxed pt-1">유니버스: iShares IWB 보유종목 · 가격: Yahoo EOD<br/>재무: SEC EDGAR XBRL · 차트: TradingView(실시간)<br/>매 영업일 미국 장 마감 후 자동 갱신</div>
+      <button onclick="openUniModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-emerald-900/60 text-[11px] text-emerald-300 transition-colors">+ 신규 유니버스 종목 추가<span id="uni-extra-count" class="text-slate-500"></span></button>
+      <div class="text-[10px] text-slate-500 leading-relaxed pt-1">유니버스: Russell 1000 + 직접 추가 종목 · 가격: Yahoo EOD<br/>재무: SEC EDGAR XBRL · 차트: TradingView(실시간)<br/>매 영업일 미국 장 마감 후 자동 갱신</div>
     </div>
   </aside>
 
@@ -849,6 +850,24 @@
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="openTickerChart()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">TradingView 차트 열기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UNIVERSE EXTRA -->
+  <div id="uni-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-terminal-panel border border-terminal-border rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-white">신규 유니버스 종목 추가</h3><button onclick="closeUniModal()" class="text-slate-400 hover:text-white text-sm">✕</button></div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">Russell 1000 밖 미국 상장 종목을 AlphaDesk 유니버스에 영구 추가합니다. 추가한 종목은 <b class="text-slate-200">다음 자동 갱신(평일 07:17 KST)</b>부터 스크리너·차트·재무·포트폴리오 등 모든 화면에 Russell 1000 종목과 똑같이 들어갑니다. 시장 폭·공포탐욕·최적 포트폴리오 계산에는 넣지 않습니다(Russell 1000 기준 유지).</p>
+      <div id="uni-form" class="space-y-2 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <input id="uni-ticker" type="text" placeholder="티커 (예: IONQ)" onkeydown="if(event.key==='Enter')addUniTicker()" class="col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono uppercase" />
+          <select id="uni-theme" class="col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-slate-200"><option value="">투자 테마 (선택 안 하면 Yahoo 업종)</option></select>
+        </div>
+        <div class="flex items-center justify-between gap-2"><span id="uni-msg" class="text-[11px] text-slate-400"></span>
+          <button id="uni-add-btn" onclick="addUniTicker()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shrink-0">유니버스에 추가</button></div>
+      </div>
+      <div><div class="text-[11px] text-slate-500 mb-1">추가된 종목 <span id="uni-n"></span></div>
+        <div id="uni-list" class="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl text-xs"></div></div>
     </div>
   </div>
 
@@ -1618,7 +1637,7 @@
   }
   function attachThemes() {
     stocksData.forEach(s => {
-      const t = THEMES[s.ticker];
+      const t = THEMES[s.ticker] || (s.userTheme ? { group: s.userGroup || '미분류', theme: s.userTheme, basis: '사용자 추가 종목 · 직접 지정 테마' } : null);
       s.themeGroup = t?.group || '미분류';
       s.theme = t?.theme || (s.industry ? s.industry : '미분류');
       s.themeTags = (t?.tags || '').split(';').map(x => x.trim()).filter(Boolean);
@@ -2445,6 +2464,71 @@
   // ---------------------------------------------------------------- ticker modal
   function openAddTickerModal() { $('add-ticker-modal').classList.remove('hidden'); $('add-ticker-modal').classList.add('flex'); }
   function closeAddTickerModal() { $('add-ticker-modal').classList.add('hidden'); $('add-ticker-modal').classList.remove('flex'); }
+  // ---------------------------------------------------------------- 사용자 추가 유니버스 (KV universe:extra)
+  let UNI_EXTRA = [];
+  const uniCanEdit = () => ME?.role === 'admin';
+  async function loadUniExtra() {
+    try { const r = await fetch('/api/universe', { cache: 'no-store', credentials: 'same-origin' });
+      if (r.ok) UNI_EXTRA = (await r.json()).items || []; } catch (e) {}
+    $('uni-extra-count').textContent = UNI_EXTRA.length ? ` (${UNI_EXTRA.length})` : '';
+  }
+  function fillUniThemes() {
+    const el = $('uni-theme'); if (el.options.length > 1) return;
+    const m = {};
+    Object.values(THEMES || {}).forEach(r => { if (r.group && r.theme) (m[r.group] = m[r.group] || new Set()).add(r.theme); });
+    Object.keys(m).sort((a, b) => a.localeCompare(b, 'ko')).forEach(g => {
+      const og = document.createElement('optgroup'); og.label = g;
+      [...m[g]].sort((a, b) => a.localeCompare(b, 'ko')).forEach(t => { const o = document.createElement('option'); o.value = g + '\u0001' + t; o.textContent = t; og.appendChild(o); });
+      el.appendChild(og);
+    });
+  }
+  function renderUniList() {
+    $('uni-n').textContent = `(${UNI_EXTRA.length})`;
+    const ed = uniCanEdit();
+    $('uni-list').innerHTML = UNI_EXTRA.length ? UNI_EXTRA.map(x => {
+      const live = !!findStock(x.ticker);
+      return `<div class="flex items-center gap-2 px-3 py-2"><span class="font-mono font-semibold text-white w-16">${esc(x.ticker)}</span>
+        <span class="flex-1 min-w-0 truncate text-slate-300">${esc(x.name || '')}<span class="text-slate-500"> · ${esc(x.theme || '테마 미지정')}</span></span>
+        <span class="text-[10px] ${live ? 'text-emerald-400' : 'text-amber-300'} shrink-0">${live ? '반영됨' : '다음 갱신 때 반영'}</span>
+        ${ed ? `<button onclick="removeUniTicker('${esc(x.ticker)}')" class="text-[10px] text-slate-500 hover:text-red-400 shrink-0">제외</button>` : ''}</div>`;
+    }).join('') : '<div class="px-3 py-4 text-center text-slate-500">아직 추가한 종목이 없습니다</div>';
+  }
+  async function openUniModal() {
+    $('uni-modal').classList.remove('hidden'); $('uni-modal').classList.add('flex');
+    fillUniThemes();
+    const ed = uniCanEdit();
+    $('uni-form').classList.toggle('opacity-50', !ed); $('uni-add-btn').disabled = !ed; $('uni-ticker').disabled = !ed;
+    $('uni-msg').textContent = ed ? '' : '편집 권한이 있는 계정만 추가할 수 있습니다';
+    renderUniList(); await loadUniExtra(); renderUniList();
+    if (ed) $('uni-ticker').focus();
+  }
+  function closeUniModal() { $('uni-modal').classList.add('hidden'); $('uni-modal').classList.remove('flex'); }
+  async function addUniTicker() {
+    const t = ($('uni-ticker').value || '').trim().toUpperCase(); if (!t) return;
+    const msg = $('uni-msg');
+    if (findStock(t) && !findStock(t).userAdded) { msg.className = 'text-[11px] text-amber-300'; msg.textContent = `${t}는 이미 Russell 1000 유니버스에 있습니다`; return; }
+    const [group, theme] = ($('uni-theme').value || '').split('\u0001');
+    msg.className = 'text-[11px] text-slate-400'; msg.textContent = `${t} 확인 중…`; $('uni-add-btn').disabled = true;
+    try {
+      const r = await fetch('/api/universe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticker: t, theme: theme || '', group: theme ? group : '' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.className = 'text-[11px] text-red-400'; msg.textContent = j.message || ('추가 실패 (' + (j.error || r.status) + ')'); return; }
+      UNI_EXTRA = j.items || UNI_EXTRA;
+      msg.className = 'text-[11px] text-emerald-400'; msg.textContent = `${j.item.ticker} (${j.item.name}) 추가됨 — 다음 자동 갱신부터 반영`;
+      $('uni-ticker').value = ''; $('uni-theme').value = '';
+      $('uni-extra-count').textContent = ` (${UNI_EXTRA.length})`; renderUniList();
+    } catch (e) { msg.className = 'text-[11px] text-red-400'; msg.textContent = '네트워크 오류로 추가하지 못했습니다'; }
+    finally { $('uni-add-btn').disabled = !uniCanEdit(); }
+  }
+  async function removeUniTicker(t) {
+    if (!confirm(`${t}를 추가 유니버스에서 뺄까요?\n다음 자동 갱신부터 화면에서 빠집니다.`)) return;
+    try {
+      const r = await fetch('/api/universe?ticker=' + encodeURIComponent(t), { method: 'DELETE', credentials: 'same-origin' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { UNI_EXTRA = j.items || []; $('uni-extra-count').textContent = UNI_EXTRA.length ? ` (${UNI_EXTRA.length})` : ''; renderUniList(); }
+      else alert(j.message || '제외 실패');
+    } catch (e) { alert('네트워크 오류'); }
+  }
   function openTickerChart() { const t = ($('new-ticker-symbol').value || '').trim().toUpperCase(); if (!t) return; closeAddTickerModal(); openAdhocChart(t); }
 
   // ---------------------------------------------------------------- init
@@ -2493,7 +2577,7 @@
     const [h, hs, hid] = (location.hash || '').slice(1).split('/');
     if (['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].includes(h)) { currentTab = h; if (hs && currentSub[h] !== undefined) currentSub[h] = hs; }
     if (h === 'tab6' && hid) NT.pending = { sub: hs, id: hid };
-    renderIndexCards(); switchTab(currentTab); loadMe().then(() => loadDataJson(false));
+    renderIndexCards(); switchTab(currentTab); loadMe().then(() => { loadDataJson(false); loadUniExtra(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAlphaDesk); else initAlphaDesk();
   </script>
