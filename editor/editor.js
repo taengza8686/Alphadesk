@@ -596,13 +596,15 @@ function chgEditsFor(state, pos, blk, ctx, onlyEmpty) {
   if (secs.some(x => ctx.skip.test(x))) return [];
   const sec = secs.filter(x => !/^(재무제표|실적 요약)$/.test(x.replace(/[()]/g, '').trim())).join(' › ');
   const key = [sec, ...metricParents, r.name].join(' › ').toLowerCase().replace(/\s+/g, ' ');
+  // 페이지마다 목록 구조(예: '4Q ›', '재무제표 ›')가 달라도 항목 이름으로 짝을 찾도록 ctx.find 우선 사용
+  const look = kind => ctx.find ? ctx.find(kind, secs, metricParents, r.name, r) : (kind === 'YoY' ? ctx.yoy : ctx.qoq)?.[key];
   const vi = text.indexOf(r.raw, r.name.length); if (vi < 0) return [];
   const vEnd = vi + r.raw.length;
   const edits = []; const seen = {};
   CHG_TOKEN.lastIndex = vEnd; let m;
   while ((m = CHG_TOKEN.exec(text))) {
     const kind = m[2]; if (seen[kind]) continue; seen[kind] = 1;
-    const ref = (kind === 'YoY' ? ctx.yoy : ctx.qoq)?.[key]; if (!ref || ref.unit !== r.unit || !!ref.isMn !== !!r.isMn) continue;
+    const ref = look(kind); if (!ref || ref.unit !== r.unit || !!ref.isMn !== !!r.isMn) continue;
     const label = chgLabel(r, ref); if (!label) continue;
     const from = m.index, to = m.index + (m[1] ? m[1].length : 0);
     const curTok = (m[1] || '').replace(/\s+/g, '');
@@ -612,7 +614,7 @@ function chgEditsFor(state, pos, blk, ctx, onlyEmpty) {
     edits.push({ from, to, label: m[1] ? lead + label : label + ' ' });
   }
   if (!seen.YoY && !onlyEmpty) {   // YoY 칸이 없으면 값 바로 뒤에 붙임
-    const ref = ctx.yoy?.[key];
+    const ref = look('YoY');
     if (ref && ref.unit === r.unit && !!ref.isMn === !!r.isMn) { const label = chgLabel(r, ref); if (label) edits.push({ from: vEnd, to: vEnd, label: `, ${label} YoY` }); }
   }
   return edits.sort((a, b) => b.from - a.from);

@@ -241,7 +241,9 @@ async function ntFeedPrevQuarter(pg) {
     const eq = pq ? ntParseEarnings(pq.html) : null, ey = py ? ntParseEarnings(py.html) : null;
     if (eq && NT.ed.setPrevMetrics && (isNum(eq.ntmPE) || isNum(eq.mktCap))) NT.ed.setPrevMetrics({ ntmPE: eq.ntmPE, mktCap: eq.mktCap });
     const toMap = e => e ? Object.fromEntries(e.items.filter(i => isNum(i.v) && !i.range).map(i => [i.key, { v: i.v, unit: i.unit, isMn: i.isMn }])) : null;
-    if (NT.ed.setChangeRefs) NT.ed.setChangeRefs({ parse: ntParseLine, skip: NT_SKIP_SEC, yoy: toMap(ey), qoq: toMap(eq) });
+    const ry = ntRefIndex(ey), rq = ntRefIndex(eq);
+    if (NT.ed.setChangeRefs) NT.ed.setChangeRefs({ parse: ntParseLine, skip: NT_SKIP_SEC, yoy: toMap(ey), qoq: toMap(eq),
+      find: (kind, secs, parents, name, cur) => ntFindRef(kind === 'YoY' ? ry : rq, secs, parents, name, cur) });
     const note = $('nt-chg-note');
     if (note) note.textContent = `자동 계산 기준 — YoY: ${prevY ? ntQLabel(k - 4) : '1년 전 페이지 없음'} · QoQ: ${prevQ ? ntQLabel(k - 1) : '직전 분기 페이지 없음'}`;
   } catch (e) {}
@@ -464,6 +466,37 @@ function ntParseChg(rest, kw) {
   const t = rest.match(new RegExp(`(흑전|적전|적지|흑지|흑자전환|적자전환|적자지속|흑자지속|턴어라운드)\\s*${kw}`));
   return t ? { t: t[1] } : null;
 }
+// 섹션 제목 정규화: 분기 표시('4Q', 'Q4 FY26')·'재무제표'·'실적 요약' 같은 감싸는 제목은 빼고 비교
+const NT_WRAP_SEC = /^(재무제표|실적\s*요약|요약|주요\s*실적|(?:FY\s*)?\d{2,4}\s*년?\s*\d?\s*(?:분기|Q)?.*실적\s*요약|[1-4]\s*Q(?:\s*(?:FY)?\s*'?\d{2,4})?|Q\s*[1-4](?:\s*(?:FY)?\s*'?\d{2,4})?|(?:19|20)\d{2}\s*[1-4]\s*Q|FY\s*'?\d{2,4}\s*Q?[1-4]?|\d{4}\s*년\s*\d\s*분기.*)$/i;
+function ntNormSecs(path) { return path.map(x => String(x || '').replace(/[()\[\]]/g, '').replace(/\s+/g, ' ').trim()).filter(x => x && !NT_WRAP_SEC.test(x)); }
+const ntNormName = s => String(s || '').toLowerCase().replace(/\([^()]*\)/g, ' ').replace(/[^a-z0-9가-힣%&]+/g, ' ').replace(/\s+/g, ' ').trim();
+function ntRefIndex(e) {
+  if (!e) return null;
+  const items = e.items.filter(i => isNum(i.v) && !i.range).map(i => ({ v: i.v, unit: i.unit, isMn: i.isMn, secs: (i.secs || []).map(ntNormName), parents: (i.parents || []).map(ntNormName), name: ntNormName(i.name) }));
+  return items;
+}
+// 현재 줄(섹션·상위 항목·이름)에 맞는 이전 페이지 값 찾기: 전체 경로 → 섹션 끝+이름 → 상위항목+이름 → 이름(유일할 때)
+function ntFindRef(items, secs, parents, name, cur) {
+  if (!items || !items.length) return null;
+  // 상위 항목에 아직 숫자를 안 넣은 줄('Operating Income $K, % YoY …')은 섹션이 아니라 상위 항목으로 취급
+  const metricLike = x => /YoY|QoQ|컨센서스|\$\s*[KMBT]?\s*(?:,|$)|\s%\s*(?:,|$)/.test(x);
+  const nameOf = x => String(x).replace(/\s+-?\$.*$|\s*,.*$|\s+%.*$/, '').trim();
+  const S = ntNormSecs(secs.filter(x => !metricLike(x))).map(ntNormName);
+  const P = [...secs.filter(metricLike).map(nameOf), ...parents].map(ntNormName), N = ntNormName(name);
+  const same = items.filter(i => i.name === N && (!cur || (i.unit === cur.unit && !!i.isMn === !!cur.isMn)));
+  if (!same.length) return null;
+  const eq = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+  const last = S[S.length - 1] || '';
+  const tries = [
+    i => eq(i.secs, S) && eq(i.parents, P),
+    i => (i.secs[i.secs.length - 1] || '') === last && eq(i.parents, P),
+    i => (i.secs[i.secs.length - 1] || '') === last && (i.parents[i.parents.length - 1] || '') === (P[P.length - 1] || ''),
+    i => (i.secs[i.secs.length - 1] || '') === last,
+    i => eq(i.parents, P),
+  ];
+  for (let k = 0; k < tries.length; k++) { const hit = same.filter(tries[k]); if (hit.length === 1 || (hit.length > 1 && k < 4)) return hit[0]; }
+  return same.length === 1 ? same[0] : null;
+}
 const NT_SKIP_SEC = /guidance|가이던스|conference|컨퍼런스|q&a|추가 내용|코멘트|전망/i;
 function ntParseEarnings(html) {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
@@ -482,9 +515,10 @@ function ntParseEarnings(html) {
     }
     const line = own(li).trim(); if (!line || line.length > 260) return;
     const r = ntParseLine(line); if (!r) return;
-    const secPath = path.filter(x => !/^(재무제표|실적 요약)$/.test(x.replace(/[()]/g, '').trim()));
+    const secPath = ntNormSecs(path);
     r.sec = secPath.join(' › ');
     r.depth = metricParents.length;
+    r.secs = secPath; r.parents = metricParents;
     r.key = [r.sec, ...metricParents, r.name].join(' › ').toLowerCase().replace(/\s+/g, ' ');
     if (path.some(x => NT_SKIP_SEC.test(x))) { if (path.some(x => /guidance|가이던스/i.test(x))) out.guidance.push(r); return; }
     if (seen.has(r.key)) return; seen.add(r.key);
