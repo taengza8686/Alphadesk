@@ -657,6 +657,7 @@
           </div>
           <datalist id="dd-ticker-list"></datalist>
           <select id="deepdive-ticker-select" onchange="renderDeepDiveSection()" class="bg-terminal-card border border-terminal-border rounded-xl px-3.5 py-2 text-xs font-semibold text-white focus:outline-none focus:border-blue-500"></select>
+          <button onclick="openCompanyDrawer($('deepdive-ticker-select').value)" title="선택한 종목의 기업 개요 보기 (03 화면과 같은 창)" class="px-3 py-2 rounded-xl bg-slate-900 border border-terminal-border text-xs font-semibold text-sky-300 hover:bg-sky-900/40 hover:border-sky-600">ⓘ 기업 개요</button>
           <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border">
             <button id="btn-stmt-IS" onclick="setStatementType('IS')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">손익계산서 (I/S)</button>
             <button id="btn-stmt-BS" onclick="setStatementType('BS')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">재무상태표 (B/S)</button>
@@ -1775,7 +1776,7 @@
     const start = (currentPage - 1) * pageSize;
     tbody.innerHTML = filtered.slice(start, start + pageSize).map(s => `
       <tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
-        <td class="sticky-col py-3 px-4"><div class="font-mono font-bold text-white">${esc(s.ticker)}</div><div class="text-[11px] text-slate-400 truncate max-w-[170px]">${esc(s.name)}</div></td>
+        <td class="sticky-col py-3 px-4"><div class="flex items-center gap-1.5"><span class="font-mono font-bold text-white">${esc(s.ticker)}</span><button onclick="event.stopPropagation();openCompanyDrawer('${esc(s.ticker)}')" title="기업 개요 보기" class="px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] text-sky-300 hover:bg-sky-900/50 hover:border-sky-600">개요</button></div><div class="text-[11px] text-slate-400 truncate max-w-[170px]">${esc(s.name)}</div></td>
         <td class="py-3 px-3">${getGicsBadge(s.gicsSector)}</td>
         <td class="py-3 px-3" title="${esc([s.themeBasis, s.themeTags.length ? '보조: ' + s.themeTags.join(', ') : ''].filter(Boolean).join(' · '))}"><div class="text-[11px] text-indigo-200 font-semibold">${esc(s.theme || '-')}</div><div class="text-[10px] text-slate-500">${esc(s.themeGroup || '')}${s.themeTags.length ? ' · +' + s.themeTags.length : ''}</div></td>
         <td class="py-3 px-3 text-right font-num font-semibold text-white">${isNum(s.price) ? '$' + s.price.toFixed(2) : '-'}</td>
