@@ -964,3 +964,33 @@ async function ntAiConcall(id) {
   } catch (e) { alert('컨콜 정리 실패: ' + e.message); }
   finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
 }
+
+// ---------------------------------------------------------------- 02·03·05 기업 개요 창: 07에 정리한 내 노트(기업 개요 + 최근 분기 실적 바로가기)
+async function ntDrawerNotes(ticker, box) {
+  if (!box) return;
+  const tok = (ntDrawerNotes.tok = (ntDrawerNotes.tok || 0) + 1);
+  box.innerHTML = '<h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">내 노트 (07)</h3><div class="text-xs text-slate-500">불러오는 중…</div>';
+  try { await ntLoadTree(); } catch (e) {}
+  if (tok !== ntDrawerNotes.tok) return;
+  if (!NT.loaded) { box.innerHTML = ''; return; }
+  const norm = t => String(t || '').toUpperCase().replace('-', '.');
+  const co = ntCompaniesUnder(ntCoRoot()?.id).find(n => norm(ntTicker(n)) === norm(ticker));
+  const head = '<h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">내 노트 (07 기업펀더멘털 분석)</h3>';
+  if (!co) { box.innerHTML = head + `<div class="text-xs text-slate-500 bg-slate-900/40 border border-slate-800 rounded-xl p-3">07 화면에 정리된 ${esc(ticker)} 노트가 없습니다.</div>`; return; }
+  const kids = ntKids(co.id);
+  const ov = kids.find(n => /^(개요|overview)$/i.test((n.title || '').trim()));
+  const ef = kids.find(n => /^earnings$/i.test((n.title || '').trim()));
+  const qs = ef ? ntKids(ef.id).map(n => ({ n, k: ntQKey(n.title) })).filter(x => x.k != null).sort((a, b) => b.k - a.k).slice(0, 4) : [];
+  const go = (id, tab) => `closeCompanyDrawer();ntGo('${id}'${tab ? `,'${tab}'` : ''})`;
+  box.innerHTML = head + `<div class="bg-slate-900/60 border border-sky-900/50 rounded-xl p-3 space-y-2">
+    <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-sky-200">${esc(co.title)}</span>
+      <button onclick="${go(co.id, 'overview')}" class="px-2 py-1 rounded-lg bg-sky-800/60 hover:bg-sky-700 text-[11px] text-white shrink-0">07에서 열기 →</button></div>
+    <div id="drawer-notes-ov" class="ne-ro text-xs text-slate-300 max-h-64 overflow-y-auto">${ov ? '<span class="text-slate-500">개요 불러오는 중…</span>' : '<span class="text-slate-500">개요 페이지 없음</span>'}</div>
+    ${qs.length ? `<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800"><span class="text-[11px] text-slate-500">분기 실적</span>${qs.map((x, i) => `<button onclick="${go(x.n.id)}" class="px-2 py-0.5 rounded-md ${i === 0 ? 'bg-emerald-800/60 text-emerald-100 border-emerald-700' : 'bg-slate-800 text-slate-300 border-slate-700'} border text-[11px] font-mono hover:text-white">${esc(ntQLabel(x.k))}${i === 0 ? ' 최신' : ''}</button>`).join('')}<button onclick="${go(co.id, 'table')}" class="px-2 py-0.5 rounded-md border border-slate-700 text-[11px] text-slate-400 hover:text-white">실적 표</button></div>` : ''}
+  </div>`;
+  if (ov) {
+    try { const pg = await ntApi('page?id=' + ov.id); if (tok !== ntDrawerNotes.tok) return;
+      const el = document.getElementById('drawer-notes-ov'); if (el) el.innerHTML = (pg.html && pg.html.replace(/<[^>]+>/g, '').trim()) ? pg.html : '<span class="text-slate-500">개요가 비어 있습니다</span>'; }
+    catch (e) { const el = document.getElementById('drawer-notes-ov'); if (el) el.textContent = '개요를 불러오지 못했습니다'; }
+  }
+}

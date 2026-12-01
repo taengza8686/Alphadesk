@@ -466,6 +466,22 @@
           <div id="scatter-excluded" class="text-[11px] text-slate-500"></div>
         </div>
         <div class="xl:col-span-4 bg-terminal-panel border border-terminal-border rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div id="scatter-mylist" class="space-y-2 pb-4 border-b border-slate-800">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">내 티커 리스트</h3>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer"><input id="scatter-use-list" type="checkbox" onchange="SL.use=this.checked;slSaveLocal();updateScatterView()" class="accent-sky-500"> 이 리스트로 그리기</label></div>
+            <div class="flex gap-1.5">
+              <select id="scatter-list-select" onchange="slLoad(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200"></select>
+              <button onclick="slSave()" title="현재 티커들을 이름 붙여 저장" class="px-2 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-[11px] font-semibold text-white">저장</button>
+              <button onclick="slSaveAs()" title="새 이름으로 저장" class="px-2 py-1.5 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:text-white">새로 저장</button>
+              <button onclick="slDelete()" title="선택한 저장 리스트 삭제" class="px-2 py-1.5 rounded-lg border border-slate-700 text-[11px] text-slate-400 hover:text-red-400">삭제</button>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="scatter-list-input" list="dd-ticker-list" type="search" name="ad-sl-q" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="티커 추가 (여러 개: NVDA, AMD, AVGO)" onkeydown="if(event.key==='Enter')slAdd()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-white uppercase placeholder:normal-case placeholder-slate-500">
+              <button onclick="slAdd()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-[11px] font-semibold text-white">+ 추가</button>
+            </div>
+            <div id="scatter-list-chips" class="flex flex-wrap gap-1 max-h-32 overflow-y-auto"></div>
+            <div id="scatter-list-msg" class="text-[10px] text-slate-500"></div>
+          </div>
           <div class="space-y-3">
             <h3 class="text-sm font-bold text-white">사분면 해석</h3>
             <div id="quadrant-guide-box" class="space-y-2 text-xs"></div>
@@ -836,6 +852,7 @@
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">사업 개요 (Yahoo Finance 원문)</h3>
         <div id="drawer-desc" class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 leading-relaxed max-h-64 overflow-y-auto"></div>
       </div>
+      <div id="drawer-notes" class="space-y-2"></div>
       <div id="drawer-tags" class="flex flex-wrap gap-2"></div>
     </div>
     <div class="p-5 border-t border-terminal-border bg-slate-900/60 grid grid-cols-2 gap-3">
@@ -1806,6 +1823,7 @@
     $('drawer-tags').innerHTML = [s.themeBasis && `테마 근거: ${s.themeBasis}`, s.themeTags.length && `보조 테마: ${s.themeTags.join(', ')}`, s.sic && `SIC: ${s.sic}`, s.cik && `CIK ${s.cik}`, s.mktCapSource && `시총 출처: ${s.mktCapSource}`]
       .filter(Boolean).map(t => `<span class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">${esc(t)}</span>`).join('')
       + (s.website ? `<a href="${esc(safeUrl(s.website))}" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded-lg bg-blue-900/40 border border-blue-700 text-blue-300">IR/홈페이지 ↗</a>` : '');
+    if (typeof ntDrawerNotes === 'function') ntDrawerNotes(s.ticker, $('drawer-notes'));
     $('drawer-backdrop').classList.remove('hidden');
     $('company-drawer').classList.remove('translate-x-full');
   }
@@ -1821,7 +1839,78 @@
     const out = []; for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(6));
     return out;
   }
+  // ---------------------------------------------------------------- 03 내 티커 리스트 (서버 저장: /api/lists, 작업 중 상태: localStorage)
+  const SL = { tickers: [], use: false, saved: [], cur: '', loaded: false };
+  const SL_LS = 'alphadesk_scatter_list_v1';
+  try { const x = JSON.parse(localStorage.getItem(SL_LS) || 'null'); if (x) { SL.tickers = x.tickers || []; SL.use = !!x.use; SL.cur = x.cur || ''; } } catch (e) {}
+  function slSaveLocal() { try { localStorage.setItem(SL_LS, JSON.stringify({ tickers: SL.tickers, use: SL.use, cur: SL.cur })); } catch (e) {} }
+  function slMsg(t, cls) { const el = $('scatter-list-msg'); if (el) { el.className = 'text-[10px] ' + (cls || 'text-slate-500'); el.textContent = t; } }
+  async function slFetch() {
+    if (SL.loaded) return; SL.loaded = true;
+    try { const r = await fetch('/api/lists', { cache: 'no-store', credentials: 'same-origin' }); if (r.ok) SL.saved = (await r.json()).scatter || []; } catch (e) {}
+    slRenderSelect();
+  }
+  async function slPut() {
+    const r = await fetch('/api/lists', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'scatter', lists: SL.saved }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || j.error || r.status);
+    SL.saved = j.scatter || SL.saved;
+  }
+  function slRenderSelect() {
+    const el = $('scatter-list-select'); if (!el) return;
+    el.innerHTML = `<option value="">${SL.saved.length ? '저장된 리스트 불러오기…' : '저장된 리스트 없음'}</option>` + SL.saved.map(l => `<option value="${esc(l.name)}" ${l.name === SL.cur ? 'selected' : ''}>${esc(l.name)} (${l.tickers.length})</option>`).join('');
+  }
+  function slRenderChips() {
+    const box = $('scatter-list-chips'); if (!box) return;
+    if ($('scatter-use-list')) $('scatter-use-list').checked = SL.use;
+    box.innerHTML = SL.tickers.length ? SL.tickers.map(t => { const ok = !!findStock(t);
+      return `<span class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md ${ok ? 'bg-slate-800 text-slate-100' : 'bg-slate-900 text-slate-500 line-through'} border border-slate-700 font-mono text-[11px]" title="${ok ? esc(findStock(t).name) : '유니버스에 없는 티커'}">${esc(t)}<button onclick="slRemove('${esc(t)}')" class="text-slate-500 hover:text-red-400 px-0.5">×</button></span>`; }).join('')
+      + `<button onclick="slClear()" class="px-2 py-0.5 rounded-md text-[10px] text-slate-500 hover:text-red-400">모두 지우기</button>`
+      : '<span class="text-[11px] text-slate-500">티커를 추가하면 그 종목들만으로 분포도를 그립니다</span>';
+    const dirty = SL.cur && JSON.stringify((SL.saved.find(l => l.name === SL.cur) || {}).tickers || []) !== JSON.stringify(SL.tickers);
+    if (!$('scatter-list-msg').dataset.hold) slMsg(`${SL.tickers.length}종목${SL.cur ? ` · 리스트 "${SL.cur}"${dirty ? ' (저장 안 된 변경 있음)' : ''}` : ''}${SL.use ? '' : ' · "이 리스트로 그리기"를 켜면 분포도에 반영'}`, dirty ? 'text-amber-300' : 'text-slate-500');
+  }
+  function slFlash(t, cls) { const el = $('scatter-list-msg'); slMsg(t, cls); el.dataset.hold = '1'; clearTimeout(slFlash.t); slFlash.t = setTimeout(() => { delete el.dataset.hold; slRenderChips(); }, 3500); }
+  function slAdd() {
+    const raw = ($('scatter-list-input').value || '').toUpperCase().split(/[\s,;\/]+/).map(t => t.trim().replace('-', '.')).filter(Boolean);
+    if (!raw.length) return;
+    const bad = [], added = [];
+    raw.forEach(t => { const s = findStock(t) || findStock(t.replace('.', '-')); const tk = s ? s.ticker : t;
+      if (!s) { bad.push(t); return; } if (!SL.tickers.includes(tk)) { SL.tickers.push(tk); added.push(tk); } });
+    if (SL.tickers.length > 200) SL.tickers = SL.tickers.slice(0, 200);
+    $('scatter-list-input').value = '';
+    if (added.length && !SL.use) SL.use = true;
+    slSaveLocal(); updateScatterView();
+    if (bad.length) slFlash(`유니버스에 없어 추가하지 않음: ${bad.join(', ')}`, 'text-amber-300');
+  }
+  function slRemove(t) { SL.tickers = SL.tickers.filter(x => x !== t); slSaveLocal(); updateScatterView(); }
+  function slClear() { if (SL.tickers.length && !confirm('리스트의 티커를 모두 지울까요? (저장된 리스트는 그대로)')) return; SL.tickers = []; SL.cur = ''; SL.use = false; slSaveLocal(); slRenderSelect(); updateScatterView(); }
+  function slLoad(name) {
+    const l = SL.saved.find(x => x.name === name); if (!l) return;
+    SL.tickers = [...l.tickers]; SL.cur = l.name; SL.use = true; slSaveLocal(); updateScatterView(); slFlash(`"${l.name}" 불러옴 (${l.tickers.length}종목)`, 'text-sky-300');
+  }
+  async function slStore(name) {
+    if (!SL.tickers.length) return slFlash('저장할 티커가 없습니다', 'text-amber-300');
+    const now = new Date().toISOString(), i = SL.saved.findIndex(l => l.name === name);
+    const backup = JSON.parse(JSON.stringify(SL.saved));
+    if (i >= 0) SL.saved[i] = { name, tickers: [...SL.tickers], updatedAt: now }; else SL.saved.push({ name, tickers: [...SL.tickers], updatedAt: now });
+    try { await slPut(); SL.cur = name; slSaveLocal(); slRenderSelect(); slRenderChips(); slFlash(`"${name}" 저장됨 (${SL.tickers.length}종목) — 다른 기기에서도 불러올 수 있습니다`, 'text-emerald-400'); }
+    catch (e) { SL.saved = backup; slFlash('저장 실패: ' + e.message, 'text-red-400'); }
+  }
+  function slSave() { if (SL.cur) return slStore(SL.cur); slSaveAs(); }
+  function slSaveAs() {
+    const name = (prompt('리스트 이름 (예: AI 반도체, 관심 종목)', SL.cur ? SL.cur + ' 복사' : '') || '').trim().slice(0, 40); if (!name) return;
+    if (SL.saved.some(l => l.name === name) && name !== SL.cur && !confirm(`"${name}"이(가) 이미 있습니다. 덮어쓸까요?`)) return;
+    slStore(name);
+  }
+  async function slDelete() {
+    const name = $('scatter-list-select').value || SL.cur; if (!name) return slFlash('삭제할 저장 리스트를 먼저 고르세요', 'text-amber-300');
+    if (!confirm(`저장된 리스트 "${name}"을(를) 삭제할까요?`)) return;
+    const backup = SL.saved; SL.saved = SL.saved.filter(l => l.name !== name);
+    try { await slPut(); if (SL.cur === name) SL.cur = ''; slSaveLocal(); slRenderSelect(); slRenderChips(); slFlash(`"${name}" 삭제됨`, 'text-slate-400'); }
+    catch (e) { SL.saved = backup; slFlash('삭제 실패: ' + e.message, 'text-red-400'); }
+  }
   function updateScatterView() {
+    slFetch();
     const container = $('scatter-container'), tbody = $('scatter-summary-tbody');
     const bmKey = $('scatter-benchmark').value || 'SP500';
     const periodKey = $('scatter-period').value, yMetric = $('scatter-y-metric').value;
@@ -1829,7 +1918,11 @@
     const bm = benchmarkData[bmKey] || {};
     const bmRet = bm[periodKey];
     const th = $('scatter-theme-filter')?.value || 'ALL';
-    const pool = stocksData.filter(s => (sec === 'ALL' || s.gicsSector === sec) && (th === 'ALL' || s.theme === th)).sort((a, b) => (b.mktCap || 0) - (a.mktCap || 0)).slice(0, limit);
+    const useList = SL.use && SL.tickers.length;
+    const pool = useList ? SL.tickers.map(t => findStock(t)).filter(Boolean)
+      : stocksData.filter(s => (sec === 'ALL' || s.gicsSector === sec) && (th === 'ALL' || s.theme === th)).sort((a, b) => (b.mktCap || 0) - (a.mktCap || 0)).slice(0, limit);
+    ['scatter-sector-filter', 'scatter-theme-filter', 'scatter-limit'].forEach(id => { const el = $(id); if (el) { el.disabled = !!useList; el.classList.toggle('opacity-40', !!useList); el.title = useList ? '내 티커 리스트로 그리는 중에는 쓰지 않습니다' : ''; } });
+    slRenderChips();
     const yOf = s => yMetric === 'BETA' ? s.beta?.[bmKey] : yMetric === 'VOL' ? s.vol?.[periodKey] : s.fwdPe;
     const points = [], excluded = [];
     pool.forEach(s => {
@@ -1841,7 +1934,8 @@
     const yLabel = yMetric === 'BETA' ? 'Beta 1.00' : yMetric === 'VOL' ? `변동성 중앙값 ${isNum(yRef) ? yRef.toFixed(1) : '-'}%` : `Fwd P/E 중앙값 ${isNum(yRef) ? yRef.toFixed(1) : '-'}x`;
     $('scatter-bm-badge').textContent = `${bm.name || bmKey} ${PERIOD_LABEL[periodKey]}: ${fmtPct(bmRet)}`;
     $('scatter-y-ref-badge').textContent = `기준선: ${yLabel}`;
-    $('scatter-excluded').textContent = excluded.length ? `값이 없어 제외: ${excluded.join(', ')} (상장기간 부족·컨센서스 없음 등)` : '';
+    const missing = useList ? SL.tickers.filter(t => !findStock(t)) : [];
+    $('scatter-excluded').textContent = [excluded.length ? `값이 없어 제외: ${excluded.join(', ')} (상장기간 부족·컨센서스 없음 등)` : '', missing.length ? `유니버스 밖이라 제외: ${missing.join(', ')} (사이드바 '+ 신규 유니버스 종목 추가'로 넣을 수 있음)` : ''].filter(Boolean).join(' · ');
     const avgRet = points.length ? points.reduce((a, p) => a + p.ret, 0) / points.length : null;
     const avgY = points.length ? points.reduce((a, p) => a + p.y, 0) / points.length : null;
     $('scatter-avg-ret').textContent = fmtPct(avgRet);
@@ -2551,7 +2645,7 @@
     } catch (e) { alert('네트워크 오류'); }
   }
   // 브라우저가 검색창에 로그인 아이디를 자동 채우는 것 방지: 직접 타이핑하지 않은 값은 지움
-  const NO_AUTOFILL = ['screener-search', 'port-modal-search', 'dd-search', 'uni-ticker'];
+  const NO_AUTOFILL = ['screener-search', 'port-modal-search', 'dd-search', 'uni-ticker', 'scatter-list-input'];
   function clearAutofill() {
     NO_AUTOFILL.forEach(id => { const el = $(id); if (!el || el.dataset.typed) return;
       if (el.value) { el.value = ''; if (id === 'screener-search' && typeof renderOverviewTable === 'function') { currentPage = 1; try { renderOverviewTable(); } catch (e) {} } } });
