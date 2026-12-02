@@ -578,6 +578,9 @@
         </div>
       </div>
 
+      <div id="pft-box" class="bg-terminal-panel border border-emerald-900/50 rounded-2xl p-5"><div class="text-sm font-bold text-white">📈 실제 운용 성과 (펀드 방식)</div><div class="text-xs text-slate-500 mt-1">불러오는 중…</div></div>
+      <div class="text-xs font-bold text-slate-400 uppercase tracking-wider pt-1">가상 백테스트 · 지금 구성을 과거부터 보유했다고 가정</div>
+
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4"><div class="text-xs text-slate-400">포트폴리오 누적 수익률</div><div id="port-kpi-return" class="font-num text-2xl font-bold text-emerald-400 mt-1">-</div><div id="port-kpi-period-sub" class="text-[11px] text-slate-500 mt-1">-</div></div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4"><div class="text-xs text-slate-400">벤치마크 대비 초과수익</div><div id="port-kpi-alpha" class="font-num text-2xl font-bold text-blue-400 mt-1">-</div><div id="port-kpi-bm-sub" class="text-[11px] text-slate-500 mt-1">-</div></div>
@@ -2192,7 +2195,7 @@
     if (pfKey()) {
       try {
         const { status, j } = await pfApi('PUT', { holdings });
-        if (status === 200) { pfServer = { state: 'ok', savedAt: j.savedAt, sig: pfSig(j.holdings) }; showToast(`☁️ 내 계정에 ${holdings.length}종목 저장 완료 (모든 기기 공통)`); updateSaveStatus(); return; }
+        if (status === 200) { pfServer = { state: 'ok', savedAt: j.savedAt, sig: pfSig(j.holdings) }; showToast(`☁️ 내 계정에 ${holdings.length}종목 저장 완료 (모든 기기 공통)`); updateSaveStatus(); pftLoad(true); return; }
         pfServer.state = status === 401 ? 'unauth' : 'unavailable';
       } catch (e) { pfServer.state = 'unavailable'; }
       showToast(local ? '서버 저장 실패 → 이 브라우저에만 저장했습니다' : '저장하지 못했습니다', 'error');
@@ -2317,7 +2320,138 @@
     $('port-stable-head').innerHTML = `<tr class="text-[10px] text-slate-400 border-b border-slate-800"><th class="py-2 px-2">종목</th><th class="py-2 px-2 text-right">비중</th>${PT_KEYS.map(k => `<th class="py-2 px-2 text-right">${PERIOD_LABEL[k]}</th>`).join('')}</tr>`;
     $('port-stable').innerHTML = hold.map(h => `<tr><td class="py-1.5 px-2"><span class="font-mono font-bold text-white">${esc(h.ticker)}</span></td><td class="py-1.5 px-2 text-right font-mono text-slate-300">${(+h.weight).toFixed(1)}%</td>${PT_KEYS.map(k => { const u = (res[k]?.used || []).find(x => x.h.ticker === h.ticker); return `<td class="py-1.5 px-2 text-right">${u && !u.flat ? fmtPctHtml(u.ret) : '<span class="text-slate-600">-</span>'}</td>`; }).join('')}</tr>`).join('') || '<tr><td class="py-3 text-slate-500" colspan="9">편입 종목이 없습니다</td></tr>';
   }
+
+  // ---------------------------------------------------------------- 04-1 실제 운용 성과 (펀드 방식)
+  // 저장 = 주문 → 저장 시각 이후 첫 미국장 10:00 ET(개장 30분 뒤) 가격으로 '비중을 바꾼 종목만' 체결. 주식 수·현금을 들고 가며 기준가(시작 100)를 쌓음.
+  const PFT = { doc: null, loading: false, err: null, loaded: false };
+  async function pftLoad(force) {
+    if (!ME || PFT.loading || (PFT.loaded && !force)) { if (PFT.loaded) renderPft(); return; }
+    PFT.loading = true; PFT.err = null;
+    try {
+      for (let k = 0; k < 6; k++) {
+        const r = await fetch('/api/pftrack', { cache: 'no-store', credentials: 'same-origin' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || j.error || r.status);
+        PFT.doc = j; if (!j.more) break;
+      }
+      PFT.loaded = true;
+    } catch (e) { PFT.err = String(e.message || e); }
+    PFT.loading = false; renderPft();
+  }
+  async function pftReset() {
+    if (!confirm('운용 기록을 지우고, 지금 저장된 포트폴리오로 새로 시작할까요?\n(다음 미국장 10:00 ET 가격으로 첫 매수)\n지운 기록은 바로 전 1개만 서버에 보관됩니다.')) return;
+    try { const r = await fetch('/api/pftrack', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset' }) });
+      PFT.doc = await r.json(); PFT.loaded = true; renderPft(); showToast('운용 기록을 새로 시작했습니다'); } catch (e) { showToast('초기화 실패', 'error'); }
+  }
+  function pftClose(t, iso) {   // iso 날짜 종가(그날 없으면 직전)
+    const h = HIST[t]; if (!h?.d?.length) return null;
+    const i = idxOnOrBefore(h.d, iso); return i >= 0 ? h.c[i] : null;
+  }
+  const kstOf = at => new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  function pftCompute(doc) {
+    const evs = (doc?.events || []).filter(e => e.fill?.done);
+    if (!evs.length) return null;
+    const need = [...new Set(evs.flatMap(e => e.holdings.map(h => h.ticker)))].filter(t => HIST[t] === undefined && findStock(t));
+    if (need.length) { Promise.all(need.map(loadHist)).then(() => { if (currentTab === 'tab3') renderPft(); }); return { loadingHist: true }; }
+    let shares = {}, cash = 0, prevW = {}, bmBase = null;
+    const snaps = [], trades = [];
+    evs.forEach((e, k) => {
+      const P = e.fill.prices || {};
+      const px = t => isNum(P[t]) ? P[t] : (() => { const d = new Date(Date.parse(e.exec.date) - 86400000).toISOString().slice(0, 10); return pftClose(t, d); })();
+      let V;
+      if (k === 0) { V = 100; cash = 100; bmBase = P['^GSPC']; }
+      else V = cash + Object.entries(shares).reduce((a, [t, n]) => a + n * (px(t) || 0), 0);
+      const W = Object.fromEntries(e.holdings.map(h => [h.ticker, +h.weight]));
+      const names = [...new Set([...Object.keys(prevW), ...Object.keys(W)])];
+      const before = Object.fromEntries(names.map(t => [t, (shares[t] || 0) * (px(t) || 0) / V * 100]));
+      const changed = names.filter(t => Math.abs((W[t] || 0) - (prevW[t] || 0)) > 1e-6);
+      const plan = changed.map(t => { const p = px(t); return { t, p, d: p ? ((W[t] || 0) / 100 * V / p) - (shares[t] || 0) : 0, ok: !!p }; });
+      plan.filter(x => x.d < 0).forEach(x => { shares[x.t] = (shares[x.t] || 0) + x.d; cash -= x.d * x.p; if (shares[x.t] < 1e-9) delete shares[x.t]; });
+      const cost = plan.filter(x => x.d > 0).reduce((a, x) => a + x.d * x.p, 0);
+      const scale = cost > cash + 1e-9 ? Math.max(0, cash) / cost : 1;
+      plan.filter(x => x.d > 0).forEach(x => { shares[x.t] = (shares[x.t] || 0) + x.d * scale; cash -= x.d * scale * x.p; });
+      if (Math.abs(cash) < 1e-9) cash = 0;
+      plan.forEach(x => {
+        const a = before[x.t] || 0, b = (shares[x.t] || 0) * (x.p || 0) / V * 100;
+        trades.push({ date: e.exec.date, at: e.exec.at, t: x.t, p: x.p, ok: x.ok, from: a, to: b, target: W[x.t] || 0, scaled: x.d > 0 && scale < 1,
+          act: !x.ok ? '가격 없음' : !(prevW[x.t] > 0) ? '매수' : !(W[x.t] > 0) ? '매도' : (W[x.t] > prevW[x.t] ? '비중확대' : '비중축소'), src: e.fill.src?.[x.t] });
+      });
+      prevW = W;
+      snaps.push({ date: e.exec.date, shares: { ...shares }, cash, V, scale });
+    });
+    // 일별 기준가: S&P 500 거래일 기준, 체결일 종가부터
+    const bm = benchmarkData.SP500?.history; if (!bm?.d?.length) return null;
+    const start = evs[0].exec.date;
+    const dates = bm.d.filter(d => d >= start);
+    const nav = [], bmn = [];
+    dates.forEach(d => {
+      let s = null; for (const x of snaps) if (x.date <= d) s = x;
+      if (!s) return;
+      const v = s.cash + Object.entries(s.shares).reduce((a, [t, n]) => a + n * (pftClose(t, d) ?? 0), 0);
+      nav.push(v); bmn.push(isNum(bmBase) ? bm.c[bm.d.indexOf(d)] / bmBase * 100 : null);
+    });
+    const last = snaps[snaps.length - 1], dl = dates[dates.length - 1];
+    const vNow = nav[nav.length - 1];
+    const cur = Object.entries(last.shares).map(([t, n]) => ({ t, w: n * (pftClose(t, dl) || 0) / vNow * 100, target: prevW[t] || 0 })).sort((a, b) => b.w - a.w);
+    return { start, startAt: evs[0].exec.at, dates, nav, bmn, trades, cur, cashW: last.cash / vNow * 100, vNow, bNow: bmn[bmn.length - 1], asOf: dl };
+  }
+  function pftChart(r) {
+    const W = 900, H = 200, pl = 40, pr = 12, pt = 10, pb = 22;
+    const d = ['시작', ...r.dates], a = [100, ...r.nav], b = [100, ...r.bmn];
+    const all = [...a, ...b].filter(isNum), lo = Math.min(...all), hi = Math.max(...all), pad = Math.max(0.5, (hi - lo) * 0.1);
+    const n = d.length, x = i => pl + (n === 1 ? 0 : i * (W - pl - pr) / (n - 1)), y = v => pt + (hi + pad - v) / ((hi - lo) + 2 * pad) * (H - pt - pb);
+    const line = (arr, col, w) => `<polyline points="${arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : '').filter(Boolean).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    const ticks = [lo, 100, hi].filter((v, i, s) => s.indexOf(v) === i).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="${v === 100 ? '4 3' : '0'}"/><text x="${pl - 5}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v.toFixed(1)}</text>`).join('');
+    const lab = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, s) => s.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="#64748b" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${d[i] === '시작' ? '시작(10:00 ET)' : d[i].slice(5)}</text>`).join('');
+    const hit = d.map((dd, i) => `<circle cx="${x(i)}" cy="${y(a[i])}" r="5" fill="transparent"><title>${dd} · 기준가 ${a[i].toFixed(2)} · S&P 500 ${isNum(b[i]) ? b[i].toFixed(2) : '-'}</title></circle>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="w-full">${ticks}${line(b, '#94a3b8', 1.3)}${line(a, '#34d399', 2)}${lab}${hit}</svg>
+      <div class="flex gap-4 text-[11px] text-slate-500"><span style="color:#34d399">━ 내 포트폴리오 기준가</span><span>━ S&P 500 (같은 시점 10:00 ET 매수 가정)</span></div>`;
+  }
+  function renderPft() {
+    const box = $('pft-box'); if (!box) return;
+    const head = `<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-sm font-bold text-white">📈 실제 운용 성과 (펀드 방식)</div>
+      <div class="text-[11px] text-slate-500">💾 저장 = 주문 · 저장 후 처음 오는 미국장 <b class="text-slate-300">10:00 ET(개장 30분 뒤)</b> 가격으로 <b class="text-slate-300">비중을 바꾼 종목만</b> 매매 · 안 바꾼 종목은 주식 수 그대로 · 남는 돈은 현금(0%)</div></div>
+      ${PFT.doc?.events?.length ? '<button onclick="pftReset()" class="px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-400 hover:text-red-300">기록 새로 시작</button>' : ''}</div>`;
+    if (!ME) { box.innerHTML = head + '<div class="text-xs text-slate-500 mt-2">로그인하면 계정별로 기록됩니다.</div>'; return; }
+    if (PFT.err) { box.innerHTML = head + `<div class="text-xs text-rose-300 mt-2">불러오기 실패: ${esc(PFT.err)}</div>`; return; }
+    if (!PFT.doc) { box.innerHTML = head + `<div class="text-xs text-slate-500 mt-2">${PFT.loading ? '불러오는 중…' : ''}</div>`; if (!PFT.loading) pftLoad(); return; }
+    const doc = PFT.doc;
+    if (!doc.events?.length) { box.innerHTML = head + '<div class="text-xs text-slate-400 mt-2">저장된 포트폴리오가 없습니다. 아래에서 구성 후 💾 저장하면 그 다음 미국장 10:00 ET에 첫 매수가 이뤄집니다.</div>'; return; }
+    const pend = doc.events.filter(e => !e.fill?.done);
+    const pendHtml = pend.length ? `<div class="mt-3 rounded-xl border border-amber-800/60 bg-amber-950/20 p-3 text-xs">${pend.map(e => {
+        const k = doc.events.indexOf(e), pv = k > 0 ? Object.fromEntries(doc.events[k - 1].holdings.map(h => [h.ticker, h.weight])) : {}, nw = Object.fromEntries(e.holdings.map(h => [h.ticker, h.weight]));
+        const ch = [...new Set([...Object.keys(pv), ...Object.keys(nw)])].filter(t => (pv[t] || 0) !== (nw[t] || 0)).map(t => `${t} ${pv[t] || 0}→${nw[t] || 0}%`);
+        return `<div><b class="text-amber-300">⏳ 체결 대기</b> · ${esc(e.exec.date)} 10:00 ET (한국 ${esc(kstOf(e.exec.at))})${e.note ? ' · ' + esc(e.note) : ''} · ${k === 0 ? '첫 매수 ' + e.holdings.length + '종목' : '바뀐 종목: ' + esc(ch.join(', ') || '없음')}</div>`; }).join('')}
+      <div class="text-[10px] text-slate-500 mt-1">체결 시각 전에 다시 저장하면 마지막 저장 내용으로 바뀝니다. 체결 후 화면을 열면 10:00 ET 가격이 자동으로 기록됩니다.</div></div>` : '';
+    const r = pftCompute(doc);
+    if (!r) { box.innerHTML = head + `<div class="text-xs text-slate-400 mt-2">운용 시작: 첫 매수가 체결되면 기준가 100에서 시작합니다.</div>` + pendHtml; return; }
+    if (r.loadingHist) { box.innerHTML = head + '<div class="text-xs text-slate-500 mt-2">종목별 가격 불러오는 중…</div>' + pendHtml; return; }
+    const ret = r.vNow - 100, bret = isNum(r.bNow) ? r.bNow - 100 : null;
+    const kpi = (l, v, sub, col) => `<div class="bg-slate-900/50 rounded-xl p-3"><div class="text-[10px] text-slate-500">${l}</div><div class="font-mono text-lg font-bold ${col || 'text-white'}">${v}</div><div class="text-[10px] text-slate-500">${sub || ''}</div></div>`;
+    const actCol = { '매수': 'text-emerald-300', '비중확대': 'text-lime-300', '비중축소': 'text-amber-300', '매도': 'text-rose-300', '가격 없음': 'text-slate-500' };
+    const tr = [...r.trades].reverse().slice(0, 60).map(x => `<tr class="border-t border-slate-800"><td class="py-1 pr-2 font-mono text-slate-400">${esc(x.date.slice(2))}</td><td class="font-mono font-semibold text-white">${esc(x.t)}</td>
+      <td class="${actCol[x.act] || ''}">${x.act}${x.scaled ? ' <span class="text-[10px] text-slate-500">(현금 부족→축소)</span>' : ''}</td><td class="text-right font-mono text-slate-300">${x.from.toFixed(1)}% → ${x.to.toFixed(1)}%</td>
+      <td class="text-right font-mono text-slate-300">${isNum(x.p) ? '$' + x.p.toFixed(2) : '-'}${x.src === '1h' ? '<span class="text-[9px] text-slate-500"> ≈</span>' : ''}</td></tr>`).join('');
+    const cur = r.cur.map(c => `<tr class="border-t border-slate-800"><td class="py-1 font-mono text-white">${esc(c.t)}</td><td class="text-right font-mono">${c.w.toFixed(1)}%</td><td class="text-right font-mono text-slate-500">${c.target.toFixed(1)}%</td></tr>`).join('');
+    box.innerHTML = head + `
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3">
+        ${kpi('운용 시작', esc(r.start), '첫 매수 10:00 ET')}
+        ${kpi('기준가 (시작 100)', r.vNow.toFixed(2), esc(r.asOf) + ' 종가')}
+        ${kpi('누적 수익률', fmtPctHtml(ret), '배당·수수료 제외')}
+        ${kpi('S&P 500 대비', isNum(bret) ? fmtPctHtml(ret - bret) : '-', isNum(bret) ? `S&P 500 ${bret >= 0 ? '+' : ''}${bret.toFixed(2)}%` : '')}
+        ${kpi('현금 비중', r.cashW.toFixed(1) + '%', '이자 0% 가정')}
+      </div>
+      ${pendHtml}
+      <div class="mt-3">${pftChart(r)}</div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
+        <div class="lg:col-span-2"><div class="text-xs font-bold text-slate-300 mb-1">매매 기록 <span class="text-slate-500 font-normal">(비중 = 체결 직전 → 직후 실제 비중)</span></div>
+          <div class="max-h-64 overflow-y-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">체결일</th><th class="text-left font-normal">종목</th><th class="text-left font-normal">구분</th><th class="text-right font-normal">비중</th><th class="text-right font-normal">체결가(10:00 ET)</th></tr></thead><tbody>${tr}</tbody></table></div></div>
+        <div><div class="text-xs font-bold text-slate-300 mb-1">현재 보유 <span class="text-slate-500 font-normal">(실제 비중 / 마지막 목표)</span></div>
+          <div class="max-h-64 overflow-y-auto"><table class="w-full text-xs"><tbody>${cur}<tr class="border-t border-slate-800"><td class="py-1 text-slate-400">현금</td><td class="text-right font-mono">${r.cashW.toFixed(1)}%</td><td></td></tr></tbody></table></div></div>
+      </div>`;
+  }
   function renderPortfolioSection() {
+    try { renderPft(); } catch (e) { console.error(e); }
     updateSaveStatus(); syncPfOptUI();
     const bmKey = $('port-benchmark').value || 'SP500', periodKey = $('port-period').value;
     const bm = benchmarkData[bmKey] || {};

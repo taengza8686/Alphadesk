@@ -1,5 +1,6 @@
 // 로그인한 사용자별 포트폴리오 저장 (Cloudflare KV · 키: portfolio:<id>)
 import { json } from '../../functions-lib/auth.js';
+import { recordSave } from '../../functions-lib/pftrack.js';
 
 export async function onRequest({ request, env, data }) {
   const u = data.user;
@@ -23,6 +24,8 @@ export async function onRequest({ request, env, data }) {
     if (prev) await env.PF_KV.put(key + ':prev', prev);
     const doc = { holdings, savedAt: new Date().toISOString() };
     await env.PF_KV.put(key, JSON.stringify(doc));
+    // 실제 운용 성과: 저장 = 주문 (기록이 이미 시작된 경우에만; 처음 시작은 04-1 화면을 열 때)
+    try { if (await env.PF_KV.get('pftrack:' + u.id)) await recordSave(env, u.id, holdings, doc.savedAt); } catch (e) {}
     return json({ ok: true, ...doc });
   }
   return json({ error: 'method_not_allowed' }, 405);
