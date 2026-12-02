@@ -1893,7 +1893,7 @@ def main() -> None:
             "sources": {"prices": "Yahoo Finance 일별 종가(분할 반영·배당 미반영)", "financials": "SEC EDGAR XBRL (GAAP)",
                         "universe": source, "fwdPe": "Yahoo 컨센서스", "news": "Finnhub" if fh_key else None,
                         "movers": movers["source"] if movers else None,
-                        "translation": tr.provider, "fearGreed": "AlphaDesk 자체 계산(CNN 방법론 근사)" if fg else None},
+                        "translation": tr.provider, "fearGreed": "AlphaMining 자체 계산(CNN 방법론 근사)" if fg else None},
             "warnings": WARNINGS[:200],
         },
         "defaultPortfolio": cfg.get("default_portfolio", []),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaDesk — Russell 1000 Research Terminal</title>
+  <title>AlphaMining — Russell 1000 Research Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
   <link rel="stylesheet" href="notes.css">
@@ -40,9 +40,9 @@
   <!-- MOBILE HEADER -->
   <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-terminal-panel border-b border-terminal-border sticky top-0 z-30">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white text-sm">α</div>
+      <button onclick="goHome()" title="홈 화면 (00 Market Spectrum)" class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white text-sm hover:brightness-125 hover:ring-2 hover:ring-blue-400/60 transition">α</button>
       <div>
-        <div class="text-sm font-bold text-white tracking-tight">AlphaDesk</div>
+        <div onclick="goHome()" class="text-sm font-bold text-white tracking-tight cursor-pointer">AlphaMining</div>
         <div class="text-[10px] text-slate-400">Russell 1000 · SEC · EOD</div>
       </div>
     </div>
@@ -54,9 +54,9 @@
     <div class="flex-1 min-h-0 flex flex-col">
       <div class="px-5 py-5 border-b border-terminal-border flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20">α</div>
+          <button onclick="goHome()" title="홈 화면 (00 Market Spectrum)" class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20 hover:brightness-125 hover:ring-2 hover:ring-blue-400/60 transition">α</button>
           <div>
-            <div class="text-base font-bold text-white tracking-tight">AlphaDesk</div>
+            <div onclick="goHome()" class="text-base font-bold text-white tracking-tight cursor-pointer">AlphaMining</div>
             <div class="text-[11px] text-blue-400 font-mono">RUSSELL 1000 · DAILY</div>
           </div>
         </div>
@@ -132,7 +132,7 @@
             </div>
           </div>
         </div>
-        <p class="text-[11px] text-slate-500">시장 폭·신고가/신저가·이동평균 비율: AlphaDesk 유니버스(Russell 1000 근사) 종가 기준 · 상승/하락 종목 수·분포: S&P 500 구성종목 · VIX: Yahoo Finance</p>
+        <p class="text-[11px] text-slate-500">시장 폭·신고가/신저가·이동평균 비율: AlphaMining 유니버스(Russell 1000 근사) 종가 기준 · 상승/하락 종목 수·분포: S&P 500 구성종목 · VIX: Yahoo Finance</p>
       </div>
       <div data-sub="heatmap" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -879,7 +879,7 @@
   <div id="uni-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between"><h3 class="text-base font-bold text-white">신규 유니버스 종목 추가</h3><button onclick="closeUniModal()" class="text-slate-400 hover:text-white text-sm">✕</button></div>
-      <p class="text-[11px] text-slate-400 leading-relaxed">Russell 1000 밖 미국 상장 종목을 AlphaDesk 유니버스에 영구 추가합니다. 추가한 종목은 <b class="text-slate-200">다음 자동 갱신(평일 07:17 KST)</b>부터 스크리너·차트·재무·포트폴리오 등 모든 화면에 Russell 1000 종목과 똑같이 들어갑니다. 시장 폭·공포탐욕·최적 포트폴리오 계산에는 넣지 않습니다(Russell 1000 기준 유지).</p>
+      <p class="text-[11px] text-slate-400 leading-relaxed">Russell 1000 밖 미국 상장 종목을 AlphaMining 유니버스에 영구 추가합니다. 추가한 종목은 <b class="text-slate-200">다음 자동 갱신(평일 07:17 KST)</b>부터 스크리너·차트·재무·포트폴리오 등 모든 화면에 Russell 1000 종목과 똑같이 들어갑니다. 시장 폭·공포탐욕·최적 포트폴리오 계산에는 넣지 않습니다(Russell 1000 기준 유지).</p>
       <div id="uni-form" class="space-y-2 text-xs">
         <div class="grid grid-cols-3 gap-2">
           <input id="uni-ticker" type="text" placeholder="티커 (예: IONQ)" onkeydown="if(event.key==='Enter')addUniTicker()" class="col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono uppercase" />
@@ -960,6 +960,12 @@
     box.classList.remove('hidden');
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => box.classList.add('hidden'), 5200);
+  }
+  // 로고(파란 α)·이름을 누르면 홈 화면(00 Market Spectrum · 통합)으로
+  function goHome() {
+    switchTab('tabH', 'overview');
+    if (window.innerWidth < 1024) $('left-sidebar').classList.add('-translate-x-full');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function toggleMobileSidebar() { $('left-sidebar').classList.toggle('-translate-x-full'); }
   function showWarnings() {
@@ -1281,7 +1287,7 @@
       + `<path d="${path}" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>` + maSvgPaths(maL, 0, n - 1, X, Y)
       + (n ? `<circle cx="${X(n - 1)}" cy="${Y(h.v[n - 1])}" r="3.5" fill="${fgColor(h.v[n - 1])}"/>` : '');
     const cal = f.calibration ? ` · CNN 눈금 보정 적용(보정 전 원점수 ${Math.round(f.rawScore)}): 점수 = ${f.calibration.a} + ${f.calibration.b} × 원점수 — ${f.calibration.note || ''}` : '';
-    $('fg-method').textContent = `산출 방식: ${f.method || ''}${cal} · 구성 지표 점수는 보정 전 백분위 · 데이터: Yahoo Finance(S&P 500·VIX·HYG·IEF) + AlphaDesk 유니버스 종가. CNN 공식 수치와 다를 수 있습니다.`;
+    $('fg-method').textContent = `산출 방식: ${f.method || ''}${cal} · 구성 지표 점수는 보정 전 백분위 · 데이터: Yahoo Finance(S&P 500·VIX·HYG·IEF) + AlphaMining 유니버스 종가. CNN 공식 수치와 다를 수 있습니다.`;
   }
   MA_RENDER.fg = () => { if (currentTab === 'tabH') { if (currentSub.tabH === 'fg') renderFearGreed(); else renderSpectrumOverview(); } };
   // ---------------------------------------------------------------- 00 통합: Market Spectrum
@@ -1544,7 +1550,7 @@
     $('sector-asof').textContent = asof ? `${asof} 종가 · ${SECTOR_PERIOD_LABEL[sectorPeriod]}` : '데이터 없음';
     $('sector-sub').textContent = sectorBasis === 'ETF'
       ? 'S&P 500 섹터 ETF(SPDR) 종가 기준 가격 수익률(배당 제외) · 점선 = S&P 500(SPY)'
-      : 'AlphaDesk 유니버스(Russell 1000 근사) 투자 테마 대분류별 시가총액 가중 평균 수익률(배당 제외) · 점선 = 유니버스 전체';
+      : 'AlphaMining 유니버스(Russell 1000 근사) 투자 테마 대분류별 시가총액 가중 평균 수익률(배당 제외) · 점선 = 유니버스 전체';
     const { rows: raw, bench, benchName } = sectorRows();
     const rows = raw.filter(r => isNum(r.v)).sort((a, b) => b.v - a.v);
     if (!rows.length) { box.innerHTML = '<div class="py-10 text-center text-slate-500 text-xs">다음 자동 갱신 후 표시됩니다</div>'; return; }
