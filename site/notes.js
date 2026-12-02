@@ -994,3 +994,19 @@ async function ntDrawerNotes(ticker, box) {
     catch (e) { const el = document.getElementById('drawer-notes-ov'); if (el) el.textContent = '개요를 불러오지 못했습니다'; }
   }
 }
+
+// ---------------------------------------------------------------- 노트 안 링크: 누르면 새 창으로 열기 (PPT·Word·Excel 파일은 Office 웹 뷰어로)
+function ntLinkUrl(href) {
+  const u = String(href || '').trim();
+  if (/^https?:\/\//i.test(u) && /\.(pptx?|ppsx?|potx?|docx?|xlsx?)$/i.test(u.split(/[?#]/)[0]))
+    return 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(u);
+  return u;
+}
+document.addEventListener('click', e => {
+  const a = e.target?.closest?.('.ne-doc a[href], .ne-ro a[href]'); if (!a) return;
+  const href = a.getAttribute('href') || ''; if (!href || href.startsWith('#')) return;
+  if (e.altKey) return;                                   // Alt+클릭: 링크 글자 안에 커서 두고 고치기
+  const sel = window.getSelection(); if (sel && !sel.isCollapsed && a.contains(sel.anchorNode)) return;   // 드래그로 선택 중이면 열지 않음
+  e.preventDefault(); e.stopPropagation();
+  window.open(ntLinkUrl(href), '_blank', 'noopener');
+}, true);

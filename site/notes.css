@@ -7,6 +7,8 @@
 .ne-doc h3 { font-size: 1.2em; font-weight: 700; margin: .9em 0 .2em; color: #f1f5f9; }
 .ne-doc h4 { font-size: 1.05em; font-weight: 700; margin: .8em 0 .2em; color: #f1f5f9; }
 .ne-doc strong { color: #fff; font-weight: 700; }
+.ne-doc a, .ne-ro a { cursor: pointer; }
+.ne-doc a:hover { text-decoration-color: #93c5fd; }
 .ne-doc a { color: #93c5fd; text-decoration: underline; text-decoration-color: rgba(147,197,253,.4); text-underline-offset: 2px; }
 .ne-doc ul, .ne-doc ol { padding-left: 1.6em; margin: 2px 0; }
 .ne-doc ul { list-style: disc; } .ne-doc ul ul { list-style: circle; } .ne-doc ul ul ul { list-style: square; }

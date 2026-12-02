@@ -640,6 +640,37 @@ function changedBlocks(trs, state) {
   ranges.forEach(([f, e]) => state.doc.nodesBetween(f, Math.max(f, e), (n, pos) => { if (n.isTextblock) { blocks.set(pos, n); return false; } return blocks.size < 300; }));
   return [...blocks.entries()];
 }
+// 주소(https://…)가 글자로만 들어간 곳을 링크로: 붙여넣기 직후와 페이지를 열 때(타이핑 중에는 기본 autolink)
+const URL_RE = /\bhttps?:\/\/[^\s<>"'　]+/g;
+function linkifyBlocks(state, tr, entries) {
+  const link = state.schema.marks.link; if (!link) return false;
+  let did = false;
+  for (const [pos, node] of entries) {
+    if (node.type.name === 'codeBlock') continue;
+    node.forEach((ch, off) => {
+      if (!ch.isText || ch.marks.some(m => m.type === link || m.type.name === 'code')) return;
+      URL_RE.lastIndex = 0; let m;
+      while ((m = URL_RE.exec(ch.text))) {
+        let u = m[0].replace(/[),.;:!?\]}>]+$/, '');
+        if (u.length < 12) continue;
+        const from = pos + 1 + off + m.index;
+        tr.addMark(from, from + u.length, link.create({ href: u, target: '_blank', rel: 'noopener noreferrer' })); did = true;
+      }
+    });
+  }
+  return did;
+}
+const LinkifyPaste = Extension.create({
+  name: 'linkifyPaste',
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      appendTransaction(trs, oldState, state) {
+        if (!trs.some(t => t.docChanged && (t.getMeta('uiEvent') === 'paste' || t.getMeta('paste')))) return null;
+        const tr = state.tr; return linkifyBlocks(state, tr, changedBlocks(trs, state)) ? tr.setMeta('linkify', true) : null;
+      },
+    })];
+  },
+});
 function makeChg(getCtx) {
   return Extension.create({
     name: 'chgAuto',
@@ -721,7 +752,7 @@ function pasteLines(editor, slice) {
     if (!nodes.length) return;
     const { tr } = editor.state;
     tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0));
-    editor.view.dispatch(tr.scrollIntoView());
+    editor.view.dispatch(tr.setMeta('uiEvent', 'paste').scrollIntoView());
   });
   return true;
 }
@@ -763,7 +794,7 @@ export function create(el, opts = {}) {
       Image.configure({ inline: false, allowBase64: false }),
       Callout, Quote, Indent, ConsensusAuto, makeQoq(() => prevMetrics), makeChg(() => chgCtx),
       Placeholder.configure({ placeholder: ({ node }) => node.type.name === 'heading' ? '제목' : (node.type.name === 'detailsSummary' ? '토글 제목' : "내용을 입력하거나 '/'로 블록 추가"), includeChildren: false }),
-      makeSlash(() => upload), Keys,
+      makeSlash(() => upload), Keys, LinkifyPaste,
     ],
     editorProps: {
       attributes: { class: 'ne-doc' },
@@ -787,7 +818,9 @@ export function create(el, opts = {}) {
     const tr = editor.state.tr; if (fixQoqBlocks(editor.state, tr, entries, prevMetrics)) { tr.setMeta('qoqAuto', true); editor.view.dispatch(tr); }
   };
   // 편집 모드로 열 때: 예전에 적힌 상회/하회도 지금 규칙(차이 %·색상)으로 한 번에 맞춘다
-  if (opts.editable) setTimeout(() => { try { normalizeConsensus(editor); } catch (e) {} }, 0);
+  if (opts.editable) setTimeout(() => { try { normalizeConsensus(editor); } catch (e) {}
+    try { const entries = []; editor.state.doc.descendants((n, pos) => { if (n.isTextblock) { entries.push([pos, n]); return false; } return true; });
+      const tr = editor.state.tr; if (linkifyBlocks(editor.state, tr, entries)) { tr.setMeta('linkify', true); tr.setMeta('addToHistory', false); editor.view.dispatch(tr); } } catch (e) {} }, 0);
   // 마우스로 끌어 선택하는 동안에는 손잡이·서식 툴바를 움직이지 않는다(화면이 위아래로 튀지 않게)
   editor._ptrDown = false;
   const onDown = e => { if (e.button === 0) editor._ptrDown = true; };
