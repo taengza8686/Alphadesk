@@ -1825,6 +1825,27 @@ def main() -> None:
     if fg:
         print(f"   {fg['asOf']}: {fg['score']} ({fg['label']})")
 
+    print("⑥-0 Risk Regime (교차자산 국면 점수·1주 확률)")
+    regime = None
+    try:
+        import regime as _rg
+        rpx = download_prices(_rg.SYMBOLS, 20)
+        regime = _rg.risk_regime(rpx)
+        if regime:
+            v = regime["forecast"].get("validation", {})
+            print(f"   {regime['asOf']}: {regime['score']} ({regime['phase']}) · 검증 "
+                  + ", ".join(f"{k} skill {x.get('skill')}% AUC {x.get('auc')}" for k, x in v.items()))
+            if os.environ.get("GITHUB_ACTIONS"):   # 결과 요약을 실행 기록(공개 주석)에 남김 — 원본 데이터는 남기지 않음
+                print("::notice title=RiskRegime::" + json.dumps({"asOf": regime["asOf"], "score": regime["score"], "phase": regime["phase"],
+                      "now": {k: x.get("p") for k, x in regime["forecast"].get("now", {}).items()},
+                      "val": {k: {kk: x.get(kk) for kk in ("n", "skill", "auc", "hit", "hitBase", "rate")} for k, x in v.items()},
+                      "dataFrom": regime["dataFrom"]}, ensure_ascii=False, default=str))
+            miss = [k for k, d in regime["dataFrom"].items() if d is None]
+            if miss:
+                warn(f"Risk Regime: 데이터 없는 지표 {', '.join(miss)} (나머지로 계산)")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"Risk Regime 계산 실패: {str(ex)[:120]}")
+
     print("⑥-1 Macro Market")
     try:
         mac = macro_block(5)
@@ -1898,7 +1919,7 @@ def main() -> None:
         },
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
-        "news": {"market": market_news}, "fearGreed": fg, "sectors": sectors, "optimal": opt, "brief": brief,
+        "news": {"market": market_news}, "fearGreed": fg, "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

@@ -192,6 +192,9 @@
       </div>
     
       </div>
+      <div data-sub="regime" class="space-y-5">
+        <div id="rg-root" class="text-sm text-slate-500">불러오는 중…</div>
+      </div>
     </section>
 
     <!-- TAB 0 -->
@@ -1085,7 +1088,7 @@
 
   // ---------------------------------------------------------------- navigation
   const NAV = [
-    { id: 'tabH', no: '00', title: 'Market Spectrum', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수']] },
+    { id: 'tabH', no: '00', title: 'Market Spectrum', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime · 국면 & 1주 전망']] },
     { id: 'tab0', no: '01', title: 'Market Summary', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 증시 시장 펄스 & 4대 주요 지수 흐름'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P 500 전일 수익률 상위 10 · 하위 10'], ['macro', 'Macro Market']] },
     { id: 'tab1', no: '02', title: 'Russell 1000 스크리너' },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
@@ -1133,7 +1136,7 @@
     const sb = $('left-sidebar');
     if (!sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
     window.scrollTo({ top: 0 });
-    if (tabId === 'tabH') { if (cs === 'heatmap') renderHeatmap(); if (cs === 'overview') renderSpectrumOverview(); if (cs === 'fg') renderFearGreed(); }
+    if (tabId === 'tabH') { if (cs === 'heatmap') renderHeatmap(); if (cs === 'overview') renderSpectrumOverview(); if (cs === 'fg') renderFearGreed(); if (cs === 'regime') renderRegime(); }
     if (tabId === 'tab0') { if (cs === 'index') renderMarketIndexChart(); if (cs === 'overview') renderSummaryOverview(); if (cs === 'sector') renderSectorChart(); if (cs === 'macro') renderMacro(); }
     if (tabId === 'tab1') renderOverviewTable();
     if (tabId === 'tab2') updateScatterView();
@@ -1247,6 +1250,102 @@
   // ---------------------------------------------------------------- 공포·탐욕 지수
   const FG_COLORS = [[25, '#e11d48'], [45, '#f97316'], [56, '#94a3b8'], [76, '#4ade80'], [101, '#10b981']];
   const fgColor = v => (FG_COLORS.find(([hi]) => v < hi) || FG_COLORS[4])[1];
+
+  // ---------------------------------------------------------------- 00-4 Risk Regime (교차자산 국면 점수 · 1주 확률)
+  const rgColor = v => !isNum(v) ? '#64748b' : v >= 70 ? '#22c55e' : v >= 55 ? '#a3e635' : v > 45 ? '#facc15' : v > 30 ? '#fb923c' : '#ef4444';
+  const RG_PHASE = { 'Risk-On 강화': ['#22c55e', '위험선호가 높고 더 강해지는 중'], 'Risk-On 약화': ['#a3e635', '위험선호는 높지만 식어가는 중 — 고점 경계'],
+    'Risk-Off 완화': ['#fb923c', '위험회피 구간이지만 나아지는 중 — 바닥 탐색'], 'Risk-Off 심화': ['#ef4444', '위험회피가 깊어지는 중'] };
+  const rgSign = v => !isNum(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(1);
+  function rgFmtVal(it) { const v = it.value; if (!isNum(v)) return '-';
+    return it.unit === 'x' ? v.toFixed(2) : it.unit === 'pt' ? v.toFixed(1) : it.unit === 'bp' ? v.toFixed(0) + 'bp' : (v > 0 && it.key !== 'rvol' ? '+' : '') + v.toFixed(2) + '%'; }
+  function rgChart(h) {
+    if (!h?.d?.length) return '';
+    const W = 900, Hh = 220, pl = 34, pr = 44, pt = 10, pb = 22, n = h.d.length;
+    const x = i => pl + i * (W - pl - pr) / (n - 1), y = v => pt + (100 - v) * (Hh - pt - pb) / 100;
+    const sp = h.spx.filter(isNum), lo = Math.min(...sp), hi = Math.max(...sp), ys = v => pt + (hi - v) / ((hi - lo) || 1) * (Hh - pt - pb);
+    let bands = '';  // 점수 50 위/아래 배경
+    const line = h.score.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const spx = h.spx.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${ys(v).toFixed(1)}` : null).filter(Boolean).join(' ');
+    const grid = [0, 30, 50, 70, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-width="${v === 50 ? 1 : 0.5}" stroke-dasharray="${v === 50 ? '4 3' : '0'}"/><text x="${pl - 5}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v}</text>`).join('');
+    const months = []; let lm = ''; h.d.forEach((d, i) => { const m = d.slice(0, 7); if (m !== lm && d.slice(5, 7) % 3 === 1) { months.push(`<text x="${x(i)}" y="${Hh - 6}" font-size="10" fill="#64748b">${d.slice(2, 7).replace('-', '.')}</text>`); } lm = m; });
+    const dots = h.score.map((v, i) => i % 5 === 0 || i === n - 1 ? `<circle cx="${x(i)}" cy="${y(v)}" r="6" fill="transparent"><title>${h.d[i]} · 점수 ${v}${isNum(h.spx[i]) ? ' · S&P 500 ' + h.spx[i].toLocaleString() : ''}</title></circle>` : '').join('');
+    return `<svg viewBox="0 0 ${W} ${Hh}" class="w-full">${grid}<rect x="${pl}" y="${y(100)}" width="${W - pl - pr}" height="${y(50) - y(100)}" fill="rgba(34,197,94,0.05)"/><rect x="${pl}" y="${y(50)}" width="${W - pl - pr}" height="${y(0) - y(50)}" fill="rgba(239,68,68,0.05)"/>
+      <polyline points="${spx}" fill="none" stroke="#94a3b8" stroke-width="1.2" opacity="0.7"/><polyline points="${line}" fill="none" stroke="#38bdf8" stroke-width="1.8"/>${months.join('')}${dots}
+      <text x="${W - pr + 4}" y="${ys(hi) + 4}" font-size="10" fill="#94a3b8">${Math.round(hi).toLocaleString()}</text><text x="${W - pr + 4}" y="${ys(lo)}" font-size="10" fill="#94a3b8">${Math.round(lo).toLocaleString()}</text></svg>
+      <div class="flex flex-wrap gap-4 text-[11px] text-slate-500 mt-1"><span style="color:#38bdf8">━ 국면 점수(왼쪽 축)</span><span>━ S&P 500 (오른쪽 축)</span><span>초록 배경 = Risk-On 구간(50 이상) · 빨강 = Risk-Off</span></div>`;
+  }
+  function renderRegime() {
+    const root = $('rg-root'); if (!root) return;
+    const R = DATA?.riskRegime;
+    if (!R) { root.innerHTML = '<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-6 text-slate-400">Risk Regime 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.</div>'; return; }
+    const [pc, pdsc] = RG_PHASE[R.phase] || ['#94a3b8', ''];
+    const F = R.forecast || {}, N = F.now || {}, V = F.validation || {}, A = F.analog;
+    const gauge = `<div class="relative h-2.5 rounded-full mt-3" style="background:linear-gradient(90deg,#ef4444,#fb923c 30%,#facc15 50%,#a3e635 60%,#22c55e)"><span class="absolute -top-1.5 w-1.5 h-5 bg-white rounded shadow" style="left:calc(${R.score}% - 3px)"></span></div>
+      <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>0 Risk-Off</span><span>50</span><span>Risk-On 100</span></div>`;
+    const bucket = b => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3">
+      <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">${esc(b.name)}</span><span class="font-mono text-sm font-bold" style="color:${rgColor(b.score)}">${isNum(b.score) ? Math.round(b.score) : '-'}</span></div>
+      <div class="text-[10px] text-slate-500 mb-2">${esc(b.desc)} · 1주 ${rgSign(b.chg5)}</div>
+      <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mb-2"><div class="h-full rounded-full" style="width:${b.score || 0}%;background:${rgColor(b.score)}"></div></div>
+      ${b.items.map(it => `<div class="flex items-center justify-between gap-2 text-[11px] py-0.5" title="${esc(it.desc)}${it.sign < 0 ? ' (낮을수록 Risk-On)' : ' (높을수록 Risk-On)'}">
+        <span class="text-slate-300 truncate">${esc(it.name)}</span><span class="shrink-0 font-mono text-slate-400">${rgFmtVal(it)} <span style="color:${rgColor(it.pct)}">${isNum(it.pct) ? Math.round(it.pct) : '-'}</span></span></div>`).join('')}</div>`;
+    const prob = (k, title, sub, goodHigh) => { const x = N[k]; if (!x) return '';
+      const d = x.p - x.base, col = Math.abs(d) < 2 ? 'text-slate-300' : (d > 0) === goodHigh ? 'text-lime-300' : 'text-rose-300';
+      return `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${title}</div>
+        <div class="flex items-baseline gap-2 mt-1"><span class="font-mono text-2xl font-bold text-white">${x.p.toFixed(0)}%</span><span class="text-[11px] ${col}">평소 ${x.base.toFixed(0)}% 대비 ${rgSign(d)}%p</span></div>
+        <div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>`; };
+    const vrow = (k, nm) => { const v = V[k]; if (!v) return '';
+      const good = isNum(v.skill) && v.skill > 1 && isNum(v.auc) && v.auc > 0.53;
+      return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2 text-slate-300">${nm}</td><td class="text-right font-mono">${v.rate}%</td>
+        <td class="text-right font-mono ${good ? 'text-lime-300' : 'text-slate-400'}">${isNum(v.skill) ? rgSign(v.skill) + '%' : '-'}</td><td class="text-right font-mono">${v.auc ?? '-'}</td>
+        <td class="text-right font-mono">${v.hit}% <span class="text-slate-500">(${v.hitBase}%)</span></td><td class="pl-2 text-[11px] ${good ? 'text-lime-300' : 'text-amber-300'}">${good ? '평소보다 나음' : '평소 확률과 큰 차이 없음 → 참고만'}</td></tr>`; };
+    const calib = V.dd?.calib?.length ? `<div class="flex items-end gap-2 mt-2">${V.dd.calib.map(c => `<div class="text-center"><div class="h-16 flex items-end justify-center gap-0.5"><div title="예측 ${c.pred}%" style="height:${c.pred * 0.6}px;width:9px;background:#64748b;border-radius:2px"></div><div title="실제 ${c.actual}%" style="height:${c.actual * 0.6}px;width:9px;background:#f87171;border-radius:2px"></div></div><div class="text-[9px] text-slate-500">${c.pred.toFixed(0)}→${c.actual.toFixed(0)}</div></div>`).join('')}
+      <div class="text-[10px] text-slate-500 pb-3 pl-1">회색 = 모델이 말한 −2% 하락 확률<br>빨강 = 실제로 일어난 비율 (5개 구간)</div></div>` : '';
+    root.innerHTML = `
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">현재 국면 · ${esc(R.asOf)} 종가</div>
+        <div class="flex items-baseline gap-3 mt-2"><span class="font-mono text-5xl font-bold" style="color:${rgColor(R.score)}">${Math.round(R.score)}</span>
+          <span class="text-lg font-bold" style="color:${pc}">${esc(R.phase || '-')}</span></div>
+        <div class="text-xs text-slate-400 mt-1">${esc(pdsc)}</div>${gauge}
+        <div class="grid grid-cols-2 gap-2 mt-4 text-xs"><div class="bg-slate-900/50 rounded-lg p-2"><div class="text-slate-500 text-[10px]">1주 변화</div><div class="font-mono font-bold ${R.chg5 >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(R.chg5)}</div></div>
+          <div class="bg-slate-900/50 rounded-lg p-2"><div class="text-slate-500 text-[10px]">1개월 변화</div><div class="font-mono font-bold ${R.chg20 >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(R.chg20)}</div></div></div>
+        <div class="mt-4"><div class="text-[11px] font-bold text-slate-300 mb-1">지난 1주 점수를 가장 많이 움직인 지표</div>
+          ${(R.movers || []).map(m => `<div class="flex justify-between text-[11px] py-0.5"><span class="text-slate-400 truncate">${esc(m.name)} <span class="text-slate-600">· ${esc(m.bucket)}</span></span><span class="font-mono ${m.chg5 >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(m.chg5)}</span></div>`).join('')}
+          <div class="text-[10px] text-slate-500 mt-1">숫자 = 백분위 점수 변화(+ = Risk-On 쪽)</div></div>
+      </div>
+      <div class="xl:col-span-2 bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-2"><span class="text-sm font-bold text-white">국면 점수 vs S&P 500 · 최근 2년</span></div>
+        ${rgChart(R.history)}
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">${(R.phaseStats || []).map(p => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[11px] font-bold" style="color:${(RG_PHASE[p.phase] || ['#94a3b8'])[0]}">${esc(p.phase)}</div>
+          <div class="text-[10px] text-slate-500">${esc(R.historyFrom.slice(0, 4))}년 이후 ${p.share}%의 날</div><div class="text-[11px] text-slate-300 mt-0.5">다음 1주 평균 <span class="font-mono ${p.avg >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(p.avg)}%</span> · 상승 ${p.up}%</div></div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">${(R.buckets || []).map(bucket).join('')}</div>
+    <div class="text-[11px] text-slate-500 -mt-2">각 지표 오른쪽 색 숫자 = 최근 3년 중 위치(0~100, 높을수록 Risk-On 쪽으로 맞춤). 묶음 점수 = 지표 평균, 국면 점수 = 5개 묶음 평균.</div>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        <div class="text-sm font-bold text-white">향후 1주일(5거래일) 확률</div>
+        <div class="text-[11px] text-slate-500 mb-3">지금 지표 조합으로 계산한 확률 · '평소' = 2007년 이후 전체 평균</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          ${prob('up', 'S&P 500 1주 뒤 상승', '5거래일 뒤 종가 > 오늘 종가', true)}
+          ${prob('dd', '1주 안 −2% 이상 하락', '5거래일 중 한 번이라도 종가가 −2% 이하', false)}
+          ${prob('flip', '국면 전환', '1주 뒤 점수가 50선 반대편으로', false)}
+        </div>
+        ${A ? `<div class="mt-4 rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div class="text-xs font-bold text-slate-200">비슷했던 과거 ${A.n}일 이후 1주 (유사 국면)</div>
+          <div class="grid grid-cols-3 gap-2 mt-2 text-center"><div><div class="text-[10px] text-slate-500">상승 비율</div><div class="font-mono font-bold text-white">${A.up}%</div></div><div><div class="text-[10px] text-slate-500">평균 / 중앙값</div><div class="font-mono font-bold ${A.avg >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(A.avg)}% / ${rgSign(A.med)}%</div></div><div><div class="text-[10px] text-slate-500">−2% 하락 경험</div><div class="font-mono font-bold text-rose-300">${A.dd}%</div></div></div>
+          <div class="text-[10px] text-slate-500 mt-2">묶음 점수·1주 변화가 지금과 가장 가까웠던 날들 · 주로 ${A.years.slice(-6).join(', ')}년</div></div>` : ''}
+      </div>
+      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        <div class="text-sm font-bold text-white">이 확률을 믿어도 되나 · 과거 검증</div>
+        <div class="text-[11px] text-slate-500 mb-2">${esc(V.up?.from || F.testFrom || '')}부터 매년 그 전 데이터로만 다시 학습해 다음 해를 맞혀본 결과(학습에 안 쓴 기간만)</div>
+        <table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">항목</th><th class="text-right font-normal">실제 빈도</th><th class="text-right font-normal" title="Brier 점수 기준, 평소 확률만 말했을 때보다 얼마나 나은지">개선도</th><th class="text-right font-normal" title="0.5 = 동전 던지기, 높을수록 구분 잘함">AUC</th><th class="text-right font-normal">적중률(평소)</th><th></th></tr></thead>
+          <tbody>${vrow('up', '1주 상승')}${vrow('dd', '−2% 하락')}${vrow('flip', '국면 전환')}</tbody></table>
+        ${calib}
+        <div class="text-[10px] text-slate-500 mt-3 leading-relaxed">개선도 = 매번 '평소 확률'만 말한 것보다 오차가 몇 % 줄었는지(+면 나음). AUC = 일어난 날과 안 일어난 날을 얼마나 구분했는지(0.5는 무작위). 한 주 수익률은 예측이 매우 어려운 영역이라, 개선도가 작으면 확률보다 <b class="text-slate-300">현재 국면·방향</b>을 중심으로 보세요.</div>
+      </div>
+    </div>
+    <div class="text-[11px] text-slate-500">${esc(R.method || '')} · 데이터: Yahoo Finance 일봉(VIX·VIX3M·VVIX·HYG·IEF·달러 인덱스·5년물 금리·구리·금·SPHB·SPLV·XLY·XLP·IWM·SPY·RSP·S&P 500) · 확률 = 로지스틱 회귀(매년 재학습) + 유사 국면 통계 · 투자 판단 참고용</div>`;
+  }
   function renderFearGreed() {
     const f = DATA?.fearGreed;
     if (!f) { $('fg-asof').textContent = '데이터 없음'; $('fg-gauge').innerHTML = '<text x="120" y="80" text-anchor="middle" fill="#64748b" font-size="11">다음 자동 갱신 후 표시됩니다</text>'; return; }
