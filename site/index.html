@@ -114,7 +114,7 @@
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <div class="xl:col-span-8 bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
             <div class="px-5 py-3 border-b border-terminal-border flex items-center justify-between bg-slate-900/50">
-              <span class="text-xs font-bold text-white">S&P 500 구성종목 히트맵 · 1D</span>
+              <span class="text-xs font-bold text-white">S&P 500 구성종목 히트맵 · 1D · GICS 섹터</span>
               <button onclick="switchTab('tabH','heatmap')" class="text-[11px] text-blue-400 hover:text-blue-300">전체 화면 →</button>
             </div>
             <div id="heatmap-mini" class="w-full h-[520px]"></div>
@@ -136,8 +136,8 @@
       <div data-sub="heatmap" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white tracking-tight">S&P 500 구성종목 히트맵</h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">박스 크기 = 시가총액 · 색 = 선택 기간 등락률 · 섹터별 묶음 · TradingView 실시간(장중 지연 가능) · 박스를 누르면 확대, 마우스를 올리면 상세</p>
+          <div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white tracking-tight">S&P 500 구성종목 히트맵</h2><span id="meth-heatmap"></span></div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">GICS Level 1 섹터(11개) › GICS 하위산업 › 종목 · 박스 크기 = 시가총액 · 색 = 선택 기간 등락률 · 마우스를 올리면 상세, 종목을 누르면 기업 개요</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-terminal-border" id="heat-period-group">
@@ -161,9 +161,10 @@
         </div>
       </div>
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-2xl">
+        <div id="heat-info" class="px-4 py-2 border-b border-terminal-border text-[11px] text-slate-400"></div>
         <div id="heatmap-container" class="w-full h-[78vh] min-h-[560px]"></div>
       </div>
-      <p class="text-[11px] text-slate-500">데이터·화면: TradingView Stock Heatmap 위젯(공식 임베드). Finviz는 이용약관상 자동 수집이 금지되어 같은 형태의 공식 위젯을 사용합니다.</p>
+      <p class="text-[11px] text-slate-500">S&P 500: 구성종목·GICS 분류 = Wikipedia "List of S&P 500 companies", 등락률·시가총액 = AlphaMining 일별 데이터(전 거래일 종가). Nasdaq 100·Dow 30: TradingView 공식 위젯(실시간, TradingView 자체 섹터 분류). Finviz는 이용약관상 수집하지 않고 같은 형태로 직접 그립니다.</p>
       </div>
       <div data-sub="fg" class="space-y-5">
 
@@ -3036,16 +3037,122 @@
 
   // ---------------------------------------------------------------- init
   window.addEventListener('resize', () => { if (currentTab === 'tab5' && techEngine === 'CUSTOM') drawCustomTechnicalChart(); });
-  // ---------------------------------------------------------------- HEATMAP (TradingView 공식 위젯)
+  // ---------------------------------------------------------------- HEATMAP
+  // S&P 500: 자체 트리맵(GICS Level 1 섹터 → GICS 하위산업 → 종목, 박스 = 시가총액, 색 = 기간 등락률, 전 거래일 종가 기준)
+  // Nasdaq 100 · Dow 30: TradingView 공식 위젯(실시간, TradingView 자체 섹터 분류)
+  const HEAT_SECTOR_EN = { 'Information Technology': 'Technology', 'Financials': 'Financial', 'Consumer Staples': 'Consumer Defensive', 'Communication Services': 'Communication Services',
+    'Health Care': 'Healthcare', 'Consumer Discretionary': 'Consumer Cyclical', 'Industrials': 'Industrials', 'Real Estate': 'Real Estate', 'Energy': 'Energy',
+    'Utilities': 'Utilities', 'Materials': 'Basic Materials' };
+  const HEAT_KEY = { change: 'r1D', 'Perf.W': 'r1W', 'Perf.1M': 'r1M', 'Perf.3M': 'r3M', 'Perf.6M': 'r6M', 'Perf.YTD': 'rYTD', 'Perf.Y': 'r1Y' };
+  const HEAT_SCALE = { r1D: 3, r1W: 6, r1M: 10, r3M: 15, r6M: 20, rYTD: 20, r1Y: 30 };   // 색이 가장 진해지는 등락률(±%)
+  let heatZoom = null;
+  const heatNorm = t => String(t || '').toUpperCase().replace(/[-/]/g, '.');
+  function heatColor(v, k) {
+    if (!isNum(v)) return '#2a2e39';
+    const t = Math.max(-1, Math.min(1, v / (HEAT_SCALE[k] || 3)));
+    const neu = [65, 69, 84], pos = [48, 204, 90], neg = [246, 53, 56];
+    const a = Math.abs(t), to = t >= 0 ? pos : neg;
+    return `rgb(${neu.map((c, i) => Math.round(c + (to[i] - c) * a)).join(',')})`;
+  }
+  function squarify(items, x, y, w, h) {   // items: [{v,...}] v 내림차순 → [{...item, x,y,w,h}]
+    const out = []; let rest = items.filter(i => i.v > 0); const total = rest.reduce((a, i) => a + i.v, 0);
+    if (!total || w <= 0 || h <= 0) return out;
+    const scale = (w * h) / total;
+    const worst = (row, side) => { const s = row.reduce((a, i) => a + i.v * scale, 0); const mx = Math.max(...row.map(i => i.v * scale)), mn = Math.min(...row.map(i => i.v * scale)); return Math.max(side * side * mx / (s * s), (s * s) / (side * side * mn)); };
+    while (rest.length) {
+      const side = Math.min(w, h); let row = [rest[0]], k = 1;
+      while (k < rest.length && worst([...row, rest[k]], side) <= worst(row, side)) { row.push(rest[k]); k++; }
+      rest = rest.slice(k);
+      const s = row.reduce((a, i) => a + i.v * scale, 0);
+      if (w >= h) { const cw = s / h; let cy = y; row.forEach(i => { const ch = i.v * scale / cw; out.push({ ...i, x, y: cy, w: cw, h: ch }); cy += ch; }); x += cw; w -= cw; }
+      else { const ch = s / w; let cx = x; row.forEach(i => { const cw2 = i.v * scale / ch; out.push({ ...i, x: cx, y, w: cw2, h: ch }); cx += cw2; }); y += ch; h -= ch; }
+    }
+    return out;
+  }
+  function heatData() {
+    const mem = DATA?.sp500Members || [];
+    const by = new Map(stocksData.map(s => [heatNorm(s.ticker), s]));
+    const rows = [], miss = [];
+    mem.forEach(([t, sec, sub]) => { const s = by.get(heatNorm(t)); if (s && s.mktCap > 0) rows.push({ s, sec: HEAT_SECTOR_EN[sec] || sec || 'Other', sub: sub || '-' }); else miss.push(t); });
+    return { rows, miss };
+  }
+  function heatTip(e, s, sec, sub) {
+    let tip = $('heat-tip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'heat-tip'; tip.className = 'fixed z-[150] pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-200 shadow-xl'; document.body.appendChild(tip); }
+    if (!s) { tip.style.display = 'none'; return; }
+    const f = v => isNum(v) ? `<span style="color:${v >= 0 ? '#34d399' : '#fb7185'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>` : '-';
+    tip.innerHTML = `<div class="font-bold text-white text-xs">${esc(s.ticker)} <span class="font-normal text-slate-400">${esc(s.name || '')}</span></div>
+      <div class="text-slate-400 mb-1">${esc(sec)} › ${esc(sub)} · 시총 $${(s.mktCap / 1e9).toFixed(1)}B</div>
+      <div class="grid grid-cols-7 gap-x-2 font-mono text-center">${['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y'].map(l => `<div class="text-slate-500">${l}</div>`).join('')}${['r1D', 'r1W', 'r1M', 'r3M', 'r6M', 'rYTD', 'r1Y'].map(k => `<div>${f(s[k])}</div>`).join('')}</div>`;
+    tip.style.display = 'block';
+    const W = tip.offsetWidth, H = tip.offsetHeight;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - W - 8) + 'px'; tip.style.top = (e.clientY + 16 + H > innerHeight ? e.clientY - H - 10 : e.clientY + 16) + 'px';
+  }
+  function drawTreemap(c, k, group, opt = {}) {
+    const W = c.clientWidth, H = c.clientHeight; if (!W || !H) return;
+    const { rows, miss } = heatData();
+    if (!rows.length) { c.innerHTML = '<div class="h-full flex items-center justify-center text-slate-500 text-sm">S&P 500 구성종목 목록이 다음 자동 갱신 후 표시됩니다</div>'; return; }
+    const zoom = opt.mini ? null : heatZoom;
+    const use = zoom ? rows.filter(r => r.sec === zoom) : rows;
+    const cell = (r, b) => {
+      const v = r.s[k], fs = Math.min(30, Math.max(0, Math.min(b.w / (r.s.ticker.length * 0.68 + 0.6), b.h * 0.34)));
+      const lab = fs >= 7 ? `<div class="leading-none font-bold text-white" style="font-size:${fs.toFixed(1)}px">${esc(r.s.ticker)}</div>${fs >= 10 && b.h > fs * 2.3 ? `<div class="leading-none mt-0.5 text-white/90" style="font-size:${Math.max(8, fs * 0.55).toFixed(1)}px">${isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(2) + '%' : '-'}</div>` : ''}` : '';
+      return `<div class="heat-cell absolute flex flex-col items-center justify-center text-center overflow-hidden cursor-pointer" data-t="${esc(r.s.ticker)}" style="left:${b.x.toFixed(1)}px;top:${b.y.toFixed(1)}px;width:${Math.max(0, b.w - 1).toFixed(1)}px;height:${Math.max(0, b.h - 1).toFixed(1)}px;background:${heatColor(v, k)}">${lab}</div>`;
+    };
+    const capRet = list => { let a = 0, wsum = 0; list.forEach(r => { if (isNum(r.s[k])) { a += r.s.mktCap * r.s[k]; wsum += r.s.mktCap; } }); return wsum ? a / wsum : null; };
+    const fmt = v => isNum(v) ? `<span style="color:${v >= 0 ? '#4ade80' : '#f87171'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>` : '';
+    let html = '';
+    const leaves = (list, x, y, w, h) => squarify(list.map(r => ({ v: r.s.mktCap, r })).sort((a, b) => b.v - a.v), x, y, w, h).forEach(b => { html += cell(b.r, b); });
+    if (group === 'no_group') leaves(use, 0, 0, W, H);
+    else {
+      const secs = {}; use.forEach(r => (secs[r.sec] = secs[r.sec] || []).push(r));
+      const sb = squarify(Object.entries(secs).map(([n, l]) => ({ v: l.reduce((a, r) => a + r.s.mktCap, 0), n, l })).sort((a, b) => b.v - a.v), 0, 0, W, H);
+      sb.forEach(b => {
+        const hd = b.h > 34 && b.w > 50 ? 16 : 0, pad = 1;
+        html += `<div class="absolute border border-[#0b0f17]" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:#0b0f17"></div>`;
+        if (hd) html += `<div class="heat-sec absolute px-1.5 flex items-center gap-1.5 text-[10.5px] font-bold text-slate-200 uppercase tracking-wide overflow-hidden whitespace-nowrap ${opt.mini ? '' : 'cursor-pointer hover:text-white'}" data-sec="${esc(b.n)}" title="${opt.mini ? '' : (zoom ? '전체로 돌아가기' : '이 섹터만 크게 보기')}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${hd}px">${esc(b.n)} ${fmt(capRet(b.l))}</div>`;
+        const ix = b.x + pad, iy = b.y + hd + pad, iw = b.w - 2 * pad, ih = b.h - hd - 2 * pad;
+        const subs = {}; b.l.forEach(r => (subs[r.sub] = subs[r.sub] || []).push(r));
+        squarify(Object.entries(subs).map(([n, l]) => ({ v: l.reduce((a, r) => a + r.s.mktCap, 0), n, l })).sort((a, b2) => b2.v - a.v), ix, iy, iw, ih).forEach(sbb => {
+          const sh = !opt.mini && sbb.h > 60 && sbb.w > 70 ? 12 : 0;
+          if (sh) html += `<div class="absolute px-1 text-[9px] text-slate-400 overflow-hidden whitespace-nowrap leading-[12px]" style="left:${sbb.x}px;top:${sbb.y}px;width:${sbb.w}px;height:${sh}px;background:#141821">${esc(sbb.n)}</div>`;
+          leaves(sbb.l, sbb.x, sbb.y + sh, sbb.w, sbb.h - sh);
+        });
+      });
+    }
+    c.innerHTML = `<div class="relative w-full h-full select-none" style="background:#0b0f17">${html}</div>`;
+    c.onmousemove = e => { const el = e.target.closest('.heat-cell'); if (!el) return heatTip(); const r = rows.find(x => x.s.ticker === el.dataset.t); heatTip(e, r?.s, r?.sec, r?.sub); };
+    c.onmouseleave = () => heatTip();
+    c.onclick = e => {
+      const sec = e.target.closest('.heat-sec'); if (sec && !opt.mini) { heatZoom = heatZoom ? null : sec.dataset.sec; renderHeatmap(); return; }
+      const el = e.target.closest('.heat-cell'); if (el) { heatTip(); if (opt.mini) switchTab('tabH', 'heatmap'); else openCompanyDrawer(el.dataset.t); }
+    };
+    return { n: rows.length, miss };
+  }
+  function heatLegend(k) {
+    const sc = HEAT_SCALE[k];
+    return [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1].map(t => { const v = +(t * sc).toFixed(1); return `<span class="px-2 py-0.5 text-[10px] font-mono text-white" style="background:${heatColor(v, k)}">${v > 0 ? '+' : ''}${v}%</span>`; }).join('');
+  }
   function renderHeatmap() {
     const c = $('heatmap-container');
-    const key = [heatSource, heatPeriod, heatGroup].join('|');
     [['heat-period-group', 'hp', heatPeriod], ['heat-group-group', 'hg', heatGroup], ['heat-src-group', 'hs', heatSource]].forEach(([gid, attr, cur]) => {
       $(gid).querySelectorAll('button').forEach(b => { b.className = `px-3 py-1 rounded-lg text-xs font-semibold ${b.dataset[attr] === cur ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`; });
     });
+    const info = $('heat-info');
+    if (heatSource === 'SPX500') {
+      const k = HEAT_KEY[heatPeriod] || 'r1D';
+      c.dataset.key = 'own';
+      const r = drawTreemap(c, k, heatGroup);
+      if (info) info.innerHTML = r ? `<span class="flex items-center gap-2 flex-wrap">${heatZoom ? `<button onclick="heatZoom=null;renderHeatmap()" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-semibold">← 전체 섹터</button> <b class="text-white">${esc(heatZoom)}</b> ·` : ''}
+        <span>${esc(DATA?.meta?.priceAsOf || '-')} 종가 기준 · ${r.n}종목${r.miss.length ? ` (유니버스에 없는 ${r.miss.length}종목 제외: ${esc(r.miss.slice(0, 8).join(', '))}${r.miss.length > 8 ? ' …' : ''})` : ''} · 섹터 이름 옆 숫자 = 시총가중 등락률 · 섹터 이름을 누르면 확대</span>
+        <span class="inline-flex ml-auto">${heatLegend(k)}</span></span>` : '';
+      return;
+    }
+    if (info) info.innerHTML = '<span>TradingView 실시간 위젯 · 섹터 분류는 TradingView 자체 분류(GICS 아님)</span>';
+    const key = [heatSource, heatPeriod, heatGroup].join('|');
     if (c.dataset.key === key) return;
     c.dataset.key = key;
-    c.innerHTML = '';
+    c.innerHTML = ''; c.onmousemove = c.onclick = c.onmouseleave = null;
     const wrap = document.createElement('div'); wrap.className = 'tradingview-widget-container'; wrap.style.height = '100%'; wrap.style.width = '100%';
     const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%';
     const sc = document.createElement('script');
@@ -3056,17 +3163,14 @@
     wrap.appendChild(inner); wrap.appendChild(sc); c.appendChild(wrap);
   }
   function mountHeatmapMini() {
-    const c = $('heatmap-mini'); if (!c || c.dataset.key === 'mini') return;
-    c.dataset.key = 'mini'; c.innerHTML = '';
-    const wrap = document.createElement('div'); wrap.className = 'tradingview-widget-container'; wrap.style.height = '100%'; wrap.style.width = '100%';
-    const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%';
-    const sc = document.createElement('script');
-    sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js'; sc.async = true;
-    sc.text = JSON.stringify({ exchanges: [], dataSource: 'SPX500', grouping: 'sector', blockSize: 'market_cap_basic', blockColor: 'change',
-      locale: 'kr', symbolUrl: '', colorTheme: 'dark', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true,
-      isMonoSize: false, width: '100%', height: '100%' });
-    wrap.appendChild(inner); wrap.appendChild(sc); c.appendChild(wrap);
+    const c = $('heatmap-mini'); if (!c) return;
+    drawTreemap(c, 'r1D', 'sector', { mini: true });
   }
+  window.addEventListener('resize', () => {
+    clearTimeout(window.__heatRT); window.__heatRT = setTimeout(() => {
+      if (currentTab === 'tabH') { if (currentSub.tabH === 'heatmap' && heatSource === 'SPX500') renderHeatmap(); if (currentSub.tabH === 'overview') mountHeatmapMini(); }
+    }, 200);
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-hp],[data-hg],[data-hs]');
     if (!b) return;

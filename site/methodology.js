@@ -231,6 +231,20 @@
     ['한계', '회사가 일정을 바꾸면 다음 빌드 전까지 반영되지 않습니다. 확정 여부는 회사 IR 공지로 확인하세요.'],
   ] };
 
+
+  // ------------------------------------------------------------ 00-1 히트맵
+  M.heatmap = { title: 'S&P 500 구성종목 히트맵 (GICS 섹터 트리맵)', where: '00 Market Spectrum › 히트맵 · 통합 화면 미니 히트맵', sections: [
+    ['데이터', L(['구성종목·GICS 섹터·하위산업: Wikipedia "List of S&amp;P 500 companies" 표(빌드 때 확인, 7일 캐시).',
+      '등락률·시가총액: AlphaMining 일별 데이터(Yahoo 종가로 직접 계산한 수익률, 시가총액은 Yahoo 값 또는 SEC 발행주식수 × 주가). <b>전 거래일 종가 기준</b>이며 장중 실시간이 아닙니다.',
+      'AlphaMining 유니버스(Russell 1000 근사)에 없는 구성종목은 그리지 못하고, 화면 위에 제외 목록을 표시합니다.'])],
+    ['구성', O(['1단계: GICS Level 1 섹터 11개를 Finviz식 영어 이름으로 표시 — Information Technology → Technology, Financials → Financial, Consumer Staples → Consumer Defensive, Health Care → Healthcare, Consumer Discretionary → Consumer Cyclical, Materials → Basic Materials (나머지는 동일).',
+      '2단계: 섹터 안을 GICS 하위산업(Sub-Industry)으로 나눔. 공간이 충분하면 하위산업 이름을 작게 표시.',
+      '3단계: 종목 박스. 넓이 ∝ 시가총액. 배치는 Squarified Treemap 알고리즘(Bruls·Huizing·van Wijk, 2000) — 박스가 정사각형에 가깝도록 큰 것부터 줄 단위로 채움.'])],
+    ['색', F('색 강도 = 등락률 ÷ 기준폭 (−1 ~ +1로 자름)\n기준폭: 1D ±3% · 1W ±6% · 1M ±10% · 3M ±15% · 6M·YTD ±20% · 1Y ±30%') + '0%는 회색, 기준폭 이상 오르면 가장 진한 초록, 내리면 가장 진한 빨강. 아래 범례 참고.'],
+    ['섹터 등락률', F('섹터 등락률 = Σ(시가총액ᵢ × 등락률ᵢ) ÷ Σ 시가총액ᵢ') + '현재 시가총액 가중이라 공식 S&amp;P 500 섹터 지수(유동주식 기준)와 약간 다를 수 있습니다.'],
+    ['한계', L(['Finviz·TradingView의 실시간 지도와 달리 하루 한 번(장 마감 후) 갱신됩니다.', 'Wikipedia 목록은 지수 편입·편출이 반영되기까지 며칠 늦을 수 있습니다.', 'Nasdaq 100·Dow 30 버튼은 TradingView 공식 위젯(실시간, TradingView 자체 섹터 분류)으로 표시되며 이 방법론과 무관합니다.'])],
+  ] };
+
   window.METHODS = M;
 
   window.methBtn = function (key, extra) {
@@ -264,7 +278,7 @@
 
   // 정적 화면의 제목 옆에 버튼 달기 (id 또는 선택자 → 키)
   const STATIC = [
-    ['#meth-fg', 'fg'], ['#meth-sector', 'sector'], ['#meth-macro', 'macro'], ['#meth-screener', 'screener'], ['#meth-themeSum', 'themeSum'],
+    ['#meth-fg', 'fg'], ['#meth-heatmap', 'heatmap'], ['#meth-sector', 'sector'], ['#meth-macro', 'macro'], ['#meth-screener', 'screener'], ['#meth-themeSum', 'themeSum'],
     ['#meth-scatter', 'scatter'], ['#meth-backtest', 'backtest'], ['#meth-backtest2', 'backtest'], ['#meth-optimal', 'optimal'],
   ];
   function place() { STATIC.forEach(([sel, k]) => { const el = document.querySelector(sel); if (el && !el.dataset.done) { el.innerHTML = methBtn(k); el.dataset.done = '1'; } }); }

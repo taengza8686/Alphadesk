@@ -971,13 +971,16 @@ def sp500_constituents() -> list[dict]:
     """Wikipedia 'List of S&P 500 companies' 표 → [{ticker, name, sector}] (7일 캐시)."""
     p = CACHE / "sp500.json"
     if p.exists() and time.time() - p.stat().st_mtime < 7 * 86400:
-        return json.loads(p.read_text())
+        cached = json.loads(p.read_text())
+        if cached and "sub" in cached[0]:
+            return cached
     try:
         r = requests.get(SP500_WIKI, timeout=30, headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
         r.raise_for_status()
         tb = pd.read_html(io.StringIO(r.text), attrs={"id": "constituents"})[0]
         rows = [{"ticker": str(x["Symbol"]).strip().upper(), "name": str(x["Security"]).strip(),
-                 "sector": str(x.get("GICS Sector") or "").strip()} for _, x in tb.iterrows()]
+                 "sector": str(x.get("GICS Sector") or "").strip(),
+                 "sub": str(x.get("GICS Sub-Industry") or "").strip()} for _, x in tb.iterrows()]
         if len(rows) >= 480:
             CACHE.mkdir(exist_ok=True)
             p.write_text(json.dumps(rows))
@@ -2047,7 +2050,8 @@ def main() -> None:
         },
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
-        "news": {"market": market_news}, "fearGreed": fg, "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime,
+        "news": {"market": market_news}, "fearGreed": fg,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
