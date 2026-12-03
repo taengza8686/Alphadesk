@@ -25,7 +25,7 @@ async function ntLoadTree(force) {
       const j = await ntApi('tree');
       NT.canEdit = !!j.canEdit; NT.error = '';
       NT.nodes = new Map(j.nodes.map(n => [n.id, n]));
-      ntIndex(); NT.loaded = true;
+      ntIndex(); NT.loaded = true; NT.loadedAt = Date.now();
     } catch (e) { NT.error = e.status === 503 ? '노트 저장소가 아직 연결되지 않았습니다. 다음 자동 배포 후 사용할 수 있습니다.' : ('노트를 불러오지 못했습니다: ' + e.message); }
     finally { NT.loading = null; }
   })();
@@ -79,6 +79,11 @@ async function renderNotes(sub) {
   const host = $('nt-' + sub);
   if (!host) return;
   if (!NT.loaded) { host.innerHTML = '<div class="py-16 text-center text-slate-500 text-sm">노트 불러오는 중…</div>'; await ntLoadTree(); }
+  else if (Date.now() - (NT.loadedAt || 0) > 20000 && !NT.loading) {   // 다른 창·기기에서 바뀐 폴더 구조 반영(화면은 바로 그리고 뒤에서 확인)
+    const before = [...NT.nodes.values()].map(n => n.id + n.title + n.parent_id + (n.deleted_at || '')).join('|');
+    ntLoadTree(true).then(() => { const after = [...NT.nodes.values()].map(n => n.id + n.title + n.parent_id + (n.deleted_at || '')).join('|');
+      if (before !== after) { ntDropCaches(); ['market', 'company'].forEach(sc => { try { ntDrawTree(sc); } catch (e) {} }); if (sub === 'company' && $('nt-company-stats')) try { ntCoStats(); } catch (e) {} } });
+  }
   if (NT.error) { host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-8 text-center text-sm text-slate-400">${esc(NT.error)}</div>`; return; }
   if (!ntMrRoot() && !ntCoRoot()) return ntRenderEmpty(host);
   if (NT.pending && NT.pending.sub === sub) { const id = NT.pending.id; NT.pending = null; if (ntNode(id)) NT.sel[sub] = id; }
@@ -98,7 +103,7 @@ async function ntCreateDefaults() {
   for (const s of ['Information Technologies', 'Communication Services', 'Consumer Discretionary', 'Consumer Staples', 'Energy', 'Financials', 'Healthcare', 'Industrials', 'Materials', 'Real Estate', 'Utilities'])
     await ntPost('node', { op: 'create', parent_id: co.id, title: s });
   await ntPost('node', { op: 'create', parent_id: mr.id, title: String(new Date().getFullYear()) });
-  await ntLoadTree(true); renderNotes(currentSub.tab6);
+  ntDropCaches(); await ntLoadTree(true); renderNotes(currentSub.tab6);
 }
 
 // ------------------------------------------------------------------ 좌측 트리 + 우측 페이지
@@ -196,7 +201,8 @@ function ntDestroyEditor() { try { NT.ed?.destroy(); } catch (e) {} NT.ed = null
 async function ntShow(scope, id) {
   const box = $(`nt-${scope}-page`); if (!box) return;
   await ntFlush(); ntDestroyEditor();
-  const n = ntNode(id);
+  let n = ntNode(id);
+  if (id && !n) { await ntLoadTree(true); n = ntNode(id); if (n) ['market', 'company'].forEach(sc => { try { ntDrawTree(sc); } catch (e) {} }); }   // 목록에 없던 새 페이지 → 서버에서 다시 읽음
   try { history.replaceState(null, '', `#tab6/${scope}${id ? '/' + id : ''}`); } catch (e) {}
   if (!n) { box.innerHTML = '<div class="text-sm text-slate-500 py-10 text-center">왼쪽에서 페이지를 고르세요</div>'; return; }
   if (scope === 'company' && ntIsCompany(n)) return ntShowCompany(box, n);
@@ -302,7 +308,7 @@ async function ntSave(force = false) {
   const html = NT.ed.getHTML(); const title = c.title;
   try {
     const j = await ntApi('page', { method: 'PUT', body: JSON.stringify({ id: c.id, title, html, rev: c.rev, force }) });
-    c.rev = j.rev; ntSaveState('저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), 'text-emerald-400/80');
+    c.rev = j.rev; ntDropCaches(); ntSaveState('저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), 'text-emerald-400/80');
     const n = ntNode(c.id); if (n && n.title !== title) { n.title = title; ['market', 'company'].forEach(ntDrawTree); }
   } catch (e) {
     c.dirty = true;
@@ -338,7 +344,7 @@ async function ntAddChild(scope, parentId) {
   try {
     const j = await ntPost('node', { op: 'create', parent_id: pid, title, html });
     for (const c of children) await ntPost('node', { op: 'create', parent_id: j.id, title: c });
-    await ntLoadTree(true);
+    ntDropCaches(); await ntLoadTree(true);
     if (pid) NT.open.add(pid);
     NT.sel[scope] = j.id; ntDrawTree(scope); ntShow(scope, j.id);
   } catch (e) { alert('만들지 못했습니다: ' + e.message); }
@@ -356,7 +362,7 @@ async function ntDelete(scope, id) {
   if (!confirm(`"${ntShortTitle(n?.title)}"${cnt > 1 ? ` 및 하위 페이지 ${cnt - 1}개` : ''}를 휴지통으로 옮길까요?\n(07-0 통합 화면의 휴지통에서 되살릴 수 있습니다)`)) return;
   await ntFlush(); NT.cur = null;
   try { await ntPost('node', { op: 'delete', id }); } catch (e) { return alert(e.message); }
-  const parent = n?.parent_id; await ntLoadTree(true);
+  const parent = n?.parent_id; ntDropCaches(); await ntLoadTree(true);
   NT.sel[scope] = parent && ntNode(parent) ? parent : null; ntRenderSplit(scope);
 }
 function ntModal(title, inner) {
@@ -383,7 +389,7 @@ function ntMoveList(id) {
 }
 async function ntDoMove(id, parentId) {
   try { await ntPost('node', { op: 'move', id, parent_id: parentId }); } catch (e) { return alert(e.message); }
-  ntCloseModal(); await ntLoadTree(true); const s = ntScopeOf(id); NT.sel[s] = id; ntPath(id).forEach(n => NT.open.add(n.id));
+  ntCloseModal(); ntDropCaches(); await ntLoadTree(true); const s = ntScopeOf(id); NT.sel[s] = id; ntPath(id).forEach(n => NT.open.add(n.id));
   if (currentSub.tab6 === s) { ntDrawTree(s); ntShow(s, id); } else ntGo(id);
 }
 async function ntRevisions(id) {
@@ -594,7 +600,7 @@ function ntShowCompany(box, co) {
   if (tab === 'quarters') return ntRenderQuarters(body, co);
   return ntRenderCompanyTable(body, co);
 }
-async function ntMakeSub(coId, title) { await ntPost('node', { op: 'create', parent_id: coId, title }); await ntLoadTree(true); ntShowCompany($('nt-company-page'), ntNode(coId)); }
+async function ntMakeSub(coId, title) { await ntPost('node', { op: 'create', parent_id: coId, title }); ntDropCaches(); await ntLoadTree(true); ntShowCompany($('nt-company-page'), ntNode(coId)); }
 async function ntRenameCompany(id) {
   const n = ntNode(id); const t = prompt('기업 이름 — 형식: 회사명 (티커 US)', n.title); if (!t) return;
   await ntPost('node', { op: 'rename', id, title: t }); n.title = t; ntDrawTree('company'); ntShowCompany($('nt-company-page'), n);
@@ -631,7 +637,7 @@ async function ntAddQuarter(folderId, coId) {
   const useTpl = last && confirm(`직전 분기(${ntQLabel(last.k)}) 페이지의 형식(항목명·색상·구조)을 복사하고 숫자만 비울까요?\n[확인] 형식 복사  [취소] 빈 페이지`);
   if (useTpl) { try { const pg = await ntApi('page?id=' + last.n.id); html = ntQuarterTemplate(pg.html); } catch (e) {} }
   const j = await ntPost('node', { op: 'create', parent_id: fid, title, html, first: false });
-  await ntLoadTree(true); NT.open.add(fid); NT.sel.company = j.id; ntDrawTree('company'); ntShow('company', j.id);
+  ntDropCaches(); await ntLoadTree(true); NT.open.add(fid); NT.sel.company = j.id; ntDrawTree('company'); ntShow('company', j.id);
 }
 function ntQuarterTemplate(html) {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
@@ -661,18 +667,30 @@ function ntQuarterTemplate(html) {
   });
   return b.innerHTML;
 }
-async function ntCompanyQuarters(co, force) {
+// 기업별 분기 실적: 화면에 있던 보관본을 바로 보여주고, 서버 최신본을 매번 다시 확인해 바뀌었으면 다시 그림
+const ntPagesSig = pages => pages.map(p => p.id + ':' + (p.updated_at || '') + ':' + (p.title || '') + ':' + (p.html || '').length).join('|');
+async function ntCompanyQuarters(co, force, onFresh) {
   const f = ntEarnFolder(co); if (!f) return [];
-  const ck = co.id; if (!force && NT.coCache.has(ck)) return NT.coCache.get(ck);
-  const j = await ntApi('bulk?parent=' + f.id);
-  const rows = j.pages.map(p => ({ id: p.id, title: p.title, k: ntQKey(p.title), ...ntParseEarnings(p.html) })).filter(x => x.k != null).sort((a, b) => a.k - b.k);
-  NT.coCache.set(ck, rows); return rows;
+  const ck = co.id, cached = NT.coCache.get(ck);
+  const load = async () => {
+    const j = await ntApi('bulk?parent=' + f.id);
+    const sig = ntPagesSig(j.pages);
+    if (cached && cached.sig === sig) return { rows: cached.rows, same: true };
+    const rows = j.pages.map(p => ({ id: p.id, title: p.title, k: ntQKey(p.title), ...ntParseEarnings(p.html) })).filter(x => x.k != null).sort((a, b) => a.k - b.k);
+    NT.coCache.set(ck, { rows, sig }); return { rows, same: false };
+  };
+  if (force || !cached) return (await load()).rows;
+  load().then(r => { if (!r.same && onFresh) onFresh(); }).catch(() => {});
+  return cached.rows;
 }
+// 저장·추가·삭제·이동 뒤에는 표 보관본을 비움
+function ntDropCaches() { NT.coCache.clear(); NT.tblCache.clear(); }
 async function ntRenderCompanyTable(body, co, mode) {
   mode = mode || NT.coTab[co.id + ':mode'] || 'latest';
   NT.coTab[co.id + ':mode'] = mode;
   body.innerHTML = '<div class="text-sm text-slate-500 py-8 text-center">분기 페이지의 숫자를 읽는 중…</div>';
-  let qs; try { qs = await ntCompanyQuarters(co, mode === 'refresh'); } catch (e) { body.innerHTML = `<div class="text-rose-300 text-sm">${esc(e.message)}</div>`; return; }
+  const redraw = () => { const b = $('nt-co-body'); if (b && NT.coTab[co.id] !== 'overview' && NT.coTab[co.id] !== 'news' && NT.coTab[co.id] !== 'quarters' && NT.sel.company === co.id) ntRenderCompanyTable(b, co, NT.coTab[co.id + ':mode']); };
+  let qs; try { qs = await ntCompanyQuarters(co, mode === 'refresh', redraw); } catch (e) { body.innerHTML = `<div class="text-rose-300 text-sm">${esc(e.message)}</div>`; return; }
   if (mode === 'refresh') { mode = 'latest'; NT.coTab[co.id + ':mode'] = mode; }
   if (!qs.length) { body.innerHTML = `<div class="text-sm text-slate-500 py-8 text-center">숫자를 읽을 분기 실적 페이지가 없습니다.<br><span class="text-xs">페이지 제목에 "2027 3Q"처럼 연도·분기가 있고, 본문이 "항목 $금액, +x% YoY, 컨센서스($…) 상회" 형식이면 자동으로 표가 만들어집니다.</span></div>`; return; }
   const byK = new Map(qs.map(q => [q.k, q])); const latest = qs[qs.length - 1];
@@ -889,7 +907,7 @@ async function ntTrash() {
   const j = await ntApi('tree?trash=1');
   $('nt-modal-body').innerHTML = j.nodes.length ? j.nodes.map(n => `<div class="flex items-center justify-between py-2 border-b border-slate-800 text-sm"><span class="text-slate-200">${esc(n.title)}</span><span class="flex items-center gap-2"><span class="text-[10px] text-slate-500">${esc(ntFmtDate(n.deleted_at))}</span><button onclick="ntRestore('${n.id}')" class="px-2 py-1 rounded-md bg-blue-600 text-white text-xs">되살리기</button></span></div>`).join('') : '<div class="text-slate-500 text-sm">비어 있습니다</div>';
 }
-async function ntRestore(id) { await ntPost('node', { op: 'restore', id }); await ntLoadTree(true); ntTrash(); }
+async function ntRestore(id) { await ntPost('node', { op: 'restore', id }); ntDropCaches(); await ntLoadTree(true); ntTrash(); }
 
 // ------------------------------------------------------------------ 07-3 섹터별 실적 요약표
 function ntPick(items, re, unit) { return items.find(i => re.test(i.name) && (!unit || i.unit === unit) && !/non-?gaap|adj/i.test(i.sec)) || items.find(i => re.test(i.name) && (!unit || i.unit === unit)); }
@@ -903,15 +921,16 @@ async function ntRenderSectorTable(host) {
     <div id="nt-tb-body" class="overflow-x-auto"><div class="text-sm text-slate-500 py-8 text-center">불러오는 중…</div></div></div>`;
   const companies = []; const walk = id => ntKids(id).forEach(n => { if (ntTicker(n)) companies.push(n); else walk(n.id); }); walk(NT.tblSector);
   const latest = companies.map(c => ({ c, q: ntQuarterPages(c).find(x => x.k != null) })).filter(x => x.q);
-  let pages = NT.tblCache.get(NT.tblSector);
-  if (!pages) {
-    pages = new Map();
+  const sector = NT.tblSector;
+  const fetchPages = async () => { const m = new Map(), raw = [];
     for (let i = 0; i < latest.length; i += 60) {
       const j = await ntApi('bulk?ids=' + latest.slice(i, i + 60).map(x => x.q.n.id).join(','));
-      j.pages.forEach(p => pages.set(p.id, ntParseEarnings(p.html)));
+      j.pages.forEach(p => { raw.push(p); m.set(p.id, ntParseEarnings(p.html)); });
     }
-    NT.tblCache.set(NT.tblSector, pages);
-  }
+    m.sig = ntPagesSig(raw) + '#' + latest.map(x => x.q.n.id).join(','); return m; };
+  let pages = NT.tblCache.get(sector);
+  if (!pages) { pages = await fetchPages(); NT.tblCache.set(sector, pages); }
+  else fetchPages().then(m => { if (m.sig !== pages.sig) { NT.tblCache.set(sector, m); if (currentSub.tab6 === 'table' && NT.tblSector === sector) renderNotes('table'); } }).catch(() => {});
   const rows = latest.map(({ c, q }) => {
     const p = pages.get(q.n.id) || { items: [] }; const it = p.items;
     return { c, q, p, rev: ntPick(it, /^(total\s+)?(net\s+)?(revenue|revenues|sales|net sales|매출)/i, '$'), gpm: ntPick(it, /(gp|gross).*margin|매출총이익률/i, '%'), opm: ntPick(it, /(op|operating).*margin|영업이익률/i, '%'),
