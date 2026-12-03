@@ -1911,7 +1911,7 @@
     // ---- 선택한 테마 / 사분면 이동 / 사분면별 목록
     const S = ROT.sel ? list.find(t => t.theme === ROT.sel) : null;
     const selBox = S ? `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3"><div class="flex items-center justify-between gap-2"><div><span class="font-bold text-white">${esc(S.theme)}</span> <span class="text-[11px] text-slate-500">${esc(S.group)} · ${S.n}종목</span></div>
-        <button onclick="rotDrill(ROT_NAMES[${ROT_NAMES.indexOf(S.theme)}])" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-[11px] text-white">스크리너에서 종목 보기 →</button></div>
+        <button onclick="rotMembers(ROT_NAMES.indexOf(ROT.sel))" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-[11px] text-white">구성종목 보기</button></div>
       <div class="flex flex-wrap items-center gap-3 mt-2 text-xs"><span style="color:${rotQInfo(S.q)[3]}" class="font-semibold">${rotQInfo(S.q)[1]}</span>${S.pq && S.pq !== S.q ? `<span class="text-slate-500">지난주 ${rotQInfo(S.pq)[1]}에서 이동</span>` : ''}
         <span class="text-slate-400">1M ${fmtPctHtml(S.r1M)} · 3M ${fmtPctHtml(S.r3M)} · 50일선 위 ${S.breadth ?? '-'}%</span><span>${intraSpark(intraMedianPath(stocksData.filter(x => x.theme === S.theme)), 132, 30)}</span></div>
       <div class="text-[11px] text-slate-500 mt-1">대표: ${S.top.map(esc).join(', ')}</div></div>` : '<div class="text-[11px] text-slate-500">점을 누르면 그 테마의 꼬리를 강조하고 상세를 보여줍니다. 점 크기 = 시가총액, 흐린 점 = 종목 3개 미만 테마.</div>';
@@ -1938,6 +1938,47 @@
         · 사분면 이동이 다음 수익을 보장하지 않습니다.</div></div>`;
   }
   function rotDrill(theme) { switchTab('tab1', 'screener'); setTimeout(() => { $('theme-filter').value = 'ALL'; drillTheme(theme); }, 0); }
+  // 테마 구성종목 팝업 (02-2에서 테마 선택 → '구성종목 보기')
+  const RM = { theme: null, sort: 'mktCap', asc: false };
+  function rotMembers(i) { if (i != null && i >= 0) RM.theme = ROT_NAMES[i]; if (!RM.theme) return; loadIntraday(); drawRotMembers(); }
+  function rmSort(k) { if (RM.sort === k) RM.asc = !RM.asc; else { RM.sort = k; RM.asc = k === 'ticker'; } drawRotMembers(); }
+  function closeRotMembers() { const m = $('rm-modal'); if (m) m.remove(); document.body.style.overflow = ''; }
+  function drawRotMembers() {
+    const th = RM.theme, T = (ROT.data?.themes || []).find(t => t.theme === th) || {};
+    const list = stocksData.filter(s => s.theme === th);
+    const cols = [['ticker', '종목'], ['intra', '전일 장중'], ['mktCap', '시총'], ['r1D', '1D'], ['r1W', '1W'], ['r1M', '1M'], ['r3M', '3M'], ['rYTD', 'YTD'], ['r1Y', '1Y'], ['fwdPe', 'Fwd P/E'], ['peTTM', 'P/E TTM']];
+    const val = (s, k) => k === 'intra' ? (INTRA?.paths?.[s.ticker] ? INTRA.paths[s.ticker][INTRA.paths[s.ticker].length - 1] : null) : s[k];
+    list.sort((a, b) => { const x = val(a, RM.sort), y = val(b, RM.sort); if (RM.sort === 'ticker') return RM.asc ? String(x).localeCompare(y) : String(y).localeCompare(x);
+      if (!isNum(x)) return 1; if (!isNum(y)) return -1; return RM.asc ? x - y : y - x; });
+    const pct = v => isNum(v) ? `<span class="${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>` : '<span class="text-slate-600">-</span>';
+    const mult = v => isNum(v) && v > 0 ? v.toFixed(1) + 'x' : '<span class="text-slate-600">-</span>';
+    const med = k => median(list.map(s => s[k]));
+    const capSum = list.reduce((a, s) => a + (s.mktCap || 0), 0);
+    const rows = list.map(s => `<tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="hover:bg-slate-800/60 cursor-pointer">
+      <td class="py-2 px-3"><div class="font-mono font-bold text-blue-300">${esc(s.ticker)}${s.userAdded ? ' <span class="text-[9px] text-amber-300">BM 외</span>' : ''}</div><div class="text-[10px] text-slate-500 max-w-[180px] truncate">${esc(s.name || '')}</div></td>
+      <td class="px-2">${intraSpark(INTRA?.paths?.[s.ticker] ? { path: INTRA.paths[s.ticker], label: s.ticker } : null, 110, 28)}</td>
+      <td class="px-3 text-right font-mono">${isNum(s.mktCap) ? '$' + (s.mktCap / 1e9).toFixed(1) + 'B' : '-'}</td>
+      ${['r1D', 'r1W', 'r1M', 'r3M', 'rYTD', 'r1Y'].map(k => `<td class="px-3 text-right font-mono">${pct(s[k])}</td>`).join('')}
+      <td class="px-3 text-right font-mono">${mult(s.fwdPe)}</td><td class="px-3 text-right font-mono">${mult(s.peTTM)}</td></tr>`).join('');
+    const foot = `<tr class="bg-slate-900/80 font-semibold"><td class="py-2 px-3 text-slate-300">중앙값 (${list.length}종목)</td><td></td><td class="px-3 text-right font-mono text-slate-300">$${(capSum / 1e9).toFixed(0)}B 합계</td>
+      ${['r1D', 'r1W', 'r1M', 'r3M', 'rYTD', 'r1Y'].map(k => `<td class="px-3 text-right font-mono">${pct(med(k))}</td>`).join('')}<td class="px-3 text-right font-mono">${mult(med('fwdPe'))}</td><td class="px-3 text-right font-mono">${mult(med('peTTM'))}</td></tr>`;
+    let m = $('rm-modal');
+    if (!m) { m = document.createElement('div'); m.id = 'rm-modal'; m.className = 'fixed inset-0 z-[45] flex items-start sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-6';
+      m.addEventListener('click', e => { if (e.target === m) closeRotMembers(); }); document.body.appendChild(m); document.body.style.overflow = 'hidden'; }
+    m.innerHTML = `<div class="w-full max-w-5xl max-h-[90vh] flex flex-col bg-terminal-panel border border-slate-700 rounded-2xl shadow-2xl">
+      <div class="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-slate-800">
+        <div><div class="text-[10px] font-bold tracking-widest text-indigo-300 uppercase">테마 구성종목</div>
+          <div class="text-lg font-bold text-white">${esc(th)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${esc(T.group || list[0]?.themeGroup || '')} · ${list.length}종목${isNum(T.breadth) ? ` · 50일선 위 ${T.breadth}%` : ''} · ${esc(DATA?.meta?.priceAsOf || '')} 종가 · 행을 누르면 기업 개요 · 열 제목을 누르면 정렬</div></div>
+        <div class="flex items-center gap-2">
+          <button onclick="closeRotMembers();rotDrill(RM.theme)" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-xs font-semibold text-white">스크리너에서 종목 보기 →</button>
+          <button onclick="closeRotMembers()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">×</button></div>
+      </div>
+      <div class="overflow-auto"><table class="w-full text-xs whitespace-nowrap text-slate-200"><thead class="sticky top-0 bg-slate-900 z-10"><tr class="text-[11px] text-slate-400 border-b border-slate-800">
+        ${cols.map(([k, l]) => `<th onclick="rmSort('${k}')" class="py-2.5 px-3 cursor-pointer hover:text-white ${k === 'ticker' || k === 'intra' ? 'text-left' : 'text-right'} ${RM.sort === k ? 'text-white' : ''}">${l}${RM.sort === k ? (RM.asc ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+        <tbody class="divide-y divide-slate-800/70">${rows || '<tr><td colspan="11" class="py-10 text-center text-slate-500">구성종목이 없습니다</td></tr>'}</tbody><tfoot>${list.length ? foot : ''}</tfoot></table></div></div>`;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('rm-modal')) closeRotMembers(); });
   // 전일 장중 흐름(15분봉, 전일 종가 대비 %) — 테마 행 옆 미니 차트. data/intraday.json은 처음 필요할 때 한 번만 받음
   let INTRA = undefined;
   function loadIntraday() {
