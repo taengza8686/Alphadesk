@@ -386,7 +386,7 @@
         </div>
 
         <div id="theme-summary-box" class="hidden bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
-          <div class="px-5 py-3 border-b border-terminal-border text-xs text-slate-400"><span id="meth-themeSum"></span> 테마별 요약 — 현재 필터(검색·시총·대분류) 적용 · 수익률/멀티플은 <b class="text-slate-200">중앙값</b>, 시총은 합계 · 행을 누르면 해당 테마 종목 목록으로 이동</div>
+          <div class="px-5 py-3 border-b border-terminal-border text-xs text-slate-400"><span id="meth-themeSum"></span> 테마별 요약 — 현재 필터(검색·시총·대분류) 적용 · 수익률/멀티플은 <b class="text-slate-200">중앙값</b>, 시총은 합계 · 행을 누르면 구성종목 팝업(팝업 안에서 스크리너 종목 목록으로 이동 가능)</div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
               <thead><tr class="bg-slate-900/90 border-b border-terminal-border text-[11px] text-slate-400 uppercase select-none" id="theme-summary-head"></tr></thead>
@@ -1940,6 +1940,7 @@
   function rotDrill(theme) { switchTab('tab1', 'screener'); setTimeout(() => { $('theme-filter').value = 'ALL'; drillTheme(theme); }, 0); }
   // 테마 구성종목 팝업 (02-2에서 테마 선택 → '구성종목 보기')
   const RM = { theme: null, sort: 'mktCap', asc: false };
+  function openThemeMembers(theme) { if (!theme) return; RM.theme = theme; loadIntraday(); drawRotMembers(); }
   function rotMembers(i) { if (i != null && i >= 0) RM.theme = ROT_NAMES[i]; if (!RM.theme) return; loadIntraday(); drawRotMembers(); }
   function rmSort(k) { if (RM.sort === k) RM.asc = !RM.asc; else { RM.sort = k; RM.asc = k === 'ticker'; } drawRotMembers(); }
   function closeRotMembers() { const m = $('rm-modal'); if (m) m.remove(); document.body.style.overflow = ''; }
@@ -2029,7 +2030,7 @@
     $('theme-summary-head').innerHTML = cols.map(([k, l], i) => `<th onclick="sortThemeSummary('${k}')" class="py-3.5 ${i === 0 ? 'px-4' : 'px-3'} ${i > 1 && i < 13 ? 'text-right' : ''} cursor-pointer hover:text-white">${l} ↕</th>`).join('');
     THEME_ROWS = rows.map(r => r.theme);
     $('theme-summary-tbody').innerHTML = rows.map((r, i) => `
-      <tr onclick="drillTheme(THEME_ROWS[${i}])" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
+      <tr onclick="openThemeMembers(THEME_ROWS[${i}])" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
         <td class="py-3 px-4"><div class="font-semibold text-indigo-200">${esc(r.theme)}</div><div class="text-[10px] text-slate-500">${esc(r.group)}</div></td>
         <td class="py-1.5 px-2">${intraSpark(r.im)}</td>
         <td class="py-3 px-3 text-right font-num text-slate-300">${r.n}</td>
