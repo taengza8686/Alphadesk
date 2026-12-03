@@ -198,9 +198,13 @@ async function ntFlush() {
   if (NT.cur?.dirty) await ntSave();
 }
 function ntDestroyEditor() { try { NT.ed?.destroy(); } catch (e) {} NT.ed = null; }
+// 07-1(Market Review)과 07-2(기업 분석)는 본문 칸(#nt-ed 등) 이름이 같음 → 다른 쪽에 남은 예전 칸을 비워야
+// 편집기가 숨겨진 칸이 아니라 지금 보이는 칸에 내용을 채움 (이게 '본문이 빈 화면' 원인이었음)
+function ntClearOtherPages(scope) { ['market', 'company'].forEach(sc => { if (sc !== scope) { const b = $(`nt-${sc}-page`); if (b && b.innerHTML) b.innerHTML = ''; } }); }
 async function ntShow(scope, id) {
   const box = $(`nt-${scope}-page`); if (!box) return;
-  await ntFlush(); ntDestroyEditor();
+  const tok = (NT.showTok = (NT.showTok || 0) + 1);
+  await ntFlush(); if (tok !== NT.showTok) return; ntDestroyEditor(); ntClearOtherPages(scope);
   let n = ntNode(id);
   if (id && !n) { await ntLoadTree(true); n = ntNode(id); if (n) ['market', 'company'].forEach(sc => { try { ntDrawTree(sc); } catch (e) {} }); }   // 목록에 없던 새 페이지 → 서버에서 다시 읽음
   try { history.replaceState(null, '', `#tab6/${scope}${id ? '/' + id : ''}`); } catch (e) {}
@@ -208,8 +212,9 @@ async function ntShow(scope, id) {
   if (scope === 'company' && ntIsCompany(n)) return ntShowCompany(box, n);
   box.innerHTML = '<div class="text-sm text-slate-500 py-10 text-center">불러오는 중…</div>';
   let pg;
-  try { pg = await ntApi('page?id=' + id); } catch (e) { box.innerHTML = `<div class="text-sm text-rose-300 py-10 text-center">${esc(e.message)}</div>`; return; }
-  if (NT.sel[scope] !== id) return;
+  try { pg = await ntApi('page?id=' + id); } catch (e) { if (tok === NT.showTok) box.innerHTML = `<div class="text-sm text-rose-300 py-10 text-center">${esc(e.message)}</div>`; return; }
+  if (NT.sel[scope] !== id || tok !== NT.showTok) return;   // 그사이 다른 페이지를 눌렀으면 이 결과는 버림
+  ntDestroyEditor(); ntClearOtherPages(scope);
   const co = scope === 'company' ? ntCompanyOf(id) : null;
   box.innerHTML = `${ntCrumbs(scope, id)}
     ${co ? ntCompanyStrip(co) : ''}
@@ -229,7 +234,7 @@ async function ntShow(scope, id) {
     ${scope === 'market' ? '<div id="nt-days" class="flex flex-wrap gap-1.5 mt-3"></div>' : ''}
     ${ntChildChips(scope, id)}
     <div id="nt-ed" class="mt-4 ${NT.canEdit ? '' : 'ne-ro'}"></div>`;
-  ntMountEditor($('nt-ed'), pg);
+  ntMountEditor(box.querySelector('#nt-ed'), pg);
   if (scope === 'market') ntDayChips();
   if (scope === 'company' && NT.canEdit) ntFeedPrevQuarter(pg);
 }
@@ -573,6 +578,7 @@ function ntStock(t) { if (!t || typeof findStock !== 'function') return null; re
 function ntOpenDeepDive(t) { const sel = $('deepdive-ticker-select'); if (sel) { if (![...sel.options].some(o => o.value === t)) sel.add(new Option(t, t)); sel.value = t; } switchTab('tab4'); }
 const NT_CO_TABS = [['overview', '개요'], ['table', '실적 표'], ['quarters', '분기별 실적'], ['news', 'News Flow']];
 function ntShowCompany(box, co) {
+  NT.showTok = (NT.showTok || 0) + 1; ntClearOtherPages('company');
   const t = ntTicker(co);
   const s = ntStock(t);
   const extra = ntKids(co.id).filter(n => !/^(개요|overview|earnings|news\s*flow)$/i.test((n.title || '').trim()));
@@ -607,11 +613,14 @@ async function ntRenameCompany(id) {
 }
 async function ntInlinePage(body, id) {
   body.innerHTML = '<div class="text-sm text-slate-500 py-8 text-center">불러오는 중…</div>';
+  const tok = NT.showTok;
   const pg = await ntApi('page?id=' + id).catch(e => ({ error: e.message }));
+  if (tok !== NT.showTok || !body.isConnected) return;
   if (pg.error) { body.innerHTML = `<div class="text-rose-300 text-sm">${esc(pg.error)}</div>`; return; }
   body.innerHTML = `<div class="flex items-center gap-2 text-[11px] text-slate-500 mb-2"><span>수정 ${esc(ntFmtDate(pg.updated_at))}</span><span id="nt-save" class="ml-auto"></span>${NT.canEdit ? `<button onclick="ntRevisions('${id}')" class="px-2 py-1 rounded-md border border-slate-700 text-slate-300 hover:text-white">이전 버전</button>` : ''}<button onclick="ntSelect('company','${id}')" class="px-2 py-1 rounded-md border border-slate-700 text-slate-300 hover:text-white">페이지로 열기</button></div>
     ${pg.cover ? `<div class="h-32 bg-cover bg-center rounded-xl mb-4" style="background-image:url('${esc(pg.cover)}')"></div>` : ''}<div id="nt-ed" class="${NT.canEdit ? '' : 'ne-ro'}"></div>`;
-  ntMountEditor($('nt-ed'), pg);
+  ntDestroyEditor(); ntClearOtherPages('company');
+  ntMountEditor(body.querySelector('#nt-ed'), pg);
 }
 const ntEarnFolder = co => ntKids(co.id).find(n => /^earnings$/i.test((n.title || '').trim()));
 function ntQuarterPages(co) {
