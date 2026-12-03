@@ -1984,6 +1984,7 @@ def main() -> None:
         mac = macro_block(5)
         if mac:
             dump(out / "macro.json", mac)
+            print("::notice title=MacroMarket::" + json.dumps({x["key"]: [x.get("asOf"), x.get("last"), x.get("source")] for x in mac["items"] if x["key"] in ("SOFR", "IORB", "SOFRIORB") or x.get("last") is None}, ensure_ascii=False))
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Market 수집 실패: {ex}")
 
@@ -1993,6 +1994,10 @@ def main() -> None:
         mi = _mi.macro_indices(warn)
         if mi:
             dump(out / "macro_indices.json", mi)
+            _flat = [x for g in mi["groups"] for it in g["items"] for x in [it] + it.get("children", [])]
+            print("::notice title=MacroIndices::" + json.dumps({"ok": sum(1 for x in _flat if x.get("last") is not None), "total": len(_flat),
+                  "missing": [f'{x["src"]}:{x["sid"]}' for x in _flat if x.get("last") is None], "eia": mi.get("eiaSource"),
+                  "latest": {x["key"]: [x.get("asOf"), x.get("last")] for x in _flat if x["key"] in ("CPI", "SUPER_CPI", "SUPER_PPI", "CRUDE", "NATGAS", "M2", "TGA")}}, ensure_ascii=False))
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Indices 수집 실패: {ex}")
 
