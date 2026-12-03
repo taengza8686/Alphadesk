@@ -90,6 +90,7 @@ async function renderNotes(sub) {
   if (sub === 'overview') return ntRenderOverview(host);
   if (sub === 'market' || sub === 'company') return ntRenderSplit(sub);
   if (sub === 'table') return ntRenderSectorTable(host);
+  if (sub === 'earnings') return ntRenderEarnings(host);
 }
 function ntRenderEmpty(host) {
   host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-8 text-center space-y-3">
@@ -1038,3 +1039,78 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   window.open(ntLinkUrl(href), '_blank', 'noopener');
 }, true);
+
+// ---------------------------------------------------------------- 07-5 Earnings Calendar (07에 정리 중인 기업만 · 한국 시간)
+const NT_EC = { data: null, err: null, range: 'up30', loading: false };
+function ntNyToUtc(iso, h, mi) {   // 뉴욕 현지 날짜·시각 → UTC ms (서머타임 자동)
+  const [y, m, d] = iso.split('-').map(Number);
+  let t = Date.UTC(y, m - 1, d, h + 5, mi);
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  for (let k = 0; k < 2; k++) { const p = Object.fromEntries(f.formatToParts(new Date(t)).map(x => [x.type, x.value]));
+    t += Date.UTC(y, m - 1, d, h, mi) - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute); }
+  return t;
+}
+const ntKst = (ms, opt) => new Date(ms).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', ...opt });
+const ntKstDate = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+// 발표 시점 → 한국 시간: 장전 = 미국 개장(09:30 ET) 전, 장후 = 미국 마감(16:00 ET) 뒤
+function ntEcTime(r) {
+  const open = ntNyToUtc(r.d, 9, 30), close = ntNyToUtc(r.d, 16, 0);
+  const hm = ms => ntKst(ms, { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (r.h === 'bmo') return { key: open - 1, kd: ntKstDate(open), tag: '장전', col: 'bg-sky-900/60 text-sky-200 border-sky-700', when: `한국 ${hm(open)} 개장 전`, sub: '보통 미국 오전 6~9시 = 한국 저녁~밤' };
+  if (r.h === 'amc') return { key: close + 1, kd: ntKstDate(close), tag: '장후', col: 'bg-violet-900/60 text-violet-200 border-violet-700', when: `한국 ${hm(close)} 마감 후`, sub: '보통 미국 오후 4~5시 = 한국 새벽' };
+  if (r.h === 'dmh') return { key: open + 60000, kd: ntKstDate(open), tag: '장중', col: 'bg-amber-900/50 text-amber-200 border-amber-700', when: `한국 ${hm(open)}~${hm(close)}`, sub: '미국 장중' };
+  return { key: close + 2, kd: ntKstDate(open), tag: '시간 미정', col: 'bg-slate-800 text-slate-400 border-slate-700', when: `미국 ${r.d.slice(5).replace('-', '/')} 중`, sub: '회사가 시간을 아직 확정하지 않음' };
+}
+const ntWd = iso => '일월화수목금토'[new Date(iso + 'T00:00:00Z').getUTCDay()];
+async function ntRenderEarnings(host) {
+  if (!NT_EC.data && !NT_EC.loading) {
+    NT_EC.loading = true; host.innerHTML = '<div class="py-16 text-center text-slate-500 text-sm">실적 일정 불러오는 중…</div>';
+    try { const r = await fetch('data/earnings.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status === 404 ? '다음 자동 갱신 후 표시됩니다' : 'HTTP ' + r.status); NT_EC.data = await r.json(); }
+    catch (e) { NT_EC.err = e.message; }
+    NT_EC.loading = false;
+  }
+  if (!NT_EC.data) { host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-8 text-center text-sm text-slate-400">실적 일정: ${esc(NT_EC.err || '없음')}</div>`; return; }
+  // 07에 정리 중인 기업: "(TICKER US)" 폴더
+  const root = ntCoRoot(); const cos = root ? ntCompaniesUnder(root.id) : [];
+  const norm = t => String(t || '').toUpperCase().replace('-', '.');
+  const byT = new Map(); cos.forEach(c => { const t = norm(ntTicker(c)); if (t) byT.set(t, c); });
+  const sectorOf = c => { const p = ntPath(c.id); return p.length > 2 ? ntShortTitle(p[1].title) : ''; };
+  const now = Date.now(), today = ntKstDate(now);
+  const all = (NT_EC.data.rows || []).filter(r => byT.has(norm(r.s))).map(r => ({ ...r, co: byT.get(norm(r.s)), t: ntEcTime(r) }));
+  const ranges = { week: ['이번 주·다음 주', 14, 0], up30: ['앞으로 30일', 30, 0], up90: ['앞으로 90일', 100, 0], past: ['최근 발표(4주)', 0, 28] };
+  const [rl, ahead, back] = ranges[NT_EC.range];
+  const rows = all.filter(x => back ? (x.t.key < now && x.t.key > now - back * 86400000) : (x.t.key >= now - 6 * 3600000 && x.t.key <= now + ahead * 86400000))
+    .sort((a, b) => back ? b.t.key - a.t.key : a.t.key - b.t.key);
+  const withDate = new Set(all.filter(x => x.t.key >= now - 6 * 3600000).map(x => norm(x.s)));
+  const noDate = cos.filter(c => ntTicker(c) && !withDate.has(norm(ntTicker(c))));
+  const fmtM = v => !isNum(v) ? '-' : Math.abs(v) >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + (v / 1e6).toFixed(0) + 'M';
+  const surp = (a, e) => { if (!isNum(a) || !isNum(e) || !e) return ''; const p = (a / e - 1) * 100 * Math.sign(e);
+    return `<span class="${p > 0.5 ? 'text-lime-300' : p < -0.5 ? 'text-rose-300' : 'text-slate-300'}">${p >= 0 ? '+' : ''}${p.toFixed(1)}% ${p > 0.5 ? '상회' : p < -0.5 ? '하회' : '부합'}</span>`; };
+  let lastD = '';
+  const body = rows.map(x => {
+    const r = x, kd = x.t.kd, head = kd !== lastD ? `<tr class="bg-slate-900/70"><td colspan="8" class="py-1.5 px-3 text-xs font-bold ${kd === today ? 'text-amber-300' : 'text-slate-300'}">${kd.slice(5).replace('-', '/')} (${ntWd(kd)})${kd === today ? ' · 오늘' : ''} <span class="text-[10px] font-normal text-slate-500">한국 날짜 기준</span></td></tr>` : '';
+    lastD = kd;
+    const past = x.t.key < now;
+    return head + `<tr class="border-t border-slate-800 hover:bg-slate-800/40">
+      <td class="py-2 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[11px] font-semibold ${x.t.col}">${x.t.tag}</span><div class="text-[10px] text-slate-500 mt-0.5" title="${esc(x.t.sub)}">${esc(x.t.when)}</div></td>
+      <td class="py-2 px-2"><button onclick="ntGo('${x.co.id}','table')" class="font-mono font-bold text-white hover:text-sky-300">${esc(r.s)}</button><div class="text-[11px] text-slate-400 truncate max-w-[200px]">${esc(ntShortTitle(x.co.title))}</div></td>
+      <td class="py-2 px-2 text-[11px] text-slate-400">${esc(sectorOf(x.co))}</td>
+      <td class="py-2 px-2 text-[11px] text-slate-300 whitespace-nowrap">FY${String(r.y || '').slice(-2)} ${r.q ? r.q + 'Q' : ''}<div class="text-[10px] text-slate-500">미국 ${esc(r.d.slice(5).replace('-', '/'))}(${ntWd(r.d)})</div></td>
+      <td class="py-2 px-2 text-right font-mono text-xs">${isNum(r.eE) ? '$' + r.eE.toFixed(2) : '-'}${past && isNum(r.eA) ? `<div class="text-white">$${r.eA.toFixed(2)}</div>` : ''}</td>
+      <td class="py-2 px-2 text-right text-[11px]">${past ? surp(r.eA, r.eE) : ''}</td>
+      <td class="py-2 px-2 text-right font-mono text-xs">${fmtM(r.rE)}${past && isNum(r.rA) ? `<div class="text-white">${fmtM(r.rA)}</div>` : ''}${past ? `<div class="text-[11px]">${surp(r.rA, r.rE)}</div>` : ''}</td>
+      <td class="py-2 px-3 text-right"><button onclick="ntGo('${x.co.id}','quarters')" class="px-2 py-1 rounded-md border border-slate-700 text-[11px] text-slate-300 hover:text-white">07 노트</button></td></tr>`;
+  }).join('');
+  const next7 = all.filter(x => x.t.key >= now && x.t.key <= now + 7 * 86400000).length;
+  host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+      <div><div class="text-base font-bold text-white">Earnings Calendar</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">07 기업 분석에 정리 중인 <b class="text-slate-300">${cos.length}개</b> 기업만 · 발표 시각은 <b class="text-slate-300">한국 시간</b> · 앞으로 7일 안 발표 <b class="text-amber-300">${next7}개</b></div></div>
+      <div class="flex flex-wrap gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">${Object.entries(ranges).map(([k, v]) => `<button onclick="NT_EC.range='${k}';ntRenderEarnings($('nt-earnings'))" class="px-3 py-1 rounded-md text-xs font-semibold ${k === NT_EC.range ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${v[0]}</button>`).join('')}</div>
+    </div>
+    <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-[10px] text-slate-500 uppercase"><th class="text-left font-normal px-3 py-1">발표 (한국 시간)</th><th class="text-left font-normal px-2">기업</th><th class="text-left font-normal px-2">섹터</th><th class="text-left font-normal px-2">분기 · 미국 날짜</th><th class="text-right font-normal px-2">EPS 예상${back ? ' / 실제' : ''}</th><th class="text-right font-normal px-2">${back ? 'EPS 서프라이즈' : ''}</th><th class="text-right font-normal px-2">매출 예상${back ? ' / 실제' : ''}</th><th></th></tr></thead>
+      <tbody>${body || `<tr><td colspan="8" class="py-10 text-center text-slate-500 text-sm">${rl} 안에 발표하는 07 기업이 없습니다</td></tr>`}</tbody></table></div>
+    ${noDate.length ? `<div class="mt-4 text-[11px] text-slate-500"><b class="text-slate-400">앞으로 100일 안 일정이 아직 안 잡힌 기업 ${noDate.length}개:</b> ${noDate.map(c => `<button onclick="ntGo('${c.id}','table')" class="font-mono text-slate-300 hover:text-white mr-1.5">${esc(ntTicker(c))}</button>`).join('')}</div>` : ''}
+    <div class="mt-3 text-[10px] text-slate-500 leading-relaxed">장전 = 미국 개장(09:30 ET) 전 발표 → 한국 시간으로 그날 밤 개장 전 · 장후 = 미국 마감(16:00 ET) 뒤 발표 → 한국 시간으로 다음 날 새벽. Finnhub는 정확한 분 단위 시각 대신 장전/장후/장중만 알려줘서, 표시 시각은 개장·마감 시각 기준입니다(서머타임 자동 반영). 일정은 회사 확정 전 '예상일'일 수 있어 발표 직전 IR 공지로 확인하세요. 데이터: ${esc(NT_EC.data.source || 'Finnhub')} · ${esc(String(NT_EC.data.generatedAt || '').slice(0, 10))} 갱신</div>
+  </div>`;
+}

@@ -26,6 +26,7 @@ import math
 import os
 import sys
 import time
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -852,6 +853,34 @@ def finnhub_get(path: str, key: str, **params):
         return r.json() if r.ok else None
     except Exception:  # noqa: BLE001
         return None
+
+
+def earnings_calendar(key: str, back: int = 28, ahead: int = 100) -> dict | None:
+    """Finnhub 실적 캘린더(무료) — 1주씩 나눠 받아 중복 제거. 07 Earnings Calendar 화면에서 07 기업만 골라 씀."""
+    today = dt.date.today()
+    st, en = today - dt.timedelta(days=back), today + dt.timedelta(days=ahead)
+    rows, d, fails = {}, st, 0
+    while d <= en:
+        e = min(d + dt.timedelta(days=6), en)
+        j = finnhub_get("calendar/earnings", key, **{"from": d.isoformat(), "to": e.isoformat()})
+        if j is None:
+            fails += 1
+        for r in (j or {}).get("earningsCalendar") or []:
+            sym = str(r.get("symbol") or "").upper()
+            if not sym or not re.fullmatch(r"[A-Z][A-Z0-9\-]{0,6}(\.[A-Z])?", sym):   # 해외 거래소(예: 7203.T) 제외
+                continue
+            num = lambda v: None if v is None else round(float(v), 4)
+            rows[(sym, r.get("date"))] = {"s": sym, "d": r.get("date"), "h": (r.get("hour") or "").lower(), "y": r.get("year"), "q": r.get("quarter"),
+                                         "eE": num(r.get("epsEstimate")), "eA": num(r.get("epsActual")),
+                                         "rE": num(r.get("revenueEstimate")), "rA": num(r.get("revenueActual"))}
+        d = e + dt.timedelta(days=1)
+        time.sleep(0.3)
+    if not rows:
+        warn(f"실적 캘린더: Finnhub에서 받은 일정 없음 (실패 {fails}회)")
+        return None
+    print(f"   실적 일정 {len(rows)}건 ({st} ~ {en})" + (f" · 실패 {fails}주" if fails else ""))
+    return {"generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "from": st.isoformat(), "to": en.isoformat(),
+            "source": "Finnhub earnings calendar", "rows": sorted(rows.values(), key=lambda x: (x["d"] or "", x["s"]))}
 
 
 def news_item(n: dict) -> dict:
@@ -1852,6 +1881,17 @@ def main() -> None:
                 warn(f"Risk Regime: 데이터 없는 지표 {', '.join(miss)} (나머지로 계산)")
     except Exception as ex:  # noqa: BLE001
         warn(f"Risk Regime 계산 실패: {str(ex)[:120]}")
+
+    print("⑥-0b 실적 캘린더 (07 Earnings Calendar)")
+    if fh_key:
+        try:
+            ec = earnings_calendar(fh_key)
+            if ec:
+                dump(out / "earnings.json", ec)
+        except Exception as ex:  # noqa: BLE001
+            warn(f"실적 캘린더 수집 실패: {str(ex)[:120]}")
+    else:
+        warn("실적 캘린더: FINNHUB_API_KEY 없음")
 
     print("⑥-1 Macro Market")
     try:
