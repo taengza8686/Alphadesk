@@ -75,6 +75,7 @@ INDICATORS = [
             C("PCE_SVC_P", "서비스 물가", "DSERRG3M086SBEA", "idx", "지수", 3, 1),
         ]),
         ("CORE_PCE", "근원 PCE (Core PCE, 식품·에너지 제외)", "PCEPILFE", "M", "idx", "지수(2017=100)", 3, 1, []),
+        ("SUPER_PCE", "슈퍼코어 PCE (에너지·주거 제외 서비스)", "IA001260M", "M", "idx", "지수(2017=100)", 3, 1, []),
         ("CPI", "소비자물가지수 (CPI)", "CPIAUCSL", "M", "idx", "지수(1982-84=100)", 3, 1, [
             C("CPI_FOOD", "식품", "CPIUFDSL", "idx", "지수", 3, 1),
             C("CPI_ENERGY", "에너지", "CPIENGSL", "idx", "지수", 3, 1),
@@ -83,11 +84,13 @@ INDICATORS = [
             C("CPI_CSVC", "근원 서비스 (에너지 제외 서비스)", "CUSR0000SASLE", "idx", "지수", 3, 1),
         ]),
         ("CORE_CPI", "근원 CPI (Core CPI, 식품·에너지 제외)", "CPILFESL", "M", "idx", "지수(1982-84=100)", 3, 1, []),
+        ("SUPER_CPI", "슈퍼코어 CPI 근사 (주거 임대료 제외 서비스)", "CUSR0000SASL2RS", "M", "idx", "지수(1982-84=100)", 3, 1, []),
         ("PPI", "생산자물가지수 (PPI 최종수요)", "PPIFIS", "M", "idx", "지수(2009.11=100)", 3, 1, [
             C("PPI_GOODS", "최종수요 상품", "PPIFDG", "idx", "지수", 3, 1),
-            C("PPI_SVC", "최종수요 서비스", "PPIFDS", "idx", "지수", 3, 1),
+            C("PPI_SVC", "최종수요 서비스", "PPIDSS", "idx", "지수", 3, 1),
         ]),
-        ("CORE_PPI", "근원 PPI (Core PPI, 식품·에너지 제외)", "PPIFES", "M", "idx", "지수(2009.11=100)", 3, 1, []),
+        ("CORE_PPI", "근원 PPI (Core PPI, 식품·에너지 제외)", "PPIFES", "M", "idx", "지수(2010.4=100)", 3, 1, []),
+        ("SUPER_PPI", "슈퍼코어 PPI (식품·에너지·무역서비스 제외)", "WPSFD49116", "M", "idx", "지수(2013.8=100)", 3, 1, []),
     ]),
     ("고용", [
         ("NFP", "비농업 고용 (NFP)", "PAYEMS", "M", "jobs", "천 명", 0, 1, [
