@@ -399,6 +399,7 @@
                   <th onclick="sortOverview('ticker')" class="sticky-col py-3.5 px-4 cursor-pointer hover:text-white">티커 / 기업명 ↕</th>
                   <th onclick="sortOverview('gicsSector')" class="py-3.5 px-3 cursor-pointer hover:text-white">GICS 섹터 ↕</th>
                   <th onclick="sortOverview('theme')" class="py-3.5 px-3 cursor-pointer hover:text-white" title="투자 테마 (대분류 · 세부)">테마 ↕</th>
+                  <th class="py-3.5 px-3" title="전 거래일 미국 정규장 15분 흐름 · 전일 종가 대비 · 회색 점선 = S&P 500">전일 장중</th>
                   <th onclick="sortOverview('price')" class="py-3.5 px-3 text-right cursor-pointer hover:text-white">종가 ↕</th>
                   <th onclick="sortOverview('pctFromHigh')" class="py-3.5 px-3 text-right cursor-pointer hover:text-white" title="52주 최고가 대비 하락률">52W 고점대비 ↕</th>
                   <th onclick="sortOverview('r1D')" class="py-3.5 px-3 text-right cursor-pointer hover:text-white">1D ↕</th>
@@ -1833,7 +1834,7 @@
   let INTRA = undefined;
   function loadIntraday() {
     if (INTRA !== undefined) return; INTRA = null;
-    fetch('data/intraday.json?ts=' + (DATA?.generatedAt || Date.now()), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { INTRA = j || false; if (screenerView === 'THEMES') renderThemeSummary(); }).catch(() => { INTRA = false; });
+    fetch('data/intraday.json?ts=' + (DATA?.generatedAt || Date.now()), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { INTRA = j || false; if (currentTab === 'tab1') renderOverviewTable(); }).catch(() => { INTRA = false; });
   }
   function intraMedianPath(list) {
     const P = INTRA?.paths; if (!P) return null;
@@ -1850,7 +1851,7 @@
     const pts = arr => arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : '').filter(Boolean).join(' ');
     const last = a[n - 1], col = last >= 0 ? '#10b981' : '#f43f5e';
     const hrs = [2, 10, 18, 26].filter(i => i < n).map(i => `<line x1="${x(i)}" x2="${x(i)}" y1="1" y2="${h - 1}" stroke="#1e293b" stroke-width="0.6"/>`).join('');
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="block"><title>전일(${INTRA.date}) 장중 흐름 · 전일 종가 대비 · 테마 종목 ${m.n}개 중앙값\n시가 ${a[0] >= 0 ? '+' : ''}${a[0]?.toFixed(2)}% → 종가 ${last >= 0 ? '+' : ''}${last?.toFixed(2)}% · 고점 ${Math.max(...a.filter(isNum)).toFixed(2)}% · 저점 ${Math.min(...a.filter(isNum)).toFixed(2)}%\n회색 점선 = S&P 500 · 세로선 = 10:00·12:00·14:00·16:00 ET</title>
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="block"><title>${m.label ? esc(m.label) + ' · ' : ''}전일(${INTRA.date}) 장중 흐름 · 전일 종가 대비${m.label ? '' : ` · 테마 종목 ${m.n}개 중앙값`}\n시가 ${a[0] >= 0 ? '+' : ''}${a[0]?.toFixed(2)}% → 종가 ${last >= 0 ? '+' : ''}${last?.toFixed(2)}% · 고점 ${Math.max(...a.filter(isNum)).toFixed(2)}% · 저점 ${Math.min(...a.filter(isNum)).toFixed(2)}%\n회색 점선 = S&P 500 · 세로선 = 10:00·12:00·14:00·16:00 ET</title>
       ${hrs}<line x1="1" x2="${w - 1}" y1="${y(0)}" y2="${y(0)}" stroke="#475569" stroke-width="0.7" stroke-dasharray="2 2"/>
       ${spx ? `<polyline points="${pts(spx)}" fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="2 1.5" opacity="0.6"/>` : ''}
       <polyline points="${pts(a)}" fill="none" stroke="${col}" stroke-width="1.6"/><circle cx="${x(n - 1)}" cy="${y(last)}" r="1.8" fill="${col}"/></svg>`;
@@ -1909,6 +1910,7 @@
     const q = ($('screener-search').value || '').trim().toLowerCase();
     const sec = $('sector-filter').value, mc = $('mcap-filter').value;
     const pageSize = parseInt($('page-size-select').value, 10);
+    loadIntraday();
     if (screenerView === 'THEMES') { renderThemeSummary(); return; }
     const filtered = screenerBaseFilter(true).filter(s => {
       if (q && !s.ticker.toLowerCase().includes(q) && !(s.name || '').toLowerCase().includes(q)) return false;
@@ -1933,6 +1935,7 @@
         <td class="sticky-col py-3 px-4"><div class="flex items-center gap-1.5"><span class="font-mono font-bold text-white">${esc(s.ticker)}</span><button onclick="event.stopPropagation();openCompanyDrawer('${esc(s.ticker)}')" title="기업 개요 보기" class="px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] text-sky-300 hover:bg-sky-900/50 hover:border-sky-600">개요</button></div><div class="text-[11px] text-slate-400 truncate max-w-[170px]">${esc(s.name)}</div></td>
         <td class="py-3 px-3">${getGicsBadge(s.gicsSector)}</td>
         <td class="py-3 px-3" title="${esc([s.themeBasis, s.themeTags.length ? '보조: ' + s.themeTags.join(', ') : ''].filter(Boolean).join(' · '))}"><div class="text-[11px] text-indigo-200 font-semibold">${esc(s.theme || '-')}</div><div class="text-[10px] text-slate-500">${esc(s.themeGroup || '')}${s.themeTags.length ? ' · +' + s.themeTags.length : ''}</div></td>
+        <td class="py-1 px-2">${intraSpark(INTRA?.paths?.[s.ticker] ? { path: INTRA.paths[s.ticker], n: 1, label: s.ticker } : null, 112, 30)}</td>
         <td class="py-3 px-3 text-right font-num font-semibold text-white">${isNum(s.price) ? '$' + s.price.toFixed(2) : '-'}</td>
         <td class="py-3 px-3 text-right">${fmtPctHtml(s.pctFromHigh, 1)}</td>
         ${['r1D', 'r1W', 'r1M', 'r3M', 'r6M', 'r1Y', 'rYTD', 'r3Y'].map(k => `<td class="py-3 px-3 text-right">${fmtPctHtml(s[k])}</td>`).join('')}
@@ -1941,7 +1944,7 @@
         <td class="py-3 px-3 text-right font-num text-slate-300">${fmtX(s.peTTM)}</td>
         <td class="py-3 px-3 text-right font-num text-slate-300">${fmtX(s.evEbitda)}</td>
         <td class="py-3 px-4 text-right font-num text-slate-400">${fmtVol(s.volume)}</td>
-      </tr>`).join('') || `<tr><td colspan="18" class="py-8 text-center text-slate-500">${DATA ? '조건에 맞는 종목이 없습니다' : '데이터를 불러오는 중입니다'}</td></tr>`;
+      </tr>`).join('') || `<tr><td colspan="19" class="py-8 text-center text-slate-500">${DATA ? '조건에 맞는 종목이 없습니다' : '데이터를 불러오는 중입니다'}</td></tr>`;
     $('pagination-info').textContent = `총 ${total}개 종목 중 ${total ? start + 1 : 0}-${Math.min(start + pageSize, total)} 표시 · 종가 기준일 ${DATA?.meta?.priceAsOf || '-'}`;
     $('page-indicator').textContent = `${currentPage} / ${totalPages}`;
   }
