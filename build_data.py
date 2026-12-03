@@ -1249,7 +1249,6 @@ MACRO = [
     ("SPR2S10S", "미국 2-10년 금리차 (10Y−2Y)", "금리·변동성", "calc", "UST10Y-UST2Y", "bp", "spread", 0),
     ("BEI5Y", "5년 기대인플레 (Breakeven)", "금리·변동성", "fred", "T5YIE", "%", "yield", 2),
     ("HYOAS", "하이일드 스프레드 (ICE BofA US HY OAS)", "금리·변동성", "fred", "BAMLH0A0HYM2", "bp", "spread", 0),
-    ("TGA", "TGA 잔고 (재무부 일반계정, 주평균)", "유동성", "fred", "WTREGEN", "$B", "amount", 1),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1984,6 +1983,15 @@ def main() -> None:
             dump(out / "macro.json", mac)
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Market 수집 실패: {ex}")
+
+    print("⑥-1b Macro Indices (미국 경제지표)")
+    try:
+        import macro_ind as _mi
+        mi = _mi.macro_indices(warn)
+        if mi:
+            dump(out / "macro_indices.json", mi)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"Macro Indices 수집 실패: {ex}")
 
     print("⑥-2 최적 포트폴리오")
     opt = optimal_portfolios(prices, [s_ for s_ in stocks if not s_.get("userAdded")], prices["^GSPC"]["Close"]) if "^GSPC" in prices else None

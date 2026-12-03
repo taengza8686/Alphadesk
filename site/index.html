@@ -343,6 +343,29 @@
         </div>
         <p id="mac-note" class="text-[11px] text-slate-500">데이터: Yahoo Finance(원자재는 선물 근월물 종가 — 만기 교체 시기엔 다른 매체의 월물과 가격이 다를 수 있음 · 지수·환율·BTC), 미국 국채 2·10·30년: 미국 재무부 공식 수익률 우선(FRED·Yahoo 대체) · 하이일드 스프레드: FRED(ICE BofA US HY OAS, 하루 늦게 게시·라이선스상 최근 약 3년치만 제공) · 출처는 차트 옆에 표시</p>
       </div>
+      <div data-sub="macroind" class="space-y-5">
+        <div>
+          <div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white tracking-tight">Macro Indices</h2><span id="meth-macroind"></span></div>
+          <p class="text-xs text-slate-400 mt-1">미국 경제지표 · 월간 = MoM·YoY, 분기(GDP) = QoQ 연율·YoY, 주간 = WoW·YoY · 지표를 누르면 위 차트가 바뀌고, ▸ 표시가 있는 지표는 하위항목이 펼쳐집니다</p>
+        </div>
+        <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap"><span id="mi-name" class="text-base font-bold text-white">-</span><span id="mi-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
+              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mi-last" class="font-num text-2xl font-bold text-white">-</span><span id="mi-chg" class="font-mono text-sm"></span><span id="mi-asof" class="text-[11px] text-slate-500"></span></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mi-mode"></div><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mi-range"></div></div>
+          </div>
+          <div class="relative"><svg id="mi-chart" viewBox="0 0 900 300" preserveAspectRatio="none" class="w-full h-[300px]"></svg><div id="mi-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"></div></div>
+        </div>
+        <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
+            <thead><tr class="bg-slate-900/90 border-b border-terminal-border text-[10px] text-slate-400 uppercase"><th class="sticky-col py-3 px-4">지표</th><th class="py-3 px-3 text-right">최신값</th><th class="py-3 px-3 text-right">전기 대비</th><th class="py-3 px-3 text-right">전년 대비</th><th class="py-3 px-3 text-right">직전 · 전기 대비</th><th class="py-3 px-3 text-right">직전 · 전년 대비</th><th class="py-3 px-3 text-right">기준 기간</th></tr></thead>
+            <tbody id="mi-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table></div>
+        </div>
+        <p class="text-[11px] text-slate-500">데이터: FRED(미 연준 세인트루이스, 원자료 BEA·BLS·Census·Fed·DOL·ADP·미시간대·NAR·재무부), EIA 주간 석유·천연가스 재고. 값은 발표 후 수정치가 반영된 최신 시계열입니다. 미시간대 지수는 원자료 측 요청으로 FRED에 1개월 늦게 게시되고, 기존주택판매는 FRED에 최근 13개월만 제공됩니다.</p>
+      </div>
     </section>
 
     <!-- TAB 1 -->
@@ -1100,7 +1123,7 @@
   // ---------------------------------------------------------------- navigation
   const NAV = [
     { id: 'tabH', no: '00', title: 'Market Spectrum', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime']] },
-    { id: 'tab0', no: '01', title: 'Market Summary', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 증시 시장 펄스 & 4대 주요 지수 흐름'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P 500 전일 수익률 상위 10 · 하위 10'], ['macro', 'Macro Market']] },
+    { id: 'tab0', no: '01', title: 'Market Summary', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 증시 시장 펄스 & 4대 주요 지수 흐름'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P 500 전일 수익률 상위 10 · 하위 10'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices']] },
     { id: 'tab1', no: '02', title: 'Russell 1000 스크리너', desc: '종목·테마별 수익률과 밸류에이션, 테마 로테이션', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
     { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '커스텀 모델 포트폴리오 시뮬레이터'], ['optimal', '최적 포트폴리오 탐색']] },
@@ -1148,7 +1171,7 @@
     if (!sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
     window.scrollTo({ top: 0 });
     if (tabId === 'tabH') { if (cs === 'heatmap') renderHeatmap(); if (cs === 'overview') renderSpectrumOverview(); if (cs === 'fg') renderFearGreed(); if (cs === 'regime') renderRegime(); }
-    if (tabId === 'tab0') { if (cs === 'index') renderMarketIndexChart(); if (cs === 'overview') renderSummaryOverview(); if (cs === 'sector') renderSectorChart(); if (cs === 'macro') renderMacro(); }
+    if (tabId === 'tab0') { if (cs === 'index') renderMarketIndexChart(); if (cs === 'overview') renderSummaryOverview(); if (cs === 'sector') renderSectorChart(); if (cs === 'macro') renderMacro(); if (cs === 'macroind') renderMacroInd(); }
     if (tabId === 'tab1') { if (cs === 'rotation') renderRotation(); else renderOverviewTable(); }
     if (tabId === 'tab2') updateScatterView();
     if (tabId === 'tab3') { if (cs === 'custom') renderPortfolioSection(); if (cs === 'overview') renderPortfolioOverview(); if (cs === 'optimal') renderOptimal(); }
@@ -1537,6 +1560,83 @@
       tip.style.left = Math.min(r.width - 380, Math.max(0, X(k) / W * r.width + 10)) + 'px'; tip.style.top = '8px'; };
     svg.onmouseleave = () => { tip.classList.add('hidden'); $('mac-cross')?.setAttribute('visibility', 'hidden'); $('mac-dot')?.setAttribute('visibility', 'hidden'); };
   }
+
+  // ---------------------------------------------------------------- 01-6 Macro Indices (미국 경제지표)
+  const MI = { data: null, key: 'GDP', mode: 'c1', range: '5Y', open: new Set(['GDP']) };
+  const MI_FREQ = { M: ['MoM', 'YoY'], Q: ['QoQ 연율', 'YoY'], W: ['WoW', 'YoY'] };
+  function miFlat() { const out = []; (MI.data?.groups || []).forEach(g => g.items.forEach(it => { out.push(it); (it.children || []).forEach(c => out.push(Object.assign(c, { parent: it.key, freq: it.freq }))); })); return out; }
+  function miVal(x, v) { if (!isNum(v)) return '-'; const d = x.dec ?? 1; const t = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return x.kind === 'rate' ? t + '%' : t; }
+  function miChgTxt(x, v, which) {   // which: 'c1' 전기 대비 / 'cy' 전년 대비
+    if (!isNum(v)) return null;
+    const sg = v > 0 ? '+' : v < 0 ? '−' : '', a = Math.abs(v), k = x.kind;
+    if (k === 'rate') return sg + a.toFixed(2) + '%p';
+    if (k === 'pts') return sg + a.toFixed(1) + 'pt';
+    if (k === 'amount') return sg + '$' + a.toFixed(0) + 'B';
+    if (which === 'c1' && (k === 'jobs' || k === 'stock')) return sg + a.toLocaleString('en-US', { maximumFractionDigits: x.dec ?? 1, minimumFractionDigits: x.dec ?? 1 }) + (k === 'jobs' ? 'K' : '');
+    return sg + a.toFixed(k === 'idx' && x.unit.includes('지수') ? 2 : 1) + '%';
+  }
+  function miChgHtml(x, v, which) { const t = miChgTxt(x, v, which); if (t == null) return '<span class="text-slate-600">-</span>';
+    const col = v > 0 ? 'text-emerald-400' : v < 0 ? 'text-rose-400' : 'text-slate-400'; return `<span class="font-mono ${col}">${t}</span>`; }
+  function miPeriod(x, d) { if (!d) return '-'; if (x.freq === 'Q') return d.slice(0, 4) + ' Q' + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1); if (x.freq === 'M') return d.slice(0, 7); return d; }
+  async function renderMacroInd() {
+    if (!MI.data) {
+      $('mi-tbody').innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-500">불러오는 중…</td></tr>';
+      try { MI.data = await fetch('data/macro_indices.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }); }
+      catch (e) { $('mi-tbody').innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-500">다음 자동 갱신 후 표시됩니다</td></tr>'; return; }
+    }
+    const all = miFlat();
+    const row = (x, child) => {
+      const act = x.key === MI.key, hasK = !child && x.children?.length, open = MI.open.has(x.key);
+      const [l1, l2] = MI_FREQ[x.freq] || ['전기', 'YoY'];
+      const name = `<td class="sticky-col py-2.5 ${child ? 'pl-9' : 'px-4'} pr-4 ${child ? 'text-slate-300' : 'font-semibold'} ${act ? 'text-blue-300' : child ? '' : 'text-white'}">${hasK ? `<span class="inline-block w-3 text-slate-500">${open ? '▾' : '▸'}</span>` : child ? '' : '<span class="inline-block w-3"></span>'}${esc(x.name)} <span class="text-[10px] text-slate-500 font-normal">${esc(x.unit)}${child ? '' : ' · ' + l1 + '/' + l2}</span></td>`;
+      if (!isNum(x.last)) return `<tr class="${child ? 'bg-slate-950/40' : ''}">${name}<td colspan="6" class="py-2.5 px-3 text-[11px] text-amber-300/80">데이터 없음 (${esc(x.src)} ${esc(x.sid)})</td></tr>`;
+      return `<tr onclick="miPick('${x.key}', ${hasK ? 1 : 0})" class="cursor-pointer hover:bg-slate-800/60 ${act ? 'bg-blue-950/40' : child ? 'bg-slate-950/40' : ''}">${name}
+        <td class="py-2.5 px-3 text-right font-num font-bold ${child ? 'text-slate-200' : 'text-white'}">${miVal(x, x.last)}${x.freq === 'W' && isNum(x.avg4) ? `<div class="text-[10px] font-normal text-slate-500">4주 평균 ${miVal(x, x.avg4)}</div>` : ''}</td>
+        <td class="py-2.5 px-3 text-right">${miChgHtml(x, x.chg, 'c1')}</td><td class="py-2.5 px-3 text-right">${miChgHtml(x, x.yoy, 'cy')}</td>
+        <td class="py-2.5 px-3 text-right opacity-70">${miChgHtml(x, x.prevChg, 'c1')}</td><td class="py-2.5 px-3 text-right opacity-70">${miChgHtml(x, x.prevYoy, 'cy')}</td>
+        <td class="py-2.5 px-3 text-right font-mono text-[10px] text-slate-500">${esc(miPeriod(x, x.asOf))}</td></tr>`;
+    };
+    $('mi-tbody').innerHTML = (MI.data.groups || []).map(g => `<tr class="bg-slate-900/60"><td colspan="7" class="sticky-col py-1.5 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-wide">${esc(g.name)}</td></tr>` +
+      g.items.map(it => row(it, false) + (MI.open.has(it.key) ? (it.children || []).map(c => row(c, true)).join('') : '')).join('')).join('');
+    const x = all.find(i => i.key === MI.key && i.hist) || all.find(i => i.hist); if (!x) return;
+    MI.key = x.key;
+    const [l1, l2] = MI_FREQ[x.freq] || ['전기', 'YoY'];
+    $('mi-name').textContent = x.name; $('mi-src').textContent = `${x.src} ${x.sid}`;
+    $('mi-last').textContent = miVal(x, x.last) + (x.kind === 'rate' ? '' : ' ' + x.unit);
+    $('mi-chg').innerHTML = `${l1} ${miChgHtml(x, x.chg, 'c1')} · ${l2} ${miChgHtml(x, x.yoy, 'cy')}`;
+    $('mi-asof').textContent = `${miPeriod(x, x.asOf)} 기준`;
+    const modes = [['level', '수준'], ['c1', l1], ['cy', l2]];
+    $('mi-mode').innerHTML = modes.map(([k, l]) => `<button onclick="MI.mode='${k}';renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.mode ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
+    $('mi-range').innerHTML = ['2Y', '5Y', '10Y'].map(k => `<button onclick="MI.range='${k}';renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.range ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
+    const yrs = +MI.range.replace('Y', ''), st = new Date(Date.parse(x.asOf) - yrs * 365.25 * 864e5).toISOString().slice(0, 10);
+    const arr = MI.mode === 'level' ? x.hist.v : MI.mode === 'c1' ? x.hist.c1 : x.hist.cy;
+    const pts = x.hist.d.map((d, i) => [d, arr[i]]).filter(p => p[0] >= st && isNum(p[1]));
+    const svg = $('mi-chart'), tip = $('mi-tip');
+    if (pts.length < 2) { svg.innerHTML = '<text x="450" y="150" text-anchor="middle" fill="#64748b" font-size="13">표시할 기간 데이터가 부족합니다</text>'; return; }
+    const W = 900, H = 300, pl = 62, pr = 10, pt = 10, pb = 24, n = pts.length, V = pts.map(p => p[1]);
+    const bars = MI.mode === 'c1';
+    let mn = Math.min(...V, bars || MI.mode === 'cy' ? 0 : Infinity), mx = Math.max(...V, bars || MI.mode === 'cy' ? 0 : -Infinity);
+    const pad = (mx - mn) * 0.08 || Math.abs(mx) * 0.02 || 1; mn -= pad; mx += pad;
+    const bw = (W - pl - pr) / n, X = k => bars ? pl + bw * (k + 0.5) : pl + (W - pl - pr) * (n > 1 ? k / (n - 1) : 0), Y = v => pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn));
+    const fy = v => MI.mode === 'level' ? miVal(x, v) : (miChgTxt(x, v, MI.mode === 'c1' ? 'c1' : 'cy') || '');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => mn + (mx - mn) * f).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" fill="#64748b" font-size="10">${fy(v)}</text>`).join('');
+    const xt = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round((n - 1) * f)).map(k => `<text x="${X(k)}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10">${miPeriod(x, pts[k][0]).slice(2)}</text>`).join('');
+    const zero = MI.mode !== 'level' ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#475569" stroke-dasharray="3 3"/>` : '';
+    let body;
+    if (bars) body = pts.map((p, k) => `<rect x="${(X(k) - bw * 0.38).toFixed(1)}" width="${Math.max(1, bw * 0.76).toFixed(1)}" y="${Math.min(Y(0), Y(p[1])).toFixed(1)}" height="${Math.abs(Y(p[1]) - Y(0)).toFixed(1)}" fill="${p[1] >= 0 ? '#10b981' : '#f43f5e'}" opacity="0.85"/>`).join('');
+    else { const col = '#3b82f6', line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+      body = `<defs><linearGradient id="mig" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${MI.mode === 'level' ? `<path d="${line}L${X(n - 1)},${H - pb}L${X(0)},${H - pb}Z" fill="url(#mig)"/>` : ''}<path d="${line}" fill="none" stroke="${col}" stroke-width="1.8"/>`; }
+    svg.innerHTML = ticks + xt + zero + body + `<line id="mi-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/>`;
+    svg.onmousemove = e => { const rc = svg.getBoundingClientRect(), fx = (e.clientX - rc.left) / rc.width * W;
+      const k = Math.max(0, Math.min(n - 1, bars ? Math.floor((fx - pl) / bw) : Math.round((fx - pl) / (W - pl - pr) * (n - 1))));
+      const c = $('mi-cross'); c.setAttribute('x1', X(k)); c.setAttribute('x2', X(k)); c.setAttribute('visibility', 'visible');
+      const i = x.hist.d.indexOf(pts[k][0]);
+      tip.innerHTML = `${miPeriod(x, pts[k][0])} · <b>${miVal(x, x.hist.v[i])}</b> · ${l1} ${miChgTxt(x, x.hist.c1[i], 'c1') || '-'} · ${l2} ${miChgTxt(x, x.hist.cy[i], 'cy') || '-'}`;
+      tip.classList.remove('hidden'); tip.style.left = Math.min(rc.width - 360, Math.max(0, X(k) / W * rc.width + 10)) + 'px'; tip.style.top = '8px'; };
+    svg.onmouseleave = () => { tip.classList.add('hidden'); $('mi-cross')?.setAttribute('visibility', 'hidden'); };
+  }
+  function miPick(key, toggle) { if (toggle && MI.key === key) { MI.open.has(key) ? MI.open.delete(key) : MI.open.add(key); } else if (toggle) MI.open.add(key); MI.key = key; renderMacroInd(); }
 
   MA_RENDER.mac = () => renderMacro();
   // ---------------------------------------------------------------- 04 통합 + 최적 포트폴리오
