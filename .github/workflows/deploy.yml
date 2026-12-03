@@ -2,23 +2,12 @@ name: Build & deploy AlphaDesk
 
 on:
   schedule:
-    # 주 시작기: Cloudflare Worker Cron(cron-worker/)이 같은 시각에 workflow_dispatch(scheduled=true)로 시작.
-    # 아래 GitHub 예약은 예비(1~2시간 늦게 시작되는 일이 잦음).
     # GitHub 예약 실행은 붐비면 1~2시간씩 늦게 시작되는 일이 있어 세 번 걸어 둠.
     # 먼저 성공한 실행이 있으면 뒤의 예약은 바로 건너뜀(guard). 시간은 한국시간 기준.
     - cron: "47 21 * * 1-5"   # 06:47 KST (미국 장 마감 후)
     - cron: "7 23 * * 1-5"    # 08:07 KST 예비
     - cron: "37 0 * * 2-6"    # 09:37 KST 예비
-  workflow_dispatch:
-    inputs:
-      scheduled:
-        description: "예약 실행으로 취급(이미 오늘 갱신됐으면 건너뜀)"
-        required: false
-        default: "false"
-      source:
-        description: "실행 요청 출처"
-        required: false
-        default: "manual"
+  workflow_dispatch: {}
   push:
     branches: [main]
 
@@ -42,8 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ inputs.scheduled }}" != "true" ]; then echo "skip=false" >> $GITHUB_OUTPUT; exit 0; fi
-          echo "예약 실행 (${{ github.event_name }} · ${{ inputs.source }})"
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=false" >> $GITHUB_OUTPUT; exit 0; fi
           # 가장 최근 미국 장 마감(21:20 UTC) 이후에 이미 성공한 빌드가 있으면 이번 예약은 건너뜀
           now=$(date -u +%s); cut=$(date -u -d "$(date -u +%F) 21:20" +%s); [ $now -lt $cut ] && cut=$((cut-86400))
           since=$(date -u -d @$cut +%Y-%m-%dT%H:%M:%SZ)
