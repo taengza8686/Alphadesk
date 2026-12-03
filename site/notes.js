@@ -227,7 +227,7 @@ async function ntShow(scope, id) {
     <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-500">
       ${pg.title !== undefined ? ntTags(pg.title) : ''}
       <span>수정 ${esc(ntFmtDate(pg.updated_at))}${pg.updated_by && pg.updated_by !== 'notion' ? ' · ' + esc(pg.updated_by) : (pg.source === 'notion' ? ' · Notion에서 옮김' : '')}</span>
-      <span id="nt-chg-note" class="text-blue-300/80"></span>
+      <span id="nt-chg-note" class="text-blue-300/80"></span>${methBtn('chg')}
       <span id="nt-save" class="ml-auto"></span>
       ${ntActions(scope, id)}
     </div>
@@ -710,7 +710,7 @@ async function ntRenderCompanyTable(body, co, mode) {
   [latest, ...qs.slice(0, -1).reverse()].forEach(q => q.items.forEach(i => { if (!seen.has(i.key)) { seen.add(i.key); keys.push(i); } }));
   const modeBtn = (k, l) => `<button onclick="ntRenderCompanyTable($('nt-co-body'), ntNode('${co.id}'), '${k}')" class="px-3 py-1 rounded-lg text-xs font-semibold ${mode === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`;
   const head = `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="flex flex-wrap gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">${modeBtn('latest', '최신 분기 한눈에')}${modeBtn('val', '분기별 값')}${modeBtn('yoy', '분기별 YoY')}${modeBtn('qoq', '분기별 QoQ')}</div>
-    <div class="flex items-center gap-2 text-[11px] text-slate-500"><span>${qs.length}개 분기 · 금액 백만 달러, 마진은 bp 변화</span><button onclick="ntRenderCompanyTable($('nt-co-body'), ntNode('${co.id}'), 'refresh')" class="px-2 py-1 rounded-md border border-slate-700 text-slate-300 hover:text-white">다시 읽기</button></div></div>`;
+    <div class="flex items-center gap-2 text-[11px] text-slate-500"><span>${qs.length}개 분기 · 금액 백만 달러, 마진은 bp 변화</span>${methBtn('cotable')}<button onclick="ntRenderCompanyTable($('nt-co-body'), ntNode('${co.id}'), 'refresh')" class="px-2 py-1 rounded-md border border-slate-700 text-slate-300 hover:text-white">다시 읽기</button></div></div>`;
   const secRow = (sec, cols) => `<tr class="bg-slate-900/70"><td colspan="${cols}" class="sticky-col py-1.5 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wide">${esc(sec || '기타')}</td></tr>`;
   const info = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">${[['분기', ntQLabel(latest.k)], ['발표일', latest.date || '-'], ['NTM P/E', isNum(latest.ntmPE) ? latest.ntmPE.toFixed(2) + 'x' : '-'], ['시가총액(기재)', isNum(latest.mktCap) ? '$' + latest.mktCap.toLocaleString('en-US', { maximumFractionDigits: 0 }) + 'M' : '-']].map(([l, v]) => `<div class="bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">${l}</div><div class="font-num text-sm font-bold text-white">${esc(v)}</div></div>`).join('')}</div>
     <div class="text-[11px] mb-3">${ntTags(qs[qs.length - 1].title)}</div>`;
@@ -887,7 +887,7 @@ function ntMviewDraw(refreshing) {
   const p = P[tab] || {};
   const d1 = P['1W']?.score, d3 = P['3M']?.score;
   const trend = d1 != null && d3 != null ? (d1 - d3 >= 8 ? `<span class="text-lime-300">최근 1주 심리가 3개월 평균보다 ${d1 - d3}p 높음(개선)</span>` : d3 - d1 >= 8 ? `<span class="text-rose-300">최근 1주 심리가 3개월 평균보다 ${d3 - d1}p 낮음(악화)</span>` : '<span class="text-slate-400">최근 1주 심리는 3개월 평균과 비슷</span>') : '';
-  box.innerHTML = `<div class="flex items-start justify-between gap-3 mb-3"><div><div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div>
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 mb-3"><div><div class="flex items-center gap-2"><div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div>${methBtn('mview')}</div>
       <div class="text-[11px] text-slate-500">Daily Market Review의 [View] ${r.days?.length || 0}일(최근 3개월, 휴장·휴가일 제외) · 마지막 ${esc(r.lastView || '-')} · ${r.model ? '🤖 ' + esc(r.model) : '키워드 점수'} · ${esc(String(r.generatedAt || '').slice(0, 16).replace('T', ' '))} UTC</div></div>
     <div class="flex items-center gap-2 shrink-0">${refreshing || NT_MV.busy ? '<span class="text-[11px] text-amber-300">새 View 반영 중…</span>' : j.stale ? '<span class="text-[11px] text-amber-300">새 View 있음</span>' : ''}
       ${NT.canEdit ? `<button onclick="ntMviewLoad(true)" ${NT_MV.busy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:text-white">다시 계산</button>` : ''}</div></div>
@@ -927,7 +927,7 @@ async function ntRenderSectorTable(host) {
   if (!NT.tblSector || !ntNode(NT.tblSector)) NT.tblSector = sectors[0]?.id;
   host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${sectors.map(s => `<button onclick="NT.tblSector='${s.id}'; renderNotes('table')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${s.id === NT.tblSector ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'}">${esc(s.title)}</button>`).join('')}</div>
-    <span class="text-[11px] text-slate-500">각 기업의 가장 최근 분기 페이지 기준</span></div>
+    <span class="text-[11px] text-slate-500 flex items-center gap-2">각 기업의 가장 최근 분기 페이지 기준 ${methBtn('sectable')}</span></div>
     <div id="nt-tb-body" class="overflow-x-auto"><div class="text-sm text-slate-500 py-8 text-center">불러오는 중…</div></div></div>`;
   const companies = []; const walk = id => ntKids(id).forEach(n => { if (ntTicker(n)) companies.push(n); else walk(n.id); }); walk(NT.tblSector);
   const latest = companies.map(c => ({ c, q: ntQuarterPages(c).find(x => x.k != null) })).filter(x => x.q);
@@ -1104,7 +1104,7 @@ async function ntRenderEarnings(host) {
   const next7 = all.filter(x => x.t.key >= now && x.t.key <= now + 7 * 86400000).length;
   host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-      <div><div class="text-base font-bold text-white">Earnings Calendar</div>
+      <div><div class="flex items-center gap-2"><div class="text-base font-bold text-white">Earnings Calendar</div>${methBtn('earnings')}</div>
         <div class="text-[11px] text-slate-500 mt-0.5">07 기업 분석에 정리 중인 <b class="text-slate-300">${cos.length}개</b> 기업만 · 발표 시각은 <b class="text-slate-300">한국 시간</b> · 앞으로 7일 안 발표 <b class="text-amber-300">${next7}개</b></div></div>
       <div class="flex flex-wrap gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">${Object.entries(ranges).map(([k, v]) => `<button onclick="NT_EC.range='${k}';ntRenderEarnings($('nt-earnings'))" class="px-3 py-1 rounded-md text-xs font-semibold ${k === NT_EC.range ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${v[0]}</button>`).join('')}</div>
     </div>
