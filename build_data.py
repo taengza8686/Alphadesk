@@ -1153,7 +1153,9 @@ MACRO = [
     ("UST10Y", "미국 10년물 국채금리", "금리·변동성", "fred", "DGS10", "%", "yield", 2),
     ("UST30Y", "미국 30년물 국채금리", "금리·변동성", "fred", "DGS30", "%", "yield", 2),
     ("SPR2S10S", "미국 2-10년 금리차 (10Y−2Y)", "금리·변동성", "calc", "UST10Y-UST2Y", "bp", "spread", 0),
+    ("BEI5Y", "5년 기대인플레 (Breakeven)", "금리·변동성", "fred", "T5YIE", "%", "yield", 2),
     ("HYOAS", "하이일드 스프레드 (ICE BofA US HY OAS)", "금리·변동성", "fred", "BAMLH0A0HYM2", "bp", "spread", 0),
+    ("TGA", "TGA 잔고 (재무부 일반계정, 주평균)", "유동성", "fred", "WTREGEN", "$B", "amount", 1),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1161,6 +1163,7 @@ MACRO = [
     ("BTC", "비트코인 (BTC/USD)", "가상자산", "yahoo", "BTC-USD", "$", "price", 0),
 ]
 FRED_FALLBACK = {"DGS10": "^TNX", "DGS2": "2YY=F", "DGS30": "^TYX"}
+MACRO_SCALE = {"TGA": 0.001}   # FRED WTREGEN 단위 = 백만 달러 → 십억 달러($B)
 
 
 TSY_COL = {"DGS2": "2 Yr", "DGS10": "10 Yr", "DGS3MO": "3 Mo", "DGS30": "30 Yr"}
@@ -1250,17 +1253,17 @@ def fred_series(ids: list[str]) -> dict[str, pd.Series]:
     return out
 
 
-def diff_block(level: pd.Series) -> dict:
-    """금리처럼 수준 변화가 의미 있는 지표: 기간 변화(bp)."""
+def diff_block(level: pd.Series, mult: float = 100) -> dict:
+    """금리처럼 수준 변화가 의미 있는 지표: 기간 변화(bp, mult=100) · 금액 지표는 mult=1(같은 단위 증감)."""
     last_d, last = level.index[-1], float(level.iloc[-1])
-    out = {"r1D": (last - float(level.iloc[-2])) * 100 if len(level) > 1 else None}
+    out = {"r1D": (last - float(level.iloc[-2])) * mult if len(level) > 1 else None}
     for k in list(PERIODS) + ["rYTD"]:
         st = period_start(last_d, k)
         if st < level.index[0] - pd.Timedelta(days=5):
             out[k] = None
             continue
         p0 = price_on_or_before(level, st)
-        out[k] = None if p0 is None else (last - p0) * 100
+        out[k] = None if p0 is None else (last - p0) * mult
     return {k: (None if v is None else round(v, 1)) for k, v in out.items()}
 
 
@@ -1299,8 +1302,12 @@ def macro_block(years: int = 5) -> dict | None:
             continue
         ser = ser[ser.index >= cut]
         ser = ser[~ser.index.duplicated(keep="last")]
+        if key in MACRO_SCALE:
+            ser = ser * MACRO_SCALE[key]
         calc_src[key] = ser
-        chg = diff_block(ser) if kind in ("yield", "spread") else returns_block(ser)
+        chg = diff_block(ser) if kind in ("yield", "spread") else diff_block(ser, 1) if kind == "amount" else returns_block(ser)
+        if key == "TGA":
+            chg["r1D"] = None   # 주간 자료(수요일 기준 주평균) → 1D 없음, 1W = 직전 주 대비
         items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src,
                       "asOf": ser.index[-1].strftime("%Y-%m-%d"), "last": round(float(ser.iloc[-1]), max(dec, 2)), "chg": chg,
                       "hist": {"d": [d.strftime("%Y-%m-%d") for d in ser.index], "c": [round(float(x), max(dec, 2) + 1) for x in ser]}})
