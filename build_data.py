@@ -1954,6 +1954,15 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"장중 흐름 수집 실패: {str(ex)[:120]}")
 
+    print("⑥-0d 테마 로테이션 (02 하위 화면)")
+    try:
+        import rotation as _rot
+        rot = _rot.theme_rotation(prices, stocks, yahoo_symbol, ROOT / "site" / "themes.csv")
+        if rot:
+            dump(out / "rotation.json", rot)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"테마 로테이션 계산 실패: {str(ex)[:120]}")
+
     print("⑥-0b 실적 캘린더 (07 Earnings Calendar)")
     if fh_key:
         try:

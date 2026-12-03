@@ -345,9 +345,11 @@
 
     <!-- TAB 1 -->
     <section id="tab1" class="hidden space-y-5">
+      <div id="page-head-tab1"></div>
+      <div data-sub="screener" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Russell 1000 수익률 & 밸류에이션 스크리너</h1>
+          <h2 class="text-base font-bold text-white tracking-tight">Russell 1000 수익률 & 밸류에이션 스크리너</h2>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">수익률: 일별 종가로 직접 계산 · P/E(TTM)·EV/EBITDA: SEC 공시 4개 분기 합산으로 직접 계산 · Fwd P/E: Yahoo 컨센서스</p>
         </div>
         <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border">
@@ -430,6 +432,8 @@
           </div>
         </div>
       </div>
+          </div>
+      <div data-sub="rotation" class="hidden space-y-5"><div id="rot-root" class="text-sm text-slate-500">불러오는 중…</div></div>
     </section>
 
     <!-- TAB 2 -->
@@ -1095,14 +1099,14 @@
   const NAV = [
     { id: 'tabH', no: '00', title: 'Market Spectrum', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime']] },
     { id: 'tab0', no: '01', title: 'Market Summary', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 증시 시장 펄스 & 4대 주요 지수 흐름'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P 500 전일 수익률 상위 10 · 하위 10'], ['macro', 'Macro Market']] },
-    { id: 'tab1', no: '02', title: 'Russell 1000 스크리너' },
+    { id: 'tab1', no: '02', title: 'Russell 1000 스크리너', desc: '종목·테마별 수익률과 밸류에이션, 테마 로테이션', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
     { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '커스텀 모델 포트폴리오 시뮬레이터'], ['optimal', '최적 포트폴리오 탐색']] },
     { id: 'tab4', no: '05', title: '종목별 재무제표 및 뉴스' },
     { id: 'tab5', no: '06', title: '기술적 분석 & 캔들차트' },
     { id: 'tab6', no: '07', title: '시황 및 기업펀더멘털 분석', desc: '매일 시황 기록과 기업별 개요·분기 실적 노트 (Notion에서 옮긴 내용 포함)', subs: [['overview', '통합'], ['market', 'Market Review'], ['company', '기업 분석'], ['table', '섹터별 실적 요약표'], ['earnings', 'Earnings Calendar']] },
   ];
-  const currentSub = { tabH: 'overview', tab0: 'overview', tab3: 'overview', tab6: 'overview' };
+  const currentSub = { tabH: 'overview', tab0: 'overview', tab1: 'screener', tab3: 'overview', tab6: 'overview' };
   const navOpen = new Set();   // 기본값: 하위 화면 목록 접힘
   function onNavMain(id) {
     const n = NAV.find(x => x.id === id);
@@ -1143,7 +1147,7 @@
     window.scrollTo({ top: 0 });
     if (tabId === 'tabH') { if (cs === 'heatmap') renderHeatmap(); if (cs === 'overview') renderSpectrumOverview(); if (cs === 'fg') renderFearGreed(); if (cs === 'regime') renderRegime(); }
     if (tabId === 'tab0') { if (cs === 'index') renderMarketIndexChart(); if (cs === 'overview') renderSummaryOverview(); if (cs === 'sector') renderSectorChart(); if (cs === 'macro') renderMacro(); }
-    if (tabId === 'tab1') renderOverviewTable();
+    if (tabId === 'tab1') { if (cs === 'rotation') renderRotation(); else renderOverviewTable(); }
     if (tabId === 'tab2') updateScatterView();
     if (tabId === 'tab3') { if (cs === 'custom') renderPortfolioSection(); if (cs === 'overview') renderPortfolioOverview(); if (cs === 'optimal') renderOptimal(); }
     if (tabId === 'tab4') renderDeepDiveSection();
@@ -1830,6 +1834,108 @@
   }
   let themeSortCol = 'cap', themeSortAsc = false;
   function sortThemeSummary(col) { if (themeSortCol === col) themeSortAsc = !themeSortAsc; else { themeSortCol = col; themeSortAsc = col === 'theme'; } renderThemeSummary(); }
+
+  // ---------------------------------------------------------------- 02-2 테마 로테이션 (① 로테이션 맵 · ② 단순 수익률 사분면)
+  const ROT = { data: null, err: null, loading: false, tab: 'rrg', bench: 'spx', tail: 8, group: 'ALL', minN: 1, sel: null, allTails: false };
+  const ROT_Q = {
+    rrg: [['LEAD', '주도 (Leading)', '벤치마크보다 강하고 더 강해지는 중', '#22c55e'], ['WEAK', '약화 (Weakening)', '아직 강하지만 힘이 빠지는 중', '#eab308'],
+          ['LAG', '부진 (Lagging)', '약하고 더 약해지는 중', '#ef4444'], ['IMP', '개선 (Improving)', '아직 약하지만 힘을 받는 중', '#3b82f6']],
+    ret: [['LEAD', '강세·가속', '3개월 수익률 상위 + 최근 한 달 더 빨라짐', '#22c55e'], ['WEAK', '강세·둔화', '3개월 수익률 상위지만 최근 한 달 느려짐', '#eab308'],
+          ['LAG', '약세·둔화', '3개월 수익률 하위 + 최근 한 달도 느림', '#ef4444'], ['IMP', '약세·반등', '3개월 수익률 하위지만 최근 한 달 빨라짐', '#3b82f6']] };
+  let ROT_NAMES = [];
+  function rotPick(i, toggle) { const n = ROT_NAMES[i]; ROT.sel = toggle && ROT.sel === n ? null : n; renderRotation(); }
+  const rotCenter = () => ROT.tab === 'rrg' ? [100, 100] : [0, 0];
+  function rotQuad(p) { if (!p || !isNum(p[0]) || !isNum(p[1])) return null; const [cx, cy] = rotCenter();
+    return p[0] >= cx ? (p[1] >= cy ? 'LEAD' : 'WEAK') : (p[1] >= cy ? 'IMP' : 'LAG'); }
+  const rotQInfo = k => (ROT_Q[ROT.tab].find(q => q[0] === k) || [k, k, '', '#94a3b8']);
+  async function renderRotation() {
+    const root = $('rot-root'); if (!root) return;
+    if (!ROT.data && !ROT.loading) {
+      ROT.loading = true; root.innerHTML = '<div class="py-16 text-center text-slate-500 text-sm">테마 로테이션 불러오는 중…</div>';
+      try { const r = await fetch('data/rotation.json?ts=' + (DATA?.generatedAt || Date.now()), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status === 404 ? '다음 자동 갱신 후 표시됩니다' : 'HTTP ' + r.status); ROT.data = await r.json(); }
+      catch (e) { ROT.err = e.message; }
+      ROT.loading = false;
+    }
+    if (!ROT.data) { root.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-8 text-center text-sm text-slate-400">테마 로테이션: ${esc(ROT.err || '데이터 없음')}</div>`; return; }
+    loadIntraday();
+    const D = ROT.data, key = ROT.tab === 'rrg' ? 'rrg_' + ROT.bench : 'ret';
+    const groups = [...new Set(D.themes.map(t => t.group))].sort((a, b) => a.localeCompare(b, 'ko'));
+    const list = D.themes.filter(t => (ROT.group === 'ALL' || t.group === ROT.group) && t.n >= ROT.minN)
+      .map(t => { const pts = (t[key] || []).slice(-ROT.tail); const last = pts[pts.length - 1], prev = pts[pts.length - 2]; return { ...t, pts, last, prev, q: rotQuad(last), pq: rotQuad(prev) }; })
+      .filter(t => t.q);
+    ROT_NAMES = list.map(t => t.theme);
+    const btn = (on, js, label) => `<button onclick="${js}" class="px-3 py-1 rounded-md text-xs font-semibold ${on ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${label}</button>`;
+    const seg = inner => `<div class="flex flex-wrap gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">${inner}</div>`;
+    const ctrl = `<div class="flex flex-wrap items-center gap-2">
+      ${seg(btn(ROT.tab === 'rrg', "ROT.tab='rrg';ROT.sel=null;renderRotation()", '① 로테이션 맵 (상대강도·모멘텀)') + btn(ROT.tab === 'ret', "ROT.tab='ret';ROT.sel=null;renderRotation()", '② 수익률 사분면 (3M·가속)'))}
+      ${ROT.tab === 'rrg' ? seg(btn(ROT.bench === 'spx', "ROT.bench='spx';renderRotation()", '대비: S&P 500') + btn(ROT.bench === 'ew', "ROT.bench='ew';renderRotation()", '대비: 유니버스 동일가중')) : ''}
+      ${seg([4, 8, 13].map(n => btn(ROT.tail === n, `ROT.tail=${n};renderRotation()`, `꼬리 ${n}주`)).join('') + btn(ROT.allTails, 'ROT.allTails=!ROT.allTails;renderRotation()', ROT.allTails ? '꼬리: 전체' : '꼬리: 주요 테마만'))}
+      <select onchange="ROT.group=this.value;ROT.sel=null;renderRotation()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200"><option value="ALL">전체 대분류</option>${groups.map(g => `<option value="${esc(g)}" ${g === ROT.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select onchange="ROT.minN=+this.value;renderRotation()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">${[1, 3, 5].map(n => `<option value="${n}" ${n === ROT.minN ? 'selected' : ''}>종목 ${n}개 이상 테마</option>`).join('')}</select></div>`;
+    // ---- 산점도
+    const W = 900, H = 560, pl = 44, pr = 16, pt = 16, pb = 34;
+    const [cx, cy] = rotCenter();
+    const xs = list.flatMap(t => t.pts.map(p => p[0])).filter(isNum), ys = list.flatMap(t => t.pts.map(p => p[1])).filter(isNum);
+    const span = (arr, c) => { const m = Math.max(...arr.map(v => Math.abs(v - c)), ROT.tab === 'rrg' ? 1.5 : 3); return m * 1.08; };
+    const sx = span(xs.length ? xs : [cx], cx), sy = span(ys.length ? ys : [cy], cy);
+    const X = v => pl + (v - (cx - sx)) / (2 * sx) * (W - pl - pr), Y = v => pt + ((cy + sy) - v) / (2 * sy) * (H - pt - pb);
+    const qbg = [['IMP', pl, pt], ['LEAD', X(cx), pt], ['LAG', pl, Y(cy)], ['WEAK', X(cx), Y(cy)]].map(([k, x0, y0]) => { const q = rotQInfo(k);
+      const w = k === 'IMP' || k === 'LAG' ? X(cx) - pl : W - pr - X(cx), h = k === 'IMP' || k === 'LEAD' ? Y(cy) - pt : H - pb - Y(cy);
+      const lx = k === 'IMP' || k === 'LAG' ? x0 + 8 : x0 + w - 8, ly = k === 'IMP' || k === 'LEAD' ? y0 + 16 : y0 + h - 8;
+      return `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${q[3]}" opacity="0.07"/><text x="${lx}" y="${ly}" text-anchor="${k === 'IMP' || k === 'LAG' ? 'start' : 'end'}" font-size="13" font-weight="700" fill="${q[3]}" opacity="0.85">${q[1]}</text>`; }).join('');
+    const ticks = (c, s, isX) => [-1, -0.5, 0, 0.5, 1].map(f => { const v = c + f * s / 1.08;
+      return isX ? `<text x="${X(v)}" y="${H - pb + 16}" text-anchor="middle" font-size="10" fill="#64748b">${ROT.tab === 'rrg' ? v.toFixed(1) : (v > 0 ? '+' : '') + v.toFixed(1) + '%p'}</text>`
+        : `<text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${ROT.tab === 'rrg' ? v.toFixed(1) : (v > 0 ? '+' : '') + v.toFixed(1)}</text>`; }).join('');
+    const maxCap = Math.max(...list.map(t => t.cap || 0), 1);
+    const far = [...list].sort((a, b) => Math.hypot(b.last[0] - cx, (b.last[1] - cy) * sx / sy) - Math.hypot(a.last[0] - cx, (a.last[1] - cy) * sx / sy));
+    const labelSet = new Set((list.length <= 25 ? list : far.slice(0, 14)).map(t => t.theme)); if (ROT.sel) labelSet.add(ROT.sel);
+    const showTail = t => ROT.allTails || list.length <= 25 || ROT.sel === t.theme || (!ROT.sel && labelSet.has(t.theme));
+    const draw = [...list].sort((a, b) => (a.theme === ROT.sel) - (b.theme === ROT.sel)).map(t => {   // 선택한 테마를 맨 위에
+      const col = rotQInfo(t.q)[3], sel = ROT.sel === t.theme, dim = ROT.sel && !sel, small = t.n < 3;
+      const P = t.pts.filter(p => isNum(p[0]) && isNum(p[1]));
+      const tail = P.length > 1 && showTail(t) ? `<polyline points="${P.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="${sel ? 2.4 : 1.2}" opacity="${dim ? 0.08 : sel ? 0.95 : 0.45}"/>` + P.slice(0, -1).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${sel ? 2.2 : 1.4}" fill="${col}" opacity="${dim ? 0.08 : 0.5}"/>`).join('') : '';
+      const r = 4 + 9 * Math.sqrt((t.cap || 0) / maxCap), L = t.last;
+      return `${tail}<g style="cursor:pointer" onclick="rotPick(${ROT_NAMES.indexOf(t.theme)},1)"><circle cx="${X(L[0])}" cy="${Y(L[1])}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${dim ? 0.12 : small ? 0.35 : 0.8}" stroke="${sel ? '#fff' : '#0f172a'}" stroke-width="${sel ? 2 : 1}">
+        <title>${esc(t.theme)} (${esc(t.group)}) · ${t.n}종목 · 시총 $${(t.cap || 0).toLocaleString()}B\n${rotQInfo(t.q)[1]}${t.pq && t.pq !== t.q ? ` ← 지난주 ${rotQInfo(t.pq)[1]}` : ''}\n1M ${isNum(t.r1M) ? t.r1M.toFixed(1) + '%' : '-'} · 3M ${isNum(t.r3M) ? t.r3M.toFixed(1) + '%' : '-'} · 50일선 위 ${t.breadth ?? '-'}%</title></circle>
+        ${labelSet.has(t.theme) && !dim ? `<text x="${X(L[0]) + r + 3}" y="${Y(L[1]) + 4}" font-size="11" fill="#e2e8f0" stroke="#0b1120" stroke-width="3" paint-order="stroke">${esc(t.theme)}</text>` : ''}</g>`;
+    }).join('');
+    const axisX = ROT.tab === 'rrg' ? `상대강도 추세 → (100 = ${ROT.bench === 'spx' ? 'S&P 500' : '유니버스 동일가중'}과 같음)` : '3개월 수익률 − 전체 테마 중앙값 (%p) →';
+    const axisY = ROT.tab === 'rrg' ? '상대강도 모멘텀 ↑' : '최근 1개월 − 3개월÷3 (가속, %p) ↑';
+    const svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full select-none">${qbg}
+      <line x1="${X(cx)}" x2="${X(cx)}" y1="${pt}" y2="${H - pb}" stroke="#64748b" stroke-width="1"/><line x1="${pl}" x2="${W - pr}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="#64748b" stroke-width="1"/>
+      ${ticks(cx, sx, true)}${ticks(cy, sy, false)}${draw}
+      <text x="${W - pr}" y="${H - 4}" text-anchor="end" font-size="11" fill="#94a3b8">${axisX}</text>
+      <text x="${X(cx) + 6}" y="${pt + 14}" font-size="11" fill="#94a3b8">${axisY}</text></svg>`;
+    // ---- 선택한 테마 / 사분면 이동 / 사분면별 목록
+    const S = ROT.sel ? list.find(t => t.theme === ROT.sel) : null;
+    const selBox = S ? `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3"><div class="flex items-center justify-between gap-2"><div><span class="font-bold text-white">${esc(S.theme)}</span> <span class="text-[11px] text-slate-500">${esc(S.group)} · ${S.n}종목</span></div>
+        <button onclick="rotDrill(ROT_NAMES[${ROT_NAMES.indexOf(S.theme)}])" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-[11px] text-white">스크리너에서 종목 보기 →</button></div>
+      <div class="flex flex-wrap items-center gap-3 mt-2 text-xs"><span style="color:${rotQInfo(S.q)[3]}" class="font-semibold">${rotQInfo(S.q)[1]}</span>${S.pq && S.pq !== S.q ? `<span class="text-slate-500">지난주 ${rotQInfo(S.pq)[1]}에서 이동</span>` : ''}
+        <span class="text-slate-400">1M ${fmtPctHtml(S.r1M)} · 3M ${fmtPctHtml(S.r3M)} · 50일선 위 ${S.breadth ?? '-'}%</span><span>${intraSpark(intraMedianPath(stocksData.filter(x => x.theme === S.theme)), 132, 30)}</span></div>
+      <div class="text-[11px] text-slate-500 mt-1">대표: ${S.top.map(esc).join(', ')}</div></div>` : '<div class="text-[11px] text-slate-500">점을 누르면 그 테마의 꼬리를 강조하고 상세를 보여줍니다. 점 크기 = 시가총액, 흐린 점 = 종목 3개 미만 테마.</div>';
+    const moved = list.filter(t => t.pq && t.pq !== t.q).sort((a, b) => (b.cap || 0) - (a.cap || 0));
+    const order = { IMP: 0, LEAD: 1, WEAK: 2, LAG: 3 };
+    const moveRow = t => `<tr class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer" onclick="rotPick(${ROT_NAMES.indexOf(t.theme)})"><td class="py-1.5 pr-2 text-slate-200">${esc(t.theme)}<span class="text-[10px] text-slate-500"> · ${esc(t.group)}</span></td>
+      <td class="text-[11px] whitespace-nowrap"><span style="color:${rotQInfo(t.pq)[3]}">${rotQInfo(t.pq)[1].split(' ')[0]}</span> → <b style="color:${rotQInfo(t.q)[3]}">${rotQInfo(t.q)[1].split(' ')[0]}</b></td><td class="text-right text-[11px]">${fmtPctHtml(t.r1M)}</td></tr>`;
+    const goodMoves = moved.filter(t => (t.pq === 'IMP' && t.q === 'LEAD') || (t.pq === 'LAG' && t.q === 'IMP')), badMoves = moved.filter(t => (t.pq === 'LEAD' && t.q === 'WEAK') || (t.pq === 'WEAK' && t.q === 'LAG'));
+    const moveTable = (title, arr, note) => `<div><div class="text-xs font-bold text-slate-200 mb-1">${title} <span class="text-slate-500 font-normal">(${arr.length})</span></div><div class="text-[10px] text-slate-500 mb-1">${note}</div>
+      <div class="max-h-56 overflow-y-auto"><table class="w-full text-xs"><tbody>${arr.map(moveRow).join('') || '<tr><td class="py-2 text-slate-500">없음</td></tr>'}</tbody></table></div></div>`;
+    const quadList = ['IMP', 'LEAD', 'WEAK', 'LAG'].map(k => { const q = rotQInfo(k), arr = list.filter(t => t.q === k).sort((a, b) => (b.cap || 0) - (a.cap || 0));
+      return `<div class="rounded-xl border border-slate-800 p-3"><div class="text-xs font-bold" style="color:${q[3]}">${q[1]} <span class="text-slate-500 font-normal">${arr.length}개</span></div><div class="text-[10px] text-slate-500 mb-1.5">${q[2]}</div>
+        <div class="flex flex-wrap gap-1">${arr.map(t => `<button onclick="rotPick(${ROT_NAMES.indexOf(t.theme)})" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] ${t.n < 3 ? 'text-slate-500' : 'text-slate-200'}">${esc(t.theme)}</button>`).join('')}</div></div>`; }).join('');
+    root.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3"><div><div class="text-base font-bold text-white">테마 로테이션</div>
+        <div class="text-[11px] text-slate-500">02 '테마별 묶어보기'의 세부 테마 ${list.length}개 · 테마 = 구성종목 동일가중 지수 · 주간(금요일 종가) 기준 · 마지막 점 ${esc(D.asOf)}</div></div></div>
+      ${ctrl}
+      <div class="grid grid-cols-1 xl:grid-cols-4 gap-4"><div class="xl:col-span-3">${svg}</div>
+        <div class="space-y-4">${selBox}${moveTable('🟢 좋아지는 이동', goodMoves, ROT.tab === 'rrg' ? '개선→주도, 부진→개선 (지난주 대비)' : '약세·반등→강세·가속, 약세·둔화→약세·반등')}${moveTable('🔴 나빠지는 이동', badMoves, ROT.tab === 'rrg' ? '주도→약화, 약화→부진 (지난주 대비)' : '강세·가속→강세·둔화, 강세·둔화→약세·둔화')}</div></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">${quadList}</div>
+      <div class="text-[10px] text-slate-500 leading-relaxed">${ROT.tab === 'rrg'
+        ? `읽는 법: 보통 개선 → 주도 → 약화 → 부진 순서로 <b class="text-slate-400">시계 방향</b>으로 돕니다. 위치보다 <b class="text-slate-400">꼬리의 방향</b>이 중요합니다(부진에 있어도 오른쪽 위로 향하면 개선 중). 계산: 상대강도(테마÷벤치마크)의 10주 평균 대비 위치 = 가로축, 그 4주 변화 = 세로축, 전체 테마를 같은 눈금으로 맞춰 100 중심으로 표시(1 = 1표준편차). RRG®와 같은 개념이지만 원래 계산식은 비공개라 자체 계산식이며 다른 RRG 화면과 점 위치는 다를 수 있습니다.`
+        : `가로축: 테마 3개월(13주) 수익률이 전체 테마 중앙값(${isNum(D.med3M) ? D.med3M.toFixed(1) + '%' : '-'})보다 몇 %p 높은지 · 세로축: 최근 1개월(4주) 수익률 − 3개월 수익률÷3(= 최근 한 달이 3개월 평균 속도보다 빠른지). 숫자가 그대로 수익률이라 직관적이지만 시장 전체 등락의 영향을 받습니다.`}
+        · 사분면 이동이 다음 수익을 보장하지 않습니다.</div></div>`;
+  }
+  function rotDrill(theme) { switchTab('tab1', 'screener'); setTimeout(() => { $('theme-filter').value = 'ALL'; drillTheme(theme); }, 0); }
   // 전일 장중 흐름(15분봉, 전일 종가 대비 %) — 테마 행 옆 미니 차트. data/intraday.json은 처음 필요할 때 한 번만 받음
   let INTRA = undefined;
   function loadIntraday() {
