@@ -460,6 +460,68 @@ def download_prices(symbols: list[str], years: int, equity: bool = True) -> dict
     return out
 
 
+def intraday_paths(tick2y: dict[str, str], prices: dict[str, pd.DataFrame], step: int = 15) -> dict | None:
+    """마지막으로 끝난 거래일의 장중 흐름(정규장 09:30~16:00 ET, 15분봉) — 전일 종가 대비 누적 수익률(%).
+    02 스크리너 '테마별 요약'의 전일 장중 미니 차트용. 점 27개 = 시가 + 15분봉 종가 26개."""
+    import yfinance as yf
+    sess = last_closed_session()
+    nslot = int(390 / step)
+    out, ys = {}, list(dict.fromkeys(tick2y.values()))
+    bars = {}
+    for i in range(0, len(ys), 200):
+        chunk = ys[i:i + 200]
+        for attempt in range(2):
+            try:
+                df = yf.download(chunk, period="5d", interval=f"{step}m", prepost=False, auto_adjust=False,
+                                 group_by="ticker", threads=True, progress=False, timeout=30)
+                break
+            except Exception as ex:  # noqa: BLE001
+                df = None
+                warn(f"장중 15분봉 오류(시도 {attempt + 1}): {str(ex)[:80]}")
+                time.sleep(4)
+        if df is None or not len(df):
+            continue
+        for y in chunk:
+            try:
+                sub = df[y] if isinstance(df.columns, pd.MultiIndex) else df
+                sub = sub[["Open", "Close"]].dropna(subset=["Close"])
+                idx = pd.to_datetime(sub.index)
+                idx = idx.tz_convert("America/New_York") if idx.tz is not None else idx.tz_localize("UTC").tz_convert("America/New_York")
+                sub.index = idx
+                sub = sub[sub.index.date == sess]
+                if len(sub):
+                    bars[y] = sub
+            except (KeyError, TypeError, AttributeError):
+                pass
+    for t, y in tick2y.items():
+        b, d = bars.get(y), prices.get(y)
+        if b is None or d is None or not len(d):
+            continue
+        prev = d[d.index.normalize() < pd.Timestamp(sess)]["Close"]
+        if not len(prev):
+            continue
+        pc = float(prev.iloc[-1])
+        if not pc:
+            continue
+        path = [None] * (nslot + 1)
+        first = b.iloc[0]
+        path[0] = round((float(first["Open"]) / pc - 1) * 100, 2)
+        for ts, row in b.iterrows():
+            k = int(((ts.hour * 60 + ts.minute) - 570) // step)   # 09:30 = 570분
+            if 0 <= k < nslot:
+                path[k + 1] = round((float(row["Close"]) / pc - 1) * 100, 2)
+        for k in range(1, nslot + 1):   # 빈 봉은 직전 값으로
+            if path[k] is None:
+                path[k] = path[k - 1]
+        if sum(v is not None for v in path) >= nslot // 2:
+            out[t] = path
+    if not out:
+        warn("장중 흐름: 받은 15분봉 없음")
+        return None
+    print(f"   장중 흐름 {len(out)}/{len(tick2y)}종목 ({sess})")
+    return {"date": sess.isoformat(), "step": step, "start": "09:30", "tz": "America/New_York", "paths": out}
+
+
 def fmp_prices(symbol: str, years: int, key: str) -> pd.DataFrame | None:
     """백업: Financial Modeling Prep EOD (FMP_API_KEY 필요, 무료 250회/일)."""
     start = (dt.date.today() - dt.timedelta(days=365 * years)).isoformat()
@@ -1881,6 +1943,16 @@ def main() -> None:
                 warn(f"Risk Regime: 데이터 없는 지표 {', '.join(miss)} (나머지로 계산)")
     except Exception as ex:  # noqa: BLE001
         warn(f"Risk Regime 계산 실패: {str(ex)[:120]}")
+
+    print("⑥-0c 전일 장중 흐름 (02 테마별 요약 미니 차트)")
+    try:
+        t2y = {s_["ticker"]: yahoo_symbol(s_["ticker"]) for s_ in stocks}
+        t2y["^SPX"] = "^GSPC"
+        intr = intraday_paths(t2y, prices)
+        if intr:
+            dump(out / "intraday.json", intr)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"장중 흐름 수집 실패: {str(ex)[:120]}")
 
     print("⑥-0b 실적 캘린더 (07 Earnings Calendar)")
     if fh_key:
