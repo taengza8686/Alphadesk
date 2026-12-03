@@ -1249,6 +1249,9 @@ MACRO = [
     ("SPR2S10S", "미국 2-10년 금리차 (10Y−2Y)", "금리·변동성", "calc", "UST10Y-UST2Y", "bp", "spread", 0),
     ("BEI5Y", "5년 기대인플레 (Breakeven)", "금리·변동성", "fred", "T5YIE", "%", "yield", 2),
     ("HYOAS", "하이일드 스프레드 (ICE BofA US HY OAS)", "금리·변동성", "fred", "BAMLH0A0HYM2", "bp", "spread", 0),
+    ("SOFR", "SOFR (담보부 익일물 금리)", "단기자금", "fred", "SOFR", "%", "yield", 2),
+    ("IORB", "IORB (지준부리 금리)", "단기자금", "fred", "IORB", "%", "yield", 2),
+    ("SOFRIORB", "SOFR − IORB 스프레드", "단기자금", "calc", "SOFR-IORB", "bp", "spread", 0),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1374,7 +1377,7 @@ def macro_block(years: int = 5) -> dict | None:
             sa, sb = calc_src.get(a_), calc_src.get(b_)
             if sa is not None and sb is not None:
                 j_ = pd.concat([sa, sb], axis=1, join="inner").dropna()
-                ser, used_src = (j_.iloc[:, 0] - j_.iloc[:, 1]), "10Y − 2Y (같은 출처 금리로 계산)"
+                ser, used_src = (j_.iloc[:, 0] - j_.iloc[:, 1]), ("10Y − 2Y (같은 출처 금리로 계산)" if key == "SPR2S10S" else f"FRED {a_} − {b_} (같은 날짜끼리 차감)")
         elif src == "fred":
             ser = fr.get(sym)
             used_src = getattr(ser, "attrs", {}).get("src") or f"FRED {sym}"
