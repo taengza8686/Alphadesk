@@ -1326,6 +1326,81 @@
       <text x="${W - pr + 4}" y="${ys(hi) + 4}" font-size="10" fill="#94a3b8">${Math.round(hi).toLocaleString()}</text><text x="${W - pr + 4}" y="${ys(lo)}" font-size="10" fill="#94a3b8">${Math.round(lo).toLocaleString()}</text></svg>
       <div class="flex flex-wrap gap-4 text-[11px] text-slate-500 mt-1"><span style="color:#38bdf8">━ 국면 점수(왼쪽 축)</span><span>━ S&P 500 (오른쪽 축)</span><span>초록 배경 = Risk-On 구간(50 이상) · 빨강 = Risk-Off</span></div>`;
   }
+
+  // ---------------------------------------------------------------- 매매 시그널 (논문 기반 추세·변동성 모델) — timing.py
+  const TM_COL = { 3: '#22c55e', 2: '#a3e635', 1: '#fb923c', 0: '#ef4444' };
+  let TM_BT = 'full';
+  function renderTiming() {
+    const T = DATA?.timing; if (!T) return '';
+    const c = T.comps || {}, col = TM_COL[T.nOn] ?? '#94a3b8', E = T.events || {}, B = T.backtest;
+    const pct = v => isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(1) + '%' : '-';
+    const chip = (on, name, ref, detail) => `<div class="rounded-xl border ${on ? 'border-emerald-800 bg-emerald-950/30' : 'border-rose-900 bg-rose-950/20'} p-3">
+      <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">${name}</span><span class="text-[11px] font-bold ${on ? 'text-emerald-300' : 'text-rose-300'}">${on ? '▲ 상승 추세' : '▼ 하락 추세'}</span></div>
+      <div class="text-[11px] text-slate-300 mt-1">${detail}</div><div class="text-[10px] text-slate-500 mt-0.5">${ref}</div></div>`;
+    const ev = (on, title, body, when) => `<div class="rounded-xl border ${on ? 'border-amber-600 bg-amber-950/30' : 'border-slate-800 bg-slate-900/40'} p-3">
+      <div class="flex items-center justify-between"><span class="text-xs font-bold ${on ? 'text-amber-200' : 'text-slate-300'}">${title}</span><span class="text-[10px] ${on ? 'text-amber-300 font-bold' : 'text-slate-500'}">${on ? '● 발생 (최근 30일)' : '대기'}</span></div>
+      <div class="text-[11px] text-slate-400 mt-1">${body}</div><div class="text-[10px] text-slate-500 mt-0.5">최근 발생: ${esc(when || '없음')}</div></div>`;
+    // 2년 차트: S&P 500 + 200일선, 아래 띠 = 추세 점수 색
+    const H = T.hist || {}, n = (H.d || []).length;
+    let chart = '';
+    if (n > 20) {
+      const W = 900, Hh = 210, pl = 50, pr = 10, pt = 10, pb = 34, v = H.spx.concat((H.sma || []).filter(isNum));
+      const mn = Math.min(...v), mx = Math.max(...v), X = i => pl + (W - pl - pr) * i / (n - 1), Y = x => pt + (Hh - pt - pb) * (1 - (x - mn) / (mx - mn || 1));
+      const line = (arr, st) => `<path d="${arr.map((x, i) => isNum(x) ? `${'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}` : '').join('').replace(/M/g, (m, o) => o ? 'L' : 'M')}" ${st}/>`;
+      const band = H.trend.map((t, i) => i < n - 1 ? `<rect x="${X(i).toFixed(1)}" width="${(X(i + 1) - X(i) + 0.5).toFixed(1)}" y="${Hh - pb + 6}" height="8" fill="${TM_COL[Math.round(t * 3)]}"/>` : '').join('');
+      const xt = [0, .25, .5, .75, 1].map(f => Math.round((n - 1) * f)).map(i => `<text x="${X(i)}" y="${Hh - 4}" text-anchor="middle" fill="#64748b" font-size="10">${H.d[i].slice(2, 7)}</text>`).join('');
+      const yt = [0, .5, 1].map(f => mn + (mx - mn) * f).map(x => `<text x="${pl - 6}" y="${Y(x) + 3}" text-anchor="end" fill="#64748b" font-size="10">${Math.round(x).toLocaleString()}</text><line x1="${pl}" x2="${W - pr}" y1="${Y(x)}" y2="${Y(x)}" stroke="#1e293b"/>`).join('');
+      chart = `<svg viewBox="0 0 ${W} ${Hh}" class="w-full h-[210px]" preserveAspectRatio="none">${yt}${line(H.sma, 'fill="none" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="4 3"')}${line(H.spx, 'fill="none" stroke="#60a5fa" stroke-width="1.6"')}${band}${xt}</svg>
+        <div class="text-[10px] text-slate-500">파란 선 = S&P 500 · 주황 점선 = 200일선 · 아래 띠 = 그날의 추세 신호 수 (<span style="color:#22c55e">3</span>·<span style="color:#a3e635">2</span>·<span style="color:#fb923c">1</span>·<span style="color:#ef4444">0</span>)</div>`;
+    }
+    // 백테스트 표
+    let bt = '';
+    if (B && B.strategies) {
+      const NM = { BUYHOLD: 'S&P 500 그냥 보유', TREND3: '★ 추세 3신호 비중', TREND3xVOL: '★ 추세 3신호 × 변동성 조절 (권장 비중)', FABER10M: '10개월선 (Faber)', SMA200: '200일선', TSMOM12: '12개월 모멘텀', VOLMGD: '변동성 조절만', VRP: '분산위험프리미엄', CREDIT: '신용 스프레드', REGIME50: '기존 Risk Regime ≥50' };
+      const rows = Object.entries(B.strategies).map(([k, v]) => { const x = v?.[TM_BT]; if (!x) return '';
+        return `<tr class="${k.startsWith('TREND3') ? 'bg-blue-950/30' : ''} border-t border-slate-800"><td class="py-1.5 px-2 ${k === 'BUYHOLD' ? 'text-slate-300' : 'text-white'}">${NM[k] || k}</td>
+          <td class="px-2 text-right font-mono">${x.cagr.toFixed(1)}%</td><td class="px-2 text-right font-mono">${x.vol.toFixed(1)}%</td><td class="px-2 text-right font-mono font-bold">${isNum(x.sharpe) ? x.sharpe.toFixed(2) : '-'}</td>
+          <td class="px-2 text-right font-mono text-rose-300">${x.mdd.toFixed(0)}%</td><td class="px-2 text-right font-mono">${isNum(x.calmar) ? x.calmar.toFixed(2) : '-'}</td>
+          <td class="px-2 text-right font-mono text-slate-400">${isNum(x.exposure) ? x.exposure.toFixed(0) + '%' : '-'}</td><td class="px-2 text-right font-mono text-slate-400">${isNum(x.turnoverYr) ? x.turnoverYr.toFixed(1) : '-'}</td>
+          <td class="px-2 text-right font-mono text-slate-400">${isNum(x.pBoot) ? x.pBoot.toFixed(2) : '-'}</td></tr>`; }).join('');
+      const EVN = { BUY_VIX_capitulation: '매수: VIX 공포 정점 통과', SELL_credit_widening: '위험: 신용 스프레드 급확대', BUY_SMA200_cross_up: '200일선 상향 돌파', SELL_SMA200_cross_down: '200일선 하향 이탈', BUY_TSMOM_turn_positive: '12개월 모멘텀 양전환', SELL_TSMOM_turn_negative: '12개월 모멘텀 음전환' };
+      const er = Object.entries(B.events || {}).map(([k, v]) => `<tr class="border-t border-slate-800"><td class="py-1.5 px-2 text-white">${EVN[k] || k}</td><td class="px-2 text-right font-mono">${v.n}</td>
+        ${['1M', '3M', '12M'].map(h => `<td class="px-2 text-right font-mono">${pct(v[h]?.mean)} <span class="text-slate-500">(${isNum(v[h]?.hit) ? v[h].hit.toFixed(0) : '-'}%)</span></td>`).join('')}</tr>`).join('');
+      const bs = B.base || {};
+      bt = `<details class="bg-slate-950/40 border border-slate-800 rounded-xl"><summary class="cursor-pointer px-4 py-2.5 text-xs font-bold text-slate-200">백테스트 결과 (${esc(B.start || '')} ~ ${esc(B.asOf || '')}, 배당 포함·현금 = 단기국채·매매비용 편도 0.05%)</summary>
+        <div class="px-4 pb-4 space-y-3">
+          <div class="flex gap-1 mt-2">${[['full', '전체'], ['1990s-2007', '1991~2007'], ['2008-now', '2008~현재'], ['2018-now', '2018~현재'], ['postPub', '논문 발표 이후']].map(([k, l]) => `<button onclick="TM_BT='${k}';renderRegime()" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${TM_BT === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}">${l}</button>`).join('')}</div>
+          <div class="overflow-x-auto"><table class="w-full text-[11px] whitespace-nowrap text-slate-300"><thead><tr class="text-[10px] text-slate-500"><th class="text-left px-2 py-1">전략</th><th class="text-right px-2">연수익</th><th class="text-right px-2">변동성</th><th class="text-right px-2">샤프</th><th class="text-right px-2">최대낙폭</th><th class="text-right px-2">칼마</th><th class="text-right px-2">평균 비중</th><th class="text-right px-2">연 매매</th><th class="text-right px-2" title="블록 부트스트랩: 샤프 개선이 우연일 확률(작을수록 유의)">p값</th></tr></thead><tbody>${rows}</tbody></table></div>
+          ${TM_BT === 'postPub' ? '<div class="text-[10px] text-slate-500">논문 발표 이후 = 각 규칙이 공개된 뒤 기간(진짜 표본 외). 조합 전략은 해당 없음.</div>' : ''}
+          <div class="text-xs font-bold text-slate-300 pt-1">이벤트 신호 뒤 S&P 500 총수익 (평균, 괄호 = 상승 비율)</div>
+          <div class="overflow-x-auto"><table class="w-full text-[11px] whitespace-nowrap text-slate-300"><thead><tr class="text-[10px] text-slate-500"><th class="text-left px-2 py-1">신호</th><th class="text-right px-2">횟수</th><th class="text-right px-2">1개월</th><th class="text-right px-2">3개월</th><th class="text-right px-2">12개월</th></tr></thead>
+            <tbody><tr class="border-t border-slate-800 text-slate-400"><td class="py-1.5 px-2">아무 날 (기준)</td><td></td>${['1M', '3M', '12M'].map(h => `<td class="px-2 text-right font-mono">${pct(bs[h]?.mean)} (${isNum(bs[h]?.hit) ? bs[h].hit.toFixed(0) : '-'}%)</td>`).join('')}</tr>${er}</tbody></table></div>
+          <div class="text-[10px] text-slate-500 leading-relaxed">핵심: 어떤 규칙도 수익률·샤프를 통계적으로 확실히 높이지는 못했습니다(p값 모두 0.05 초과). 추세 규칙의 가치는 <b class="text-slate-300">큰 하락장(2000~02·2008·2022)에서 최대낙폭을 −55% → −17~−24%로 줄인 것</b>이고, 대가로 연수익이 1.5~2.5%p 낮아집니다. 200일선 이탈·모멘텀 음전환 같은 '매도' 신호 직후 평균 수익은 오히려 기준보다 높아(짧은 조정 후 반등이 많음), 단독 매도 신호로 쓰기보다 비중 조절용으로 쓰는 것이 맞습니다.</div>
+        </div></details>`;
+    }
+    return `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">매매 시그널</h3><span class="text-[11px] text-slate-500">논문 기반 추세·변동성 모델 · ${esc(T.asOf)} 종가</span>${methBtn('timing')}</div>
+          <div class="flex items-baseline gap-3 mt-2"><span class="text-3xl font-bold" style="color:${col}">${esc(T.label)}</span><span class="text-sm text-slate-400">추세 신호 ${T.nOn}/3</span></div>
+          <div class="text-xs text-slate-400 mt-1">${esc(T.desc)}</div></div>
+        <div class="text-right"><div class="text-[10px] text-slate-500">권장 주식 비중 (추세 × 변동성 조절)</div>
+          <div class="font-mono text-4xl font-bold text-white">${isNum(T.exposure) ? Math.round(T.exposure * 100) : '-'}%</div>
+          <div class="text-[10px] text-slate-500">추세 ${Math.round((T.trend || 0) * 100)}% × 변동성 조절 ${Math.round((T.volScale || 0) * 100)}% (21일 실현변동성 ${isNum(c.vol?.rv21) ? c.vol.rv21.toFixed(1) : '-'}% vs 목표 16%)</div></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        ${chip(c.sma200?.on, '① 200일 이동평균', 'Siegel(1994) · 매일 판단', `S&P 500 ${isNum(c.sma200?.px) ? c.sma200.px.toLocaleString() : '-'} vs 200일선 ${isNum(c.sma200?.ma) ? Math.round(c.sma200.ma).toLocaleString() : '-'} (${pct(c.sma200?.gap)})`)}
+        ${chip(c.faber10m?.on, '② 10개월 이동평균', 'Faber(2007) · 월말에만 판단', `${esc(c.faber10m?.monthEnd || '')} 월말 ${isNum(c.faber10m?.mPx) ? Math.round(c.faber10m.mPx).toLocaleString() : '-'} vs 10개월선 ${isNum(c.faber10m?.ma10) ? Math.round(c.faber10m.ma10).toLocaleString() : '-'}`)}
+        ${chip(c.tsmom12?.on, '③ 12개월 시계열 모멘텀', 'Moskowitz·Ooi·Pedersen(2012)', `12개월 총수익 ${pct(c.tsmom12?.ret12)} vs 단기국채 ${pct(c.tsmom12?.rf12)}`)}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+        ${ev(E.vixCap?.active, '매수 알림 · VIX 공포 정점 통과', `VIX가 10일 안에 30 이상 → 10일 평균 아래로 하락. 현재 VIX ${E.vixCap?.vix ?? '-'} (10일 최고 ${E.vixCap?.vixMax10 ?? '-'})`, E.vixCap?.last)}
+        ${ev(E.creditWiden?.active, '위험 알림 · 신용 스프레드 급확대', `Baa 회사채 − 10년 국채 스프레드 3개월 +0.75%p 이상. 현재 ${E.creditWiden?.spread ?? '-'}% (3개월 ${isNum(E.creditWiden?.chg3m) ? (E.creditWiden.chg3m > 0 ? '+' : '') + E.creditWiden.chg3m.toFixed(2) : '-'}%p)`, E.creditWiden?.last)}
+      </div>
+      ${chart}
+      ${(T.changes || []).length ? `<div class="text-[11px] text-slate-400">최근 신호 변경: ${T.changes.slice(-6).reverse().map(x => `<span class="inline-block mr-2"><span class="font-mono text-slate-500">${x.d}</span> <b style="color:${TM_COL[x.n]}">${esc(x.label)}</b></span>`).join('')}</div>` : ''}
+      ${bt}
+    </div>`;
+  }
   function renderRegime() {
     const root = $('rg-root'); if (!root) return;
     const R = DATA?.riskRegime;
@@ -1352,7 +1427,8 @@
         <td class="text-right font-mono">${v.hit}% <span class="text-slate-500">(${v.hitBase}%)</span></td><td class="pl-2 text-[11px] ${good ? 'text-lime-300' : 'text-amber-300'}">${good ? '평소보다 나음' : '평소 확률과 큰 차이 없음 → 참고만'}</td></tr>`; };
     const calib = V.dd?.calib?.length ? `<div class="flex items-end gap-2 mt-2">${V.dd.calib.map(c => `<div class="text-center"><div class="h-16 flex items-end justify-center gap-0.5"><div title="예측 ${c.pred}%" style="height:${c.pred * 0.6}px;width:9px;background:#64748b;border-radius:2px"></div><div title="실제 ${c.actual}%" style="height:${c.actual * 0.6}px;width:9px;background:#f87171;border-radius:2px"></div></div><div class="text-[9px] text-slate-500">${c.pred.toFixed(0)}→${c.actual.toFixed(0)}</div></div>`).join('')}
       <div class="text-[10px] text-slate-500 pb-3 pl-1">회색 = 모델이 말한 −2% 하락 확률<br>빨강 = 실제로 일어난 비율 (5개 구간)</div></div>` : '';
-    root.innerHTML = `
+    root.innerHTML = `${renderTiming()}
+    <div class="flex items-center gap-2 pt-2"><h3 class="text-base font-bold text-white">위험 온도계 (Risk Regime)</h3><span class="text-[11px] text-slate-500">— 백테스트상 방향(매수·매도)보다 <b class="text-slate-300">향후 낙폭 크기</b>를 구분하는 데 유효 · 매매 판단은 위 시그널을 우선</span></div>
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
         <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-slate-400 uppercase tracking-wider">현재 국면 · ${esc(R.asOf)} 종가</div>${methBtn('regime')}</div>

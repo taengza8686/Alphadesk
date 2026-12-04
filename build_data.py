@@ -1949,6 +1949,19 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"Risk Regime 계산 실패: {str(ex)[:120]}")
 
+    print("⑥-0t 매매 시그널 (추세·변동성 모델)")
+    timing = None
+    try:
+        import timing as _tm
+        tpx = download_prices(["^SP500TR", "^IRX"], 3)
+        tpx.update({k: v for k, v in (rpx or {}).items() if k in ("^GSPC", "^VIX")} if regime is not None else download_prices(["^GSPC", "^VIX"], 3))
+        timing = _tm.timing_signals(tpx, _fred_api(["BAA10Y"]).get("BAA10Y"))
+        if timing:
+            print(f"   {timing['asOf']}: {timing['label']} · 추세 {timing['nOn']}/3 · 권장 비중 {round((timing['exposure'] or 0) * 100)}%")
+            print("::notice title=Timing::" + json.dumps({k: timing[k] for k in ("asOf", "label", "nOn", "volScale", "exposure", "comps", "events")}, ensure_ascii=False, default=str))
+    except Exception as ex:  # noqa: BLE001
+        warn(f"매매 시그널 계산 실패: {ex}")
+
     print("⑥-0c 전일 장중 흐름 (02 테마별 요약 미니 차트)")
     try:
         t2y = {s_["ticker"]: yahoo_symbol(s_["ticker"]) for s_ in stocks}
@@ -2078,7 +2091,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
