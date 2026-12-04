@@ -5,12 +5,13 @@ const AS_GROUPS = [
   ['아시아 지수', [['^KS11', 'KOSPI'], ['^KQ11', 'KOSDAQ'], ['^N225', '닛케이225'], ['^TWII', '대만 가권'], ['^HSI', '항셍'], ['000001.SS', '상해종합']]],
   ['아시아 반도체·AI', [['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'], ['042700.KS', '한미반도체'], ['2330.TW', 'TSMC'], ['2317.TW', '폭스콘(홍하이)'], ['2454.TW', '미디어텍'],
     ['8035.T', '도쿄일렉트론'], ['6857.T', '어드밴테스트'], ['6146.T', '디스코'], ['9984.T', '소프트뱅크G']]],
-  ['미국 선물·매크로 (24시간)', [['ES=F', 'S&P 500 선물'], ['NQ=F', '나스닥100 선물'], ['RTY=F', '러셀2000 선물'], ['ZN=F', '미 10년 국채선물'], ['DX-Y.NYB', '달러지수'],
+  ['미국 선물·매크로 (24시간)', [['ES=F', 'S&P 500 선물'], ['NQ=F', '나스닥100 선물'], ['RTY=F', '러셀2000 선물'], ['^TNX', '미 10년물 금리'], ['DX-Y.NYB', '달러지수'],
     ['KRW=X', '달러/원'], ['JPY=X', '달러/엔'], ['TWD=X', '달러/대만달러'], ['CL=F', 'WTI 원유'], ['GC=F', '금'], ['BTC-USD', '비트코인']]],
   ['간밤 미국 (전 거래일 종가)', [['^GSPC', 'S&P 500'], ['^IXIC', '나스닥'], ['^SOX', '필라델피아 반도체'], ['NVDA', 'NVIDIA'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['MU', 'Micron'], ['TSM', 'TSMC ADR']]],
 ];
 const AS = { live: null, at: 0, loading: false, timer: null, err: '' };
 const AS_ALL = AS_GROUPS.flatMap(g => g[1].map(x => x[0]));
+const AS_YIELD = new Set(['^TNX']);
 const asName = s => { for (const [, l] of AS_GROUPS) for (const [k, n] of l) if (k === s) return n; return s; };
 
 async function asFetch(force) {
@@ -42,13 +43,14 @@ function asSpark(q, w = 120, h = 34) {
   return `<svg width="${w}" height="${h}" class="block"><line x1="0" x2="${w}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="#475569" stroke-dasharray="2 2"/>
     <path d="${v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="1.5"/></svg>`;
 }
+function asBp(q) { const d = isNum(q.p) && isNum(q.pc) ? (q.p - q.pc) * 100 : null; return isNum(d) ? `<span class="${d > 0 ? 'text-rose-400' : d < 0 ? 'text-emerald-400' : 'text-slate-400'}">${d > 0 ? '+' : ''}${d.toFixed(1)}bp</span>` : '<span class="text-slate-600">-</span>'; }
 function asCard(s) {
   const q = AS.live?.[s];
   const dot = q ? (q.st === 'open' ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="장중"></span>' : '<span class="w-1.5 h-1.5 rounded-full bg-slate-600" title="장 마감·휴장"></span>') : '';
   return `<div class="bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 min-w-0">
     <div class="min-w-0"><div class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">${dot}<span class="truncate">${esc(asName(s))}</span></div>
-      <div class="font-num text-[15px] font-bold text-white leading-tight mt-0.5">${q ? asPx(q.p, s) : '-'}</div>
-      <div class="text-[11px] font-mono">${q ? asPct(q.ch) : '<span class="text-slate-600">데이터 없음</span>'}${q?.t ? `<span class="text-slate-600 ml-1.5">${asKst(q.t * 1000)}</span>` : ''}</div></div>
+      <div class="font-num text-[15px] font-bold text-white leading-tight mt-0.5">${q ? (AS_YIELD.has(s) ? (isNum(q.p) ? q.p.toFixed(3) + '%' : '-') : asPx(q.p, s)) : '-'}</div>
+      <div class="text-[11px] font-mono">${q ? (AS_YIELD.has(s) ? asBp(q) : asPct(q.ch)) : '<span class="text-slate-600">데이터 없음</span>'}${q?.t ? `<span class="text-slate-600 ml-1.5">${asKst(q.t * 1000)}</span>` : ''}</div></div>
     <div class="shrink-0 opacity-90">${asSpark(q)}</div></div>`;
 }
 function asSessions() {
@@ -152,7 +154,7 @@ async function renderTonight(quiet) {
     <td class="py-2 px-2 text-right font-mono text-xs">${r.st ? asPct(r.st.r1M) : '-'}</td>
     <td class="py-2 px-3 text-right">${r.co ? `<button onclick="ntGo('${r.co.id}','quarters')" class="px-2 py-1 rounded-md border border-sky-800 text-[11px] text-sky-200 hover:text-white">07 노트</button>` : `<button onclick="openCompanyDrawer('${esc(r.st?.ticker || r.s)}')" class="px-2 py-1 rounded-md border border-slate-700 text-[11px] text-slate-300 hover:text-white">기업 개요</button>`}</td></tr>`;
   const erHead = `<thead><tr class="text-[10px] text-slate-500 uppercase"><th class="py-2 px-3 text-left">시간(한국)</th><th class="py-2 px-2 text-left">종목</th><th class="py-2 px-2 text-right">시총</th><th class="py-2 px-2 text-right">EPS 예상</th><th class="py-2 px-2 text-right">매출 예상</th><th class="py-2 px-2 text-right">1M 수익률</th><th></th></tr></thead>`;
-  const fut = ['ES=F', 'NQ=F', 'RTY=F', 'ZN=F', 'DX-Y.NYB', 'KRW=X', 'CL=F', 'GC=F', 'BTC-USD'];
+  const fut = ['ES=F', 'NQ=F', 'RTY=F', '^TNX', 'DX-Y.NYB', 'KRW=X', 'CL=F', 'GC=F', 'BTC-USD'];
   root.innerHTML = `
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div><div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white">오늘 밤 미국장</h2>${methBtn('tonight')}</div>
