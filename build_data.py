@@ -2014,6 +2014,22 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Indices 수집 실패: {ex}")
 
+    print("⑥-1d 기준금리 선물 (FOMC 회의별 확률)")
+    try:
+        import fedwatch as _fw
+        zs = _fw.zq_symbols(dt.date.today())
+        zpx = download_prices(list(zs.values()), 1, equity=False)
+        fw = _fw.fed_watch(zpx, _fred_api(["EFFR", "DFEDTARL", "DFEDTARU"]))
+        if fw:
+            dump(out / "fedwatch.json", fw)
+            nx = fw["snap"]["now"]["meetings"][0]
+            print("::notice title=FedWatch::" + json.dumps({"asOf": fw["asOf"], "range": [fw["lo"], fw["hi"]], "effr": fw["effr"], "nFut": len(fw["futures"]),
+                  "next": {k: nx[k] for k in ("date", "pCut", "pHold", "pHike", "end")}, "snaps": list(fw["snap"])}, ensure_ascii=False))
+        else:
+            warn("기준금리 선물: 계산 불가(선물 시세 또는 FRED 금리 없음)")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"기준금리 선물 계산 실패: {ex}")
+
     print("⑥-1c 대만 월매출")
     try:
         import twrev as _tw
