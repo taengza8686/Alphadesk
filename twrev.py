@@ -69,7 +69,7 @@ def _mops_month(mkt: str, y: int, m: int, warn) -> dict | None:
     """MOPS 월매출 요약표 한 달치 → {코드: {rev, prev, ly, cum, lycum}} (NT$ 천 원)."""
     url = f"https://mopsov.twse.com.tw/nas/t21/{mkt}/t21sc03_{y - 1911}_{m}_0.html"
     try:
-        r = requests.get(url, headers=UA, timeout=(10, 40))
+        r = requests.get(url, headers=UA, timeout=(6, 15))
         if r.status_code == 404 or (r.status_code == 200 and len(r.content) < 2000):
             return {}                      # 아직 없는 달
         if r.status_code != 200:
@@ -92,7 +92,7 @@ def _openapi_latest(warn) -> tuple[str | None, dict]:
     out, ym = {}, None
     for url, _ in srcs:
         try:
-            r = requests.get(url, headers=UA, timeout=(10, 40)); r.raise_for_status()
+            r = requests.get(url, headers=UA, timeout=(6, 15)); r.raise_for_status()
             for row in r.json():
                 code = str(row.get("公司代號") or row.get("CompanyCode") or "").strip()
                 if code not in CODES:
@@ -120,6 +120,7 @@ def taiwan_revenue(warn) -> dict | None:
         months.append((y, m))
     data: dict[str, dict] = {}            # "YYYY-MM" → {코드: {...}}
     fetched = blocked = 0
+    t0, BUDGET, MAXNEW = time.time(), 240, 10   # 한 번 빌드에 최대 4분·새로 받는 달 10개까지(나머지 이력은 다음 빌드들에서 이어 받음)
     for (y, m) in months:
         ym = f"{y}-{m:02d}"
         cf = CACHE / f"{ym}.json"
@@ -129,7 +130,7 @@ def taiwan_revenue(warn) -> dict | None:
                 data[ym] = json.loads(cf.read_text()); continue
             except Exception:  # noqa: BLE001
                 pass
-        if blocked >= 3:
+        if blocked >= 3 or time.time() - t0 > BUDGET or fetched >= MAXNEW:
             continue
         got = {}
         for mkt in ("sii", "otc"):
