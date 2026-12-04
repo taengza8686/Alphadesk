@@ -23,6 +23,7 @@
     body { background-color: #090d16; color: #e2e8f0; font-family: 'Inter', sans-serif; }
     .font-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
+    #hbar::-webkit-scrollbar { height: 10px; } #hbar::-webkit-scrollbar-thumb { background: #475569; } #hbar::-webkit-scrollbar-thumb:hover { background: #64748b; } #hbar { scrollbar-color: #475569 transparent; }
     ::-webkit-scrollbar-track { background: #090d16; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #334155; }
@@ -102,6 +103,7 @@
 
   <!-- MAIN -->
   <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+    <div id="hbar" class="fixed bottom-0 z-[29] hidden overflow-x-auto overflow-y-hidden bg-slate-950/85 backdrop-blur border-t border-slate-700/70" style="height:14px"><div id="hbar-in" style="height:1px"></div></div>
     <button id="to-top" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="맨 위로" aria-label="맨 위로"
       class="fixed bottom-5 right-5 z-30 w-11 h-11 rounded-full bg-blue-600/90 hover:bg-blue-500 text-white shadow-lg shadow-black/40 border border-blue-400/40 flex items-center justify-center transition-all duration-200 opacity-0 translate-y-3 pointer-events-none">
       <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -3336,6 +3338,41 @@
     el.style.maxHeight = open ? '600px' : '0'; el.style.opacity = open ? '1' : '0';
     $('sb-more-ico').textContent = open ? '▾' : '▴'; $('sb-more-txt').textContent = open ? '접기' : '펼치기';
   }
+  (function () {   // 넓은 표: 표의 아래쪽 스크롤바가 화면 밖에 있으면 화면 맨 아래에 따라다니는 좌우 스크롤바를 띄움
+    let cur = null, raf = 0;
+    const bar = () => document.getElementById('hbar'), inner = () => document.getElementById('hbar-in');
+    function pick() {
+      const H = window.innerHeight; let best = null, bestVis = 0;
+      document.querySelectorAll('.overflow-x-auto, .overflow-auto').forEach(el => {
+        if (el.id === 'hbar' || el.scrollWidth - el.clientWidth < 8 || !el.offsetParent || el.closest('#hbar,.fixed')) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom <= H - 4 || r.top >= H - 40 || r.width < 50) return;   // 원래 스크롤바가 보이거나, 표가 화면 아래에 있음
+        const vis = Math.min(r.bottom, H) - Math.max(r.top, 0);
+        if (vis > bestVis) { bestVis = vis; best = el; }
+      });
+      return best;
+    }
+    function update() {
+      raf = 0; const b = bar(); if (!b) return;
+      const el = pick();
+      if (el !== cur) { if (cur) cur.removeEventListener('scroll', fromEl); cur = el; if (cur) cur.addEventListener('scroll', fromEl, { passive: true }); }
+      if (!cur) { b.classList.add('hidden'); return; }
+      const r = cur.getBoundingClientRect();
+      b.style.left = Math.max(0, r.left) + 'px'; b.style.width = Math.min(r.right, window.innerWidth) - Math.max(0, r.left) + 'px';
+      inner().style.width = cur.scrollWidth + 'px';
+      b.classList.remove('hidden');
+      if (Math.abs(b.scrollLeft - cur.scrollLeft) > 1) b.scrollLeft = cur.scrollLeft;
+    }
+    function fromEl() { const b = bar(); if (b && cur && Math.abs(b.scrollLeft - cur.scrollLeft) > 1) b.scrollLeft = cur.scrollLeft; }
+    function fromBar() { const b = bar(); if (b && cur && Math.abs(b.scrollLeft - cur.scrollLeft) > 1) cur.scrollLeft = b.scrollLeft; }
+    const sched = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener('scroll', sched, { passive: true }); window.addEventListener('resize', sched);
+    document.addEventListener('DOMContentLoaded', () => {
+      bar()?.addEventListener('scroll', fromBar, { passive: true });
+      new MutationObserver(sched).observe(document.querySelector('main') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      sched();
+    });
+  })();
   (function () {   // 오른쪽 아래 '맨 위로' 버튼: 화면을 조금 내리면 나타남
     const upd = () => { const b = document.getElementById('to-top'); if (!b) return; const on = window.scrollY > 300;
       b.classList.toggle('opacity-0', !on); b.classList.toggle('translate-y-3', !on); b.classList.toggle('pointer-events-none', !on); };
