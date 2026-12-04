@@ -1,4 +1,4 @@
-name: Research (Risk Regime 백테스트)
+name: Research (타이밍 신호 검증)
 
 on:
   workflow_dispatch: {}
@@ -19,10 +19,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python research/regime_backtest.py
+      - run: python research/timing_signals.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: 결과 저장
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add research/out/regime_backtest.json
+          git add research/out/*.json
           git commit -m "research: Risk Regime 백테스트 결과 [skip ci]" || exit 0
           git pull --rebase -q && git push
