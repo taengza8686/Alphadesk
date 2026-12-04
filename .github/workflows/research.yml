@@ -1,0 +1,28 @@
+name: Research (Risk Regime 백테스트)
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["research/*.py", ".github/workflows/research.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python research/regime_backtest.py
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/out/regime_backtest.json
+          git commit -m "research: Risk Regime 백테스트 결과 [skip ci]" || exit 0
+          git pull --rebase -q && git push
