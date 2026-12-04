@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="notes.css">
   <script src="vendor/note-editor.js"></script>
   <script src="methodology.js"></script>
+  <script src="asia.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
@@ -870,6 +871,12 @@
       <div data-sub="table" id="nt-table" class="hidden"></div>
       <div data-sub="earnings" id="nt-earnings" class="hidden"></div>
     </section>
+    <section id="tab7" class="hidden space-y-5">
+      <div id="page-head-tab7"></div>
+      <div data-sub="asia" id="as-root" class="space-y-5"></div>
+      <div data-sub="tonight" id="tn-root" class="hidden space-y-5"></div>
+      <div data-sub="twrev" id="tw-root" class="hidden space-y-5"></div>
+    </section>
   </main>
 
   <!-- DRAWER -->
@@ -1139,8 +1146,9 @@
     { id: 'tab4', no: '05', title: '종목별 재무제표 및 뉴스' },
     { id: 'tab5', no: '06', title: '기술적 분석 & 캔들차트' },
     { id: 'tab6', no: '07', title: '시황 및 기업펀더멘털 분석', desc: '매일 시황 기록과 기업별 개요·분기 실적 노트 (Notion에서 옮긴 내용 포함)', subs: [['overview', '통합'], ['market', 'Market Review'], ['company', '기업 분석'], ['table', '섹터별 실적 요약표'], ['earnings', 'Earnings Calendar']] },
+    { id: 'tab7', no: '08', title: 'Asia & Tonight', desc: '한국 업무시간용 — 아시아 장중 시세·오늘 밤 미국장 준비·대만 월매출', subs: [['asia', '아시아 세션'], ['tonight', '오늘 밤 미국장'], ['twrev', '대만 월매출']] },
   ];
-  const currentSub = { tabH: 'overview', tab0: 'overview', tab1: 'screener', tab3: 'overview', tab6: 'overview' };
+  const currentSub = { tabH: 'overview', tab0: 'overview', tab1: 'screener', tab3: 'overview', tab6: 'overview', tab7: 'asia' };
   const navOpen = new Set();   // 기본값: 하위 화면 목록 접힘
   function onNavMain(id) {
     const n = NAV.find(x => x.id === id);
@@ -1171,7 +1179,7 @@
     setTimeout(clearAutofill, 50);
     if (sub && currentSub[tabId] !== undefined) currentSub[tabId] = sub;
     if (currentTab !== 'tab6' || tabId !== 'tab6') { try { ntFlush(); } catch (e) {} }
-    ['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
+    ['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6', 'tab7'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
     const cs = currentSub[tabId];
     if (cs) { $(tabId).querySelectorAll(':scope > [data-sub]').forEach(el => el.classList.toggle('hidden', el.dataset.sub !== cs)); renderPageHead(tabId); }
     renderNav();
@@ -1187,6 +1195,7 @@
     if (tabId === 'tab4') renderDeepDiveSection();
     if (tabId === 'tab5') renderTechnicalTab();
     if (tabId === 'tab6') renderNotes(cs);
+    if (tabId === 'tab7') renderTab7(cs);
   }
 
 
@@ -3381,7 +3390,7 @@
   function initAlphaDesk() {
     toggleSbMore(localStorage.getItem('sbMore') === '1');
     const [h, hs, hid] = (location.hash || '').slice(1).split('/');
-    if (['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].includes(h)) { currentTab = h; if (hs && currentSub[h] !== undefined) currentSub[h] = hs; }
+    if (['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6', 'tab7'].includes(h)) { currentTab = h; if (hs && currentSub[h] !== undefined) currentSub[h] = hs; }
     if (h === 'tab6' && hid) NT.pending = { sub: hs, id: hid };
     renderIndexCards(); switchTab(currentTab); loadMe().then(() => { loadDataJson(false); loadUniExtra(); });
   }

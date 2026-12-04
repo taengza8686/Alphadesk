@@ -61,6 +61,7 @@ jobs:
             .cache/company_tickers.json
             .cache/sp500.json
             .cache/tr_ko.json
+            .cache/twrev
           key: alphadesk-${{ github.run_id }}
           restore-keys: alphadesk-
       - name: Build data (Russell 1000)

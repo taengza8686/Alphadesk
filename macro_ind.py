@@ -252,5 +252,54 @@ def macro_indices(warn) -> dict | None:
             out.append(it)
         groups.append({"name": gname, "items": out})
     print(f"   Macro Indices {ok}/{tot}개 시계열")
-    return {"generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "groups": groups,
+    cal = release_calendar(fkey, warn)
+    print(f"   경제지표 발표 일정 {len(cal)}건")
+    return {"generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "groups": groups, "calendar": cal,
             "eiaSource": "EIA API v2" if os.environ.get("EIA_API_KEY") else "EIA 공개 과거자료(XLS)"}
+
+
+# 발표 일정: FRED release dates(날짜) + 통상 발표 시각(미 동부, 기관 공지 관행). 미시간대는 FRED 게시가 1개월 늦어 제외.
+REL_TIME = {"GDP": ("08:30", "GDP (BEA)"), "PCE": ("08:30", "개인소득·지출·PCE 물가 (BEA)"), "CPI": ("08:30", "CPI (BLS)"), "PPI": ("08:30", "PPI (BLS)"),
+            "NFP": ("08:30", "고용보고서 NFP·실업률 (BLS)"), "ICSA": ("08:30", "신규 실업수당 청구 (노동부)"), "RSAFS": ("08:30", "소매판매 (Census)"),
+            "ADP": ("08:15", "ADP 민간 고용"), "INDPRO": ("09:15", "산업생산·가동률 (Fed)"), "HSN1F": ("10:00", "신규주택판매 (Census)"),
+            "EXHOSLUSM495S": ("10:00", "기존주택판매 (NAR)")}
+
+
+def release_calendar(fkey: str, warn) -> list:
+    if not fkey:
+        return []
+    sid_of = {it[0]: it[2] for _, items in INDICATORS for it in items}
+    start = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+    out, seen = [], {}
+    for key, (tm, label) in REL_TIME.items():
+        sid = sid_of.get(key)
+        if not sid:
+            continue
+        try:
+            r = requests.get("https://api.stlouisfed.org/fred/series/release", timeout=(10, 30),
+                             params={"series_id": sid, "api_key": fkey, "file_type": "json"})
+            rel = (r.json().get("releases") or [{}])[0]
+            rid = rel.get("id")
+            if not rid:
+                continue
+            if rid not in seen:
+                r2 = requests.get("https://api.stlouisfed.org/fred/release/dates", timeout=(10, 30),
+                                  params={"release_id": rid, "api_key": fkey, "file_type": "json", "realtime_start": start, "realtime_end": "9999-12-31",
+                                          "include_release_dates_with_no_data": "true", "sort_order": "asc", "limit": 60})
+                seen[rid] = [d["date"] for d in r2.json().get("release_dates", [])]
+            for d in seen[rid]:
+                if d <= (dt.date.today() + dt.timedelta(days=45)).isoformat():
+                    out.append({"date": d, "et": tm, "key": key, "name": label, "release": rel.get("name"), "src": "FRED release dates"})
+            time.sleep(0.25)
+        except Exception as ex:  # noqa: BLE001
+            warn(f"발표일정 {key} 실패: {str(ex)[:60]}")
+    d0 = dt.date.today() - dt.timedelta(days=7)          # EIA 주간 재고(정례: 수 10:30 원유, 목 10:30 천연가스)
+    for i in range(53):
+        d = d0 + dt.timedelta(days=i)
+        if d.weekday() == 2:
+            out.append({"date": d.isoformat(), "et": "10:30", "key": "CRUDE", "name": "EIA 주간 원유 재고", "src": "정례 일정(휴일엔 하루 늦어질 수 있음)"})
+        if d.weekday() == 3:
+            out.append({"date": d.isoformat(), "et": "10:30", "key": "NATGAS", "name": "EIA 주간 천연가스 저장량", "src": "정례 일정(휴일엔 바뀔 수 있음)"})
+    # 같은 날 같은 발표(예: PCE 묶음) 중복 제거
+    uniq = {(x["date"], x["name"]): x for x in out}
+    return sorted(uniq.values(), key=lambda x: (x["date"], x["et"]))

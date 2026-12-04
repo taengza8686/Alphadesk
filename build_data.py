@@ -2001,6 +2001,17 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Indices 수집 실패: {ex}")
 
+    print("⑥-1c 대만 월매출")
+    try:
+        import twrev as _tw
+        tw = _tw.taiwan_revenue(warn)
+        if tw:
+            dump(out / "twrev.json", tw)
+            print("::notice title=TaiwanRevenue::" + json.dumps({"latest": tw.get("latest"), "mopsBlocked": tw.get("mopsBlocked"),
+                  "n": sum(1 for c in tw["companies"] if c["hist"]), "months": max((len(c["hist"]) for c in tw["companies"]), default=0)}, ensure_ascii=False))
+    except Exception as ex:  # noqa: BLE001
+        warn(f"대만 월매출 수집 실패: {ex}")
+
     print("⑥-2 최적 포트폴리오")
     opt = optimal_portfolios(prices, [s_ for s_ in stocks if not s_.get("userAdded")], prices["^GSPC"]["Close"]) if "^GSPC" in prices else None
     if opt:
