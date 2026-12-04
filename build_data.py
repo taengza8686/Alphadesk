@@ -1293,12 +1293,12 @@ def _treasury_yields(ids: list[str]) -> dict[str, pd.Series]:
     return out
 
 
-def _fred_api(ids: list[str]) -> dict[str, pd.Series]:
+def _fred_api(ids: list[str], years: int = 5) -> dict[str, pd.Series]:
     out = {}
     fkey = (os.environ.get("FRED_API_KEY") or "").strip()
     if not fkey:
         return out
-    start = (dt.date.today() - dt.timedelta(days=365 * 5 + 30)).isoformat()
+    start = (dt.date.today() - dt.timedelta(days=365 * years + 30)).isoformat()
     for i in ids:
         try:
             r = requests.get("https://api.stlouisfed.org/fred/series/observations", timeout=(10, 60),
@@ -1928,21 +1928,21 @@ def main() -> None:
     if fg:
         print(f"   {fg['asOf']}: {fg['score']} ({fg['label']})")
 
-    print("⑥-0 Risk Regime (교차자산 국면 점수·1주 확률)")
+    print("⑥-0 Risk Regime (위험 체감도 + 하방 위험 확률)")
     regime = None
     try:
         import regime as _rg
         rpx = download_prices(_rg.SYMBOLS, 20)
-        regime = _rg.risk_regime(rpx)
+        lpx = download_prices(_rg.RISK_SYMBOLS, 30)
+        regime = _rg.risk_regime(rpx, _fred_api(["BAA10Y"], 30).get("BAA10Y"), lpx)
         if regime:
-            v = regime["forecast"].get("validation", {})
-            print(f"   {regime['asOf']}: {regime['score']} ({regime['phase']}) · 검증 "
-                  + ", ".join(f"{k} skill {x.get('skill')}% AUC {x.get('auc')}" for k, x in v.items()))
+            rk = (regime.get("risk") or {}).get("targets", {})
+            print(f"   {regime['asOf']}: {regime['score']} ({regime['phase']}) · "
+                  + ", ".join(f"{k} {x.get('p', x.get('vol'))} (AUC {(x.get('val') or {}).get('auc')}, skill {(x.get('val') or {}).get('skill')})" for k, x in rk.items()))
             if os.environ.get("GITHUB_ACTIONS"):   # 결과 요약을 실행 기록(공개 주석)에 남김 — 원본 데이터는 남기지 않음
                 print("::notice title=RiskRegime::" + json.dumps({"asOf": regime["asOf"], "score": regime["score"], "phase": regime["phase"],
-                      "now": {k: x.get("p") for k, x in regime["forecast"].get("now", {}).items()},
-                      "val": {k: {kk: x.get(kk) for kk in ("n", "skill", "auc", "hit", "hitBase", "rate")} for k, x in v.items()},
-                      "dataFrom": regime["dataFrom"]}, ensure_ascii=False, default=str))
+                      "risk": {k: {"now": x.get("p", x.get("vol")), "base": x.get("base"), **{kk: (x.get("val") or {}).get(kk) for kk in ("n", "auc", "skill", "r2")}} for k, x in rk.items()},
+                      "dataFrom": regime["dataFrom"], "riskFrom": (regime.get("risk") or {}).get("dataFrom")}, ensure_ascii=False, default=str))
             miss = [k for k, d in regime["dataFrom"].items() if d is None]
             if miss:
                 warn(f"Risk Regime: 데이터 없는 지표 {', '.join(miss)} (나머지로 계산)")

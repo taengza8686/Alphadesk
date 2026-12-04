@@ -1313,6 +1313,68 @@
   const rgSign = v => !isNum(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(1);
   function rgFmtVal(it) { const v = it.value; if (!isNum(v)) return '-';
     return it.unit === 'x' ? v.toFixed(2) : it.unit === 'pt' ? v.toFixed(1) : it.unit === 'bp' ? v.toFixed(0) + 'bp' : (v > 0 && it.key !== 'rvol' ? '+' : '') + v.toFixed(2) + '%'; }
+  // ---------------------------------------------------------------- Risk Regime v2 — 하방 위험 예측 (regime.py risk_forecast)
+  const RK_MODEL_DESC = { har: '최근 1·5·22일 실제 흔들림', vix: '옵션 시장의 예상 흔들림', trend: '200일선 아래일수록 위험', credit3m: '회사채 스프레드가 벌어지는 속도', turb: '섹터들이 평소와 다르게 움직이는 정도' };
+  function rkLevel(ratio) { if (!isNum(ratio)) return ['-', '#94a3b8']; return ratio < 0.75 ? ['평소보다 낮음', '#22c55e'] : ratio < 1.25 ? ['평소 수준', '#facc15'] : ratio < 2 ? ['높음', '#fb923c'] : ['매우 높음', '#ef4444']; }
+  function rkChart(h) {
+    if (!h?.d?.length) return '';
+    const W = 1400, Hh = 200, pl = 34, pr = 44, pt = 10, pb = 22, n = h.d.length;
+    const all = [...h.dd1m, ...h.dd3m].filter(isNum), top = Math.max(10, Math.ceil(Math.max(...all) / 10) * 10);
+    const x = i => pl + i * (W - pl - pr) / (n - 1), y = v => pt + (top - v) * (Hh - pt - pb) / top;
+    const sp = h.spx.filter(isNum), lo = Math.min(...sp), hi = Math.max(...sp), ys = v => pt + (hi - v) / ((hi - lo) || 1) * (Hh - pt - pb);
+    const pl_ = (arr, f) => arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${f(v).toFixed(1)}` : null).filter(Boolean).join(' ');
+    const ticks = [0, top / 2, top].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-width="0.5"/><text x="${pl - 5}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v}%</text>`).join('');
+    const months = []; let lm = ''; h.d.forEach((d, i) => { const m = d.slice(0, 7); if (m !== lm && d.slice(5, 7) % 3 === 1) months.push(`<text x="${x(i)}" y="${Hh - 6}" font-size="10" fill="#64748b">${d.slice(2, 7).replace('-', '.')}</text>`); lm = m; });
+    const dots = h.d.map((d, i) => i % 5 === 0 || i === n - 1 ? `<circle cx="${x(i)}" cy="${y(h.dd3m[i] ?? 0)}" r="6" fill="transparent"><title>${d} · 1개월 −5% ${h.dd1m[i] ?? '-'}% · 3개월 −10% ${h.dd3m[i] ?? '-'}% · 예상 변동성 ${h.vol[i] ?? '-'}%${isNum(h.spx[i]) ? ' · S&P 500 ' + h.spx[i].toLocaleString() : ''}</title></circle>` : '').join('');
+    return `<svg viewBox="0 0 ${W} ${Hh}" class="w-full">${ticks}<polyline points="${pl_(h.spx, ys)}" fill="none" stroke="#94a3b8" stroke-width="1.2" opacity="0.6"/>
+      <polyline points="${pl_(h.dd1m, y)}" fill="none" stroke="#fb923c" stroke-width="1.5"/><polyline points="${pl_(h.dd3m, y)}" fill="none" stroke="#f43f5e" stroke-width="1.8"/>${months.join('')}${dots}
+      <text x="${W - pr + 4}" y="${ys(hi) + 4}" font-size="10" fill="#94a3b8">${Math.round(hi).toLocaleString()}</text><text x="${W - pr + 4}" y="${ys(lo)}" font-size="10" fill="#94a3b8">${Math.round(lo).toLocaleString()}</text></svg>
+      <div class="flex flex-wrap gap-4 text-[11px] text-slate-500 mt-1"><span style="color:#fb923c">━ 1개월 안 −5% 하락 확률</span><span style="color:#f43f5e">━ 3개월 안 −10% 하락 확률</span><span>━ S&P 500 (오른쪽 축)</span></div>`;
+  }
+  function rkPanel(K) {
+    const T = K?.targets || {};
+    if (!T.dd1m && !T.dd3m) return '<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 text-slate-400 text-sm">하방 위험 예측 데이터가 아직 없습니다. 다음 자동 갱신 때 계산됩니다.</div>';
+    const card = (t, sub) => { if (!t) return ''; const [lv, lc] = rkLevel(t.ratio);
+      return `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${esc(t.name)}</div>
+        <div class="flex items-baseline gap-2 mt-1"><span class="font-mono text-3xl font-bold text-white">${isNum(t.p) ? t.p.toFixed(1) : '-'}%</span><span class="text-xs font-bold" style="color:${lc}">${lv}</span></div>
+        <div class="text-[11px] text-slate-400 mt-0.5">평소 ${t.base ?? '-'}% · <b class="text-slate-200">${isNum(t.ratio) ? t.ratio.toFixed(2) : '-'}배</b> · ${esc(K.testFrom?.slice(0, 4) || '2008')}년 이후 예측 중 하위 ${t.pctile ?? '-'}%</div>
+        <div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>`; };
+    const V = T.vol1m;
+    const vcard = V ? `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${esc(V.name)} (연환산)</div>
+        <div class="flex items-baseline gap-2 mt-1"><span class="font-mono text-3xl font-bold text-white">${V.vol ?? '-'}%</span><span class="text-xs text-slate-400">한 달 ±${V.move1m ?? '-'}% 정도</span></div>
+        <div class="text-[11px] text-slate-400 mt-0.5">평소 ${V.base ?? '-'}% · 예측 중 하위 ${V.pctile ?? '-'}%</div>
+        <div class="text-[10px] text-slate-500 mt-1">향후 21거래일 S&P 500 일간 수익률의 실제 변동성 예측(중앙값 기준)</div></div>` : '';
+    const contrib = `<table class="w-full text-xs mt-1"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">구성 모델 (변수 하나씩)</th><th class="text-right font-normal">1개월 −5%</th><th class="text-right font-normal">3개월 −10%</th><th class="text-right font-normal">예상 변동성</th></tr></thead><tbody>
+      ${(K.models || []).map((m, i) => { const g = (t, sfx) => { const v = t?.models?.[i]?.v; const base = t?.base; const hot = isNum(v) && isNum(base) && v > base * 1.25, cold = isNum(v) && isNum(base) && v < base * 0.75;
+        return `<td class="text-right font-mono ${hot ? 'text-rose-300' : cold ? 'text-lime-300' : 'text-slate-300'}">${isNum(v) ? v.toFixed(1) + sfx : '-'}</td>`; };
+        return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2"><div class="text-slate-200">${esc(m.name)}</div><div class="text-[10px] text-slate-500">${esc(RK_MODEL_DESC[m.key] || '')}</div></td>${g(T.dd1m, '%')}${g(T.dd3m, '%')}${g(T.vol1m, '%')}</tr>`; }).join('')}
+      <tr class="border-t border-slate-700 font-bold"><td class="py-1.5 text-white">평균 = 최종 예측</td><td class="text-right font-mono text-white">${isNum(T.dd1m?.p) ? T.dd1m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(T.dd3m?.p) ? T.dd3m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(V?.vol) ? V.vol.toFixed(1) : '-'}%</td></tr></tbody></table>
+      <div class="text-[10px] text-slate-500 mt-1">빨강 = 평소의 1.25배 이상, 초록 = 0.75배 이하. 한 변수만 튀면 평균이 덜 움직이도록 일부러 결합합니다.</div>`;
+    const I = K.inputs || {};
+    const inputs = `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center mt-3">${[['VIX', I.vix, ''], ['22일 실현변동성', I.rv22, '%'], ['200일선 괴리', I.trend, '%'], ['Baa 스프레드 3개월', I.credit3m, '%p'], ['난기류 백분위', I.turbPct, '']].map(([n, v, u]) => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[10px] text-slate-500">${n}</div><div class="font-mono text-sm text-white">${isNum(v) ? (u === '%p' && v > 0 ? '+' : '') + v + u : '-'}</div></div>`).join('')}</div>`;
+    const vr = (k, nm) => { const v = T[k]?.val; if (!v) return '';
+      const good = k === 'vol1m' ? isNum(v.r2) && v.r2 > 5 : isNum(v.skill) && v.skill > 1 && isNum(v.auc) && v.auc > 0.55;
+      return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2 text-slate-300">${nm}</td><td class="text-right font-mono">${k === 'vol1m' ? '-' : v.rate + '%'}</td>
+        <td class="text-right font-mono">${k === 'vol1m' ? (v.corr ?? '-') + ' <span class="text-slate-500 text-[10px]">상관</span>' : v.auc ?? '-'}</td>
+        <td class="text-right font-mono ${good ? 'text-lime-300' : 'text-amber-300'}">${k === 'vol1m' ? (isNum(v.r2) ? v.r2 + '% <span class="text-slate-500 text-[10px]">R²</span>' : '-') : isNum(v.skill) ? rgSign(v.skill) + '%' : '-'}</td>
+        <td class="text-right font-mono text-slate-500">${v.n.toLocaleString()}일</td></tr>`; };
+    const cb = T.dd3m?.val?.calib || [], cmx = Math.max(1, ...cb.flatMap(c => [c.pred, c.actual]));
+    const calib = cb.length ? `<div class="flex items-end gap-2 mt-3">${cb.map(c => `<div class="text-center"><div class="h-20 flex items-end justify-center gap-0.5"><div title="예측 ${c.pred}%" style="height:${Math.max(2, c.pred / cmx * 78)}px;width:10px;background:#64748b;border-radius:2px"></div><div title="실제 ${c.actual}%" style="height:${Math.max(2, c.actual / cmx * 78)}px;width:10px;background:#f43f5e;border-radius:2px"></div></div><div class="text-[9px] text-slate-500">${c.pred.toFixed(0)}→${c.actual.toFixed(0)}</div></div>`).join('')}
+      <div class="text-[10px] text-slate-500 pb-3 pl-1">3개월 −10% 하락 · 예측 5분위<br>회색 = 모델 확률, 빨강 = 실제 발생 비율</div></div>` : '';
+    return `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-4">
+      <div><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">하방 위험 예측</h3><span class="text-[11px] text-slate-500">S&P 500 · ${esc(K.asOf || '')} 종가 기준 · 방향(오를지 내릴지)이 아니라 '얼마나 크게 빠질 수 있나'</span></div></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">${card(T.dd1m, '향후 21거래일 중 한 번이라도 종가가 오늘보다 5% 이상 낮을 확률')}${card(T.dd3m, '향후 63거래일 중 한 번이라도 종가가 오늘보다 10% 이상 낮을 확률')}${vcard}</div>
+      ${inputs}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div><div class="text-sm font-bold text-white mb-1">어떤 변수가 위험을 올리고 있나</div>${contrib}</div>
+        <div><div class="text-sm font-bold text-white">이 확률을 믿어도 되나 · 과거 검증</div>
+          <div class="text-[11px] text-slate-500 mb-1">${esc(K.testFrom || '')}부터 매년, 목표값이 그 해와 겹치지 않는 과거 데이터로만 다시 학습해 그 해를 맞혀본 결과</div>
+          <table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">항목</th><th class="text-right font-normal">실제 빈도</th><th class="text-right font-normal" title="0.5 = 무작위, 1 = 완벽">AUC</th><th class="text-right font-normal" title="과거 평균 확률만 말했을 때보다 오차가 줄어든 정도">개선도</th><th class="text-right font-normal">시험 일수</th></tr></thead>
+          <tbody>${vr('dd1m', '1개월 안 −5% 하락')}${vr('dd3m', '3개월 안 −10% 하락')}${vr('vol1m', '1개월 변동성')}</tbody></table>${calib}</div>
+      </div>
+      <div><div class="text-sm font-bold text-white mb-1">하방 위험 확률 vs S&P 500 · 최근 2년</div>${rkChart(K.history)}</div>
+    </div>`;
+  }
   function rgChart(h) {
     if (!h?.d?.length) return '';
     const W = 900, Hh = 220, pl = 34, pr = 44, pt = 10, pb = 22, n = h.d.length;
@@ -1413,7 +1475,7 @@
     const R = DATA?.riskRegime;
     if (!R) { root.innerHTML = '<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-6 text-slate-400">Risk Regime 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.</div>'; return; }
     const [pc, pdsc] = RG_PHASE[R.phase] || ['#94a3b8', ''];
-    const F = R.forecast || {}, N = F.now || {}, V = F.validation || {}, A = F.analog;
+    const K = R.risk || {}, KT = K.targets || {};
     const gauge = `<div class="relative h-2.5 rounded-full mt-3" style="background:linear-gradient(90deg,#ef4444,#fb923c 30%,#facc15 50%,#a3e635 60%,#22c55e)"><span class="absolute -top-1.5 w-1.5 h-5 bg-white rounded shadow" style="left:calc(${R.score}% - 3px)"></span></div>
       <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>0 Risk-Off</span><span>50</span><span>Risk-On 100</span></div>`;
     const bucket = b => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3">
@@ -1422,22 +1484,10 @@
       <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mb-2"><div class="h-full rounded-full" style="width:${b.score || 0}%;background:${rgColor(b.score)}"></div></div>
       ${b.items.map(it => `<div class="flex items-center justify-between gap-2 text-[11px] py-0.5" title="${esc(it.desc)}${it.sign < 0 ? ' (낮을수록 Risk-On)' : ' (높을수록 Risk-On)'}">
         <span class="text-slate-300 truncate">${esc(it.name)}</span><span class="shrink-0 font-mono text-slate-400">${rgFmtVal(it)} <span style="color:${rgColor(it.pct)}">${isNum(it.pct) ? Math.round(it.pct) : '-'}</span></span></div>`).join('')}</div>`;
-    const prob = (k, title, sub, goodHigh) => { const x = N[k]; if (!x) return '';
-      const d = x.p - x.base, col = Math.abs(d) < 2 ? 'text-slate-300' : (d > 0) === goodHigh ? 'text-lime-300' : 'text-rose-300';
-      return `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${title}</div>
-        <div class="flex items-baseline gap-2 mt-1"><span class="font-mono text-2xl font-bold text-white">${x.p.toFixed(0)}%</span><span class="text-[11px] ${col}">평소 ${x.base.toFixed(0)}% 대비 ${rgSign(d)}%p</span></div>
-        <div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>`; };
-    const vrow = (k, nm) => { const v = V[k]; if (!v) return '';
-      const good = isNum(v.skill) && v.skill > 1 && isNum(v.auc) && v.auc > 0.53;
-      return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2 text-slate-300">${nm}</td><td class="text-right font-mono">${v.rate}%</td>
-        <td class="text-right font-mono ${good ? 'text-lime-300' : 'text-slate-400'}">${isNum(v.skill) ? rgSign(v.skill) + '%' : '-'}</td><td class="text-right font-mono">${v.auc ?? '-'}</td>
-        <td class="text-right font-mono">${v.hit}% <span class="text-slate-500">(${v.hitBase}%)</span></td><td class="pl-2 text-[11px] ${good ? 'text-lime-300' : 'text-amber-300'}">${good ? '평소보다 나음' : '평소 확률과 큰 차이 없음 → 참고만'}</td></tr>`; };
-    const calib = V.dd?.calib?.length ? `<div class="flex items-end gap-2 mt-2">${V.dd.calib.map(c => `<div class="text-center"><div class="h-16 flex items-end justify-center gap-0.5"><div title="예측 ${c.pred}%" style="height:${c.pred * 0.6}px;width:9px;background:#64748b;border-radius:2px"></div><div title="실제 ${c.actual}%" style="height:${c.actual * 0.6}px;width:9px;background:#f87171;border-radius:2px"></div></div><div class="text-[9px] text-slate-500">${c.pred.toFixed(0)}→${c.actual.toFixed(0)}</div></div>`).join('')}
-      <div class="text-[10px] text-slate-500 pb-3 pl-1">회색 = 모델이 말한 −2% 하락 확률<br>빨강 = 실제로 일어난 비율 (5개 구간)</div></div>` : '';
     root.innerHTML = `
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
-        <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-slate-400 uppercase tracking-wider">현재 국면 · ${esc(R.asOf)} 종가</div>${methBtn('regime')}</div>
+        <div class="flex items-center justify-between gap-2"><div class="text-xs font-bold text-slate-400 uppercase tracking-wider">현재 위험 체감도 · ${esc(R.asOf)} 종가</div>${methBtn('regime')}</div>
         <div class="flex items-baseline gap-3 mt-2"><span class="font-mono text-5xl font-bold" style="color:${rgColor(R.score)}">${Math.round(R.score)}</span>
           <span class="text-lg font-bold" style="color:${pc}">${esc(R.phase || '-')}</span></div>
         <div class="text-xs text-slate-400 mt-1">${esc(pdsc)}</div>${gauge}
@@ -1448,37 +1498,16 @@
           <div class="text-[10px] text-slate-500 mt-1">숫자 = 백분위 점수 변화(+ = Risk-On 쪽)</div></div>
       </div>
       <div class="xl:col-span-2 bg-terminal-panel border border-terminal-border rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-2"><span class="text-sm font-bold text-white">국면 점수 vs S&P 500 · 최근 2년</span></div>
+        <div class="flex items-center justify-between mb-2"><span class="text-sm font-bold text-white">위험 체감도 점수 vs S&P 500 · 최근 2년</span></div>
         ${rgChart(R.history)}
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">${(R.phaseStats || []).map(p => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[11px] font-bold" style="color:${(RG_PHASE[p.phase] || ['#94a3b8'])[0]}">${esc(p.phase)}</div>
-          <div class="text-[10px] text-slate-500">${esc(R.historyFrom.slice(0, 4))}년 이후 ${p.share}%의 날</div><div class="text-[11px] text-slate-300 mt-0.5">다음 1주 평균 <span class="font-mono ${p.avg >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(p.avg)}%</span> · 상승 ${p.up}%</div></div>`).join('')}</div>
+          <div class="text-[10px] text-slate-500">${esc(R.historyFrom.slice(0, 4))}년 이후 ${p.share}%의 날</div><div class="text-[11px] text-slate-300 mt-0.5">이후 1개월 −5% 하락 <span class="font-mono text-rose-300">${p.dd1m ?? '-'}%</span> · 1개월 내 평균 최저점 ${isNum(p.mdd) ? p.mdd.toFixed(1) : '-'}%</div></div>`).join('')}</div>
       </div>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">${(R.buckets || []).map(bucket).join('')}</div>
     <div class="text-[11px] text-slate-500 -mt-2">각 지표 오른쪽 색 숫자 = 최근 3년 중 위치(0~100, 높을수록 Risk-On 쪽으로 맞춤). 묶음 점수 = 지표 평균, 국면 점수 = 5개 묶음 평균.</div>
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
-        <div class="text-sm font-bold text-white">향후 1주일(5거래일) 확률</div>
-        <div class="text-[11px] text-slate-500 mb-3">지금 지표 조합으로 계산한 확률 · '평소' = 2007년 이후 전체 평균</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          ${prob('up', 'S&P 500 1주 뒤 상승', '5거래일 뒤 종가 > 오늘 종가', true)}
-          ${prob('dd', '1주 안 −2% 이상 하락', '5거래일 중 한 번이라도 종가가 −2% 이하', false)}
-          ${prob('flip', '국면 전환', '1주 뒤 점수가 50선 반대편으로', false)}
-        </div>
-        ${A ? `<div class="mt-4 rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div class="text-xs font-bold text-slate-200">비슷했던 과거 ${A.n}일 이후 1주 (유사 국면)</div>
-          <div class="grid grid-cols-3 gap-2 mt-2 text-center"><div><div class="text-[10px] text-slate-500">상승 비율</div><div class="font-mono font-bold text-white">${A.up}%</div></div><div><div class="text-[10px] text-slate-500">평균 / 중앙값</div><div class="font-mono font-bold ${A.avg >= 0 ? 'text-lime-300' : 'text-rose-300'}">${rgSign(A.avg)}% / ${rgSign(A.med)}%</div></div><div><div class="text-[10px] text-slate-500">−2% 하락 경험</div><div class="font-mono font-bold text-rose-300">${A.dd}%</div></div></div>
-          <div class="text-[10px] text-slate-500 mt-2">묶음 점수·1주 변화가 지금과 가장 가까웠던 날들 · 주로 ${A.years.slice(-6).join(', ')}년</div></div>` : ''}
-      </div>
-      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
-        <div class="text-sm font-bold text-white">이 확률을 믿어도 되나 · 과거 검증</div>
-        <div class="text-[11px] text-slate-500 mb-2">${esc(V.up?.from || F.testFrom || '')}부터 매년 그 전 데이터로만 다시 학습해 다음 해를 맞혀본 결과(학습에 안 쓴 기간만)</div>
-        <table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">항목</th><th class="text-right font-normal">실제 빈도</th><th class="text-right font-normal" title="Brier 점수 기준, 평소 확률만 말했을 때보다 얼마나 나은지">개선도</th><th class="text-right font-normal" title="0.5 = 동전 던지기, 높을수록 구분 잘함">AUC</th><th class="text-right font-normal">적중률(평소)</th><th></th></tr></thead>
-          <tbody>${vrow('up', '1주 상승')}${vrow('dd', '−2% 하락')}${vrow('flip', '국면 전환')}</tbody></table>
-        ${calib}
-        <div class="text-[10px] text-slate-500 mt-3 leading-relaxed">개선도 = 매번 '평소 확률'만 말한 것보다 오차가 몇 % 줄었는지(+면 나음). AUC = 일어난 날과 안 일어난 날을 얼마나 구분했는지(0.5는 무작위). 한 주 수익률은 예측이 매우 어려운 영역이라, 개선도가 작으면 확률보다 <b class="text-slate-300">현재 국면·방향</b>을 중심으로 보세요.</div>
-      </div>
-    </div>
-    <div class="text-[11px] text-slate-500">${esc(R.method || '')} · 데이터: Yahoo Finance 일봉(VIX·VIX3M·VVIX·HYG·IEF·달러 인덱스·5년물 금리·구리·금·SPHB·SPLV·XLY·XLP·IWM·SPY·RSP·S&P 500) · 확률 = 로지스틱 회귀(매년 재학습) + 유사 국면 통계 · 투자 판단 참고용</div>`;
+    ${rkPanel(K)}
+    <div class="text-[11px] text-slate-500">${esc(R.method || '')} · 데이터: Yahoo Finance 일봉(VIX·VIX3M·VVIX·HYG·IEF·달러 인덱스·5년물 금리·구리·금·SPHB·SPLV·XLY·XLP·IWM·SPY·RSP·S&P 500) · 하방 위험 = 단일변수 모델 5개 예측 평균(매년 재학습) · 투자 판단 참고용</div>`;
   }
   function renderFearGreed() {
     const f = DATA?.fearGreed;
