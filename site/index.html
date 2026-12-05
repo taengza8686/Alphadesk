@@ -2881,24 +2881,41 @@
       const d = frac >= 0.9999 ? `M${cx - R} ${cy}A${R} ${R} 0 1 1 ${cx + R} ${cy}A${R} ${R} 0 1 1 ${cx - R} ${cy}M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`
         : `M${p(R, a0)}A${R} ${R} 0 ${big} 1 ${p(R, a1)}L${p(r, a1)}A${r} ${r} 0 ${big} 0 ${p(r, a0)}Z`;
       a0 = a1;
-      return `<path d="${d}" fill="${col}" stroke="#0f1623" stroke-width="1.5" fill-rule="evenodd"><title>${esc(x.name)} ${x.pct.toFixed(1)}%${x.tk ? ' · ' + esc(x.tk) : ''}</title></path>`;
+      return `<path d="${d}" fill="${col}" stroke="#0f1623" stroke-width="1.5" fill-rule="evenodd" data-i="${i}" class="cursor-pointer transition-opacity" onmousemove="pfPieTip(event,this)" onmouseleave="pfPieTip(null,this)"></path>`;
     }).join('');
     return `<svg viewBox="0 0 190 190" class="w-44 h-44 shrink-0">${arcs}<text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700" font-family="JetBrains Mono">${rows.filter(x => !x.cash).length}</text><text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#64748b" font-size="10">${rows[0]?.unit || ''}</text></svg>`;
   }
   function pfPieBlock(el, map, unit, maxSlices) {
     const box = $(el); if (!box) return;
-    let rows = Object.entries(map).map(([name, v]) => ({ name, w: v.w, tk: v.tk.join(', '), cash: name === '현금' })).filter(x => x.w > 0);
+    let rows = Object.entries(map).map(([name, v]) => ({ name, w: v.w, tk: [...v.tk].sort((a, b) => b.w - a.w), cash: name === '현금' })).filter(x => x.w > 0);
     const cash = rows.filter(x => x.cash); rows = rows.filter(x => !x.cash).sort((a, b) => b.w - a.w);
-    if (rows.length > maxSlices) { const rest = rows.slice(maxSlices - 1); rows = rows.slice(0, maxSlices - 1).concat([{ name: `기타 (${rest.length}개)`, w: rest.reduce((a, x) => a + x.w, 0), tk: rest.map(x => x.name).join(', ') }]); }
+    if (rows.length > maxSlices) { const rest = rows.slice(maxSlices - 1); rows = rows.slice(0, maxSlices - 1).concat([{ name: `기타 (${rest.length}개)`, w: rest.reduce((a, x) => a + x.w, 0), tk: rest.flatMap(x => x.tk).sort((a, b) => b.w - a.w), sub: rest.map(x => `${x.name} ${x.w.toFixed(1)}%`) }]); }
     rows = rows.concat(cash);
     const tot = rows.reduce((a, x) => a + x.w, 0);
     if (!tot) { box.innerHTML = '<div class="text-xs text-slate-500 py-8 text-center">편입 종목이 없습니다</div>'; return; }
     rows.forEach((x, i) => { x.pct = x.w / tot * 100; x.color = x.cash ? '#475569' : PIE_COLORS[i % (PIE_COLORS.length - 1)]; x.unit = unit; });
     box.innerHTML = `<div class="flex flex-col sm:flex-row items-center gap-4">${pfPieSvg(rows)}
-      <div class="flex-1 w-full space-y-1 max-h-48 overflow-y-auto pr-1">${rows.map(x => `<div class="flex items-center gap-2 text-xs" title="${esc(x.tk || '')}"><span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${x.color}"></span>
-        <span class="text-slate-200 truncate flex-1">${esc(x.name)}</span><span class="text-[10px] text-slate-500 truncate max-w-[110px] hidden md:inline">${esc(x.tk || '')}</span><span class="font-mono text-white w-12 text-right">${x.pct.toFixed(1)}%</span></div>`).join('')}</div></div>`;
+      <div class="flex-1 w-full space-y-1 max-h-64 overflow-y-auto pr-1">${rows.map(x => `<div class="flex items-start gap-2 text-xs"><span class="w-2.5 h-2.5 rounded-sm shrink-0 mt-0.5" style="background:${x.color}"></span>
+        <span class="text-slate-200 flex-1 break-keep leading-snug">${esc(x.name)}</span><span class="font-mono text-white w-12 text-right shrink-0">${x.pct.toFixed(1)}%</span></div>`).join('')}</div></div>`;
+    PF_PIE_ROWS[el] = rows; box.querySelector('svg').dataset.el = el;
   }
   let pfPieThemeLoading = false;
+  const PF_PIE_ROWS = {};
+  function pfPieTip(ev, path) {
+    let tip = $('pf-pie-tip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'pf-pie-tip'; tip.className = 'fixed z-50 pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-xs shadow-xl'; tip.style.maxWidth = '300px'; document.body.appendChild(tip); }
+    const svg = path.closest('svg');
+    if (!ev) { tip.style.display = 'none'; svg.querySelectorAll('path').forEach(p => p.style.opacity = ''); return; }
+    const x = (PF_PIE_ROWS[svg.dataset.el] || [])[+path.dataset.i]; if (!x) return;
+    svg.querySelectorAll('path').forEach(p => p.style.opacity = p === path ? '' : '0.35');
+    const list = x.cash ? '<div class="text-slate-400 mt-1">편입 비중 합계가 100%에 못 미치는 부분 (수익률 0% 가정)</div>'
+      : `<table class="w-full mt-1.5">${x.tk.slice(0, 15).map(k => `<tr><td class="font-mono text-white pr-2 align-top">${esc(k.t)}</td><td class="text-slate-400 pr-2 truncate" style="max-width:150px">${esc(k.n)}</td><td class="font-mono text-slate-200 text-right">${k.w.toFixed(1)}%</td></tr>`).join('')}</table>${x.tk.length > 15 ? `<div class="text-slate-500 mt-1">외 ${x.tk.length - 15}종목</div>` : ''}`
+        + (x.sub ? `<div class="text-[10px] text-slate-500 mt-1.5 border-t border-slate-800 pt-1">${x.sub.map(esc).join(' · ')}</div>` : '');
+    tip.innerHTML = `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:${x.color}"></span><b class="text-white">${esc(x.name)}</b><span class="font-mono text-slate-200 ml-auto pl-3">${x.pct.toFixed(1)}%</span></div>${x.cash ? '' : `<div class="text-[10px] text-slate-500">${x.tk.length}종목 · 포트폴리오 내 비중</div>`}${list}`;
+    tip.style.display = 'block';
+    const r = tip.getBoundingClientRect(), L = ev.clientX + 14 + r.width > innerWidth ? ev.clientX - r.width - 14 : ev.clientX + 14;
+    tip.style.left = L + 'px'; tip.style.top = Math.min(ev.clientY + 12, innerHeight - r.height - 8) + 'px';
+  }
   function renderPfPies() {
     if (!$('pf-pie-sector')) return;
     if (!Object.keys(THEMES).length && !pfPieThemeLoading) { pfPieThemeLoading = true; loadThemes().then(() => { if (currentTab === 'tab3') renderPfPies(); }); }
@@ -2906,7 +2923,7 @@
     const hs = modelPortfolio.filter(h => (+h.weight || 0) > 0), wAll = hs.reduce((a, h) => a + +h.weight, 0);
     const den = pfOpt.cash === 'cash' ? Math.max(100, wAll) : wAll;
     const sec = {}, th = {};
-    const add = (m, k, h) => { (m[k] = m[k] || { w: 0, tk: [] }).w += +h.weight / (den || 1) * 100; m[k].tk.push(h.ticker); };
+    const add = (m, k, h) => { const w = +h.weight / (den || 1) * 100; (m[k] = m[k] || { w: 0, tk: [] }).w += w; m[k].tk.push({ t: h.ticker, n: (findStock(h.ticker) || {}).name || '', w }); };
     hs.forEach(h => { const s = findStock(h.ticker) || {};
       add(sec, (typeof HEAT_SECTOR_EN !== 'undefined' && HEAT_SECTOR_EN[s.gicsSector]) || s.gicsSector || '미분류', h);
       add(th, (pfPieTheme === 'group' ? s.themeGroup : s.theme) || '미분류', h); });
