@@ -1826,6 +1826,26 @@ def main() -> None:
     bench_cfg = cfg["benchmarks"]
     ysyms = [yahoo_symbol(u["ticker"]) for u in uni] + [b["yahoo"] for b in bench_cfg.values()]
     prices = download_prices_chunked(ysyms, years)
+    # 기준일 보정: Yahoo 일괄 다운로드가 가끔 마지막 거래일 봉을 빼고 줌(2026-12-05 빌드: 1,002종목이 하루 전 날짜에서 끊김).
+    # 마감 기준일보다 마지막 날짜가 이른 종목은 잠시 뒤 작은 묶음으로 다시 받는다.
+    want = pd.Timestamp(last_closed_session())
+    stale = lambda: [s for s, df in prices.items() if df is not None and len(df) and df.index[-1].normalize() < want]  # noqa: E731
+    for attempt in range(3):
+        st_ = stale()
+        if len(st_) <= max(10, len(prices) * 0.02):
+            break
+        print(f"   기준일 미달 {len(st_)}종목 → 다시 받기 ({attempt + 1}/3)")
+        time.sleep(30 * (attempt + 1))
+        for i in range(0, len(st_), 50):
+            got = download_prices(st_[i:i + 50], years)
+            for k, df in got.items():
+                if df.index[-1] >= prices[k].index[-1]:
+                    prices[k] = df
+            time.sleep(1)
+    st_ = stale()
+    if len(st_) > max(10, len(prices) * 0.05):
+        # 대부분 종목이 하루 전 데이터면 배포하지 않는다(기존 사이트 데이터 유지 → 다음 예약 실행이 다시 시도)
+        raise SystemExit(f"❌ 가격 기준일 미달 {len(st_)}/{len(prices)}종목 (기준 {want.date()}) — Yahoo 데이터 지연으로 배포 중단")
     missing = [s for s in ysyms if s not in prices]
     if missing and fmp_key:
         for s in missing[:60]:
