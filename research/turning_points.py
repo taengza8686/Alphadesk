@@ -122,6 +122,9 @@ def sii():
                 ok = num[dc].between(197001, 203012) & num[vc].notna()
                 s = pd.Series(num.loc[ok, vc].values, index=pd.PeriodIndex([pd.Period(year=int(x) // 100, month=int(x) % 100, freq="M") for x in num.loc[ok, dc]]))
             s = s[~s.index.duplicated()]
+            if raw.shape[1] >= 3:   # 3번째 열 = 실시간(표본 외) 추세 제거 버전
+                o = pd.to_numeric(raw.iloc[1:, 2], errors="coerce").values
+                OUT["_siiOOS"] = pd.Series(o[:len(s)], index=s.index) if len(o) >= len(s) else None
             AV["SII (Rapach 공개 파일)"] = {"ok": True, "url": url, "from": str(s.index[0]), "to": str(s.index[-1]), "diag": diag}
             return s
         except Exception as ex:  # noqa: BLE001
@@ -330,6 +333,19 @@ def main():
     s = sii()
     if s is not None:
         cands["공매도 지수 SII"] = (s.shift(1), +1)
+        so = OUT.pop("_siiOOS", None)
+        if so is not None and so.notna().sum() > 120:
+            cands["공매도 지수 SII(실시간 추세제거)"] = (so.shift(1), +1)
+        # 논문 표본 외 구간(1990~2014) 재현 점검
+        rep = {}
+        for nm_, xx in (("in", s), ("oos", so)):
+            if xx is None:
+                continue
+            for h in (1, 3, 6, 12):
+                y = m[f"f{h}"].rename(f"f{h}").loc[:pd.Period("2014-12", "M")]
+                rep[f"{nm_} R{h}"] = oos_r2(y, xx.shift(1).reindex(y.index), pd.Period("1990-01", "M"))
+        OUT["siiReplication1990_2014"] = rep
+        note("SII 재현", rep)
     finra_probe()
     bb = bullbear(sh)
     comp = {}
