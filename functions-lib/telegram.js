@@ -4,6 +4,28 @@ import { now, newId, sanitize, stripText } from './notes.js';
 const ROOT_RE = /기업\s*분석|company/i;
 const NF_RE = /^news\s*flow$/i;
 export const INBOX_TITLE = '📥 텔레그램 미분류';
+export const ALIAS_TITLE = '🏷️ 텔레그램 회사명 별칭';
+const TICK_RE = /\(([A-Z0-9][A-Z0-9.\-]{0,9})(?:\s+(?:US|UN|UW|UQ|LN|JP|KS|HK))?\)\s*$/;
+// 한글 별칭 기본값(07-2에 있는 기업만 별칭 페이지에 채움 — 이후 페이지에서 직접 고치기)
+const KO_SEED = {
+  NVDA: ['엔비디아'], AMD: ['AMD'], INTC: ['인텔'], AVGO: ['브로드컴'], MU: ['마이크론'], TSM: ['TSMC', '대만반도체'], ASML: ['ASML'], QCOM: ['퀄컴'],
+  MRVL: ['마벨'], ARM: ['ARM홀딩스', 'Arm'], AMAT: ['어플라이드 머티어리얼즈', '어플라이드머티어리얼즈'], LRCX: ['램리서치'], KLAC: ['KLA'], TXN: ['텍사스 인스트루먼트'],
+  ADI: ['아날로그디바이스'], NXPI: ['NXP'], ON: ['온세미'], MCHP: ['마이크로칩'], SNPS: ['시놉시스'], CDNS: ['케이던스'], SMCI: ['슈퍼마이크로'], DELL: ['델 테크놀로지스'],
+  HPE: ['HPE'], ANET: ['아리스타'], CSCO: ['시스코'], COHR: ['코히런트'], LITE: ['루멘텀'], FN: ['패브리넷'], CIEN: ['시에나'], CRDO: ['크레도'], ALAB: ['아스테라랩스'],
+  VRT: ['버티브'], ETN: ['이튼'], GEV: ['GE 버노바', 'GE버노바'], VST: ['비스트라'], CEG: ['컨스텔레이션 에너지'], AAPL: ['애플'], MSFT: ['마이크로소프트'],
+  GOOGL: ['구글', '알파벳'], GOOG: ['구글', '알파벳'], AMZN: ['아마존'], META: ['메타'], TSLA: ['테슬라'], NFLX: ['넷플릭스'], ORCL: ['오라클'], CRM: ['세일즈포스'],
+  PLTR: ['팔란티어'], ADBE: ['어도비'], NOW: ['서비스나우'], SNOW: ['스노우플레이크'], CRWD: ['크라우드스트라이크'], PANW: ['팔로알토'], IBM: ['IBM'], WDC: ['웨스턴디지털'],
+  STX: ['씨게이트'], SNDK: ['샌디스크'], GLW: ['코닝'], APH: ['암페놀'], TER: ['테라다인'], ENTG: ['엔테그리스'], MPWR: ['모놀리식 파워'],
+  LLY: ['일라이릴리', '릴리'], NVO: ['노보노디스크'], JPM: ['JP모건', 'JP모간'], BRK: ['버크셔'], WMT: ['월마트'], COST: ['코스트코'], UBER: ['우버'], COIN: ['코인베이스'],
+  BA: ['보잉'], CAT: ['캐터필러'], RTX: ['RTX'], LMT: ['록히드마틴'], XOM: ['엑슨모빌'], CVX: ['셰브론'], OKLO: ['오클로'], SMR: ['뉴스케일'], CCJ: ['카메코'],
+  IONQ: ['아이온큐'], RGTI: ['리게티'], AAOI: ['어플라이드 옵토', 'AAOI'], NBIS: ['네비우스'], CRWV: ['코어위브'], APP: ['앱러빈'], SHOP: ['쇼피파이'], DDOG: ['데이터독'],
+  MDB: ['몽고DB'], NET: ['클라우드플레어'], ZS: ['지스케일러'], AVAV: ['에어로바이론먼트'], RKLB: ['로켓랩'], ASTS: ['AST스페이스모바일'], KEYS: ['키사이트'], AMKR: ['앰코'],
+};
+const EN_STOP = new Set(['ALL', 'NOW', 'CAT', 'KEY', 'ARE', 'FOR', 'CEO', 'CFO', 'COO', 'USA', 'ETF', 'IPO', 'GDP', 'CPI', 'PPI', 'FED', 'EPS', 'YOY', 'QOQ', 'NEW', 'ONE', 'TWO',
+  'BIG', 'CAN', 'HAS', 'ANY', 'SEE', 'WAY', 'OUT', 'LOW', 'HIGH', 'REAL', 'OPEN', 'FAST', 'TRUE', 'BEST', 'GOOD', 'LIFE', 'PLAY', 'CASH', 'NEXT', 'EDGE', 'CORE', 'HOOD', 'WELL']);
+const SUFFIX = /(,?\s+(inc\.?|incorporated|corporation|corp\.?|company|co\.?|ltd\.?|limited|plc|holdings?|group|n\.v\.|s\.a\.|se|ag|class [a-c]|adr|the))+$/i;
+const isHangul = c => /[\uac00-\ud7a3]/.test(c || '');
+const KO_PARTICLE = new Set([...'가는은이의에와과도를을로랑만까부께']);
 
 export async function tgSecret(token) {   // 웹훅 비밀값 = 봇 토큰의 SHA-256 (토큰을 아는 쪽만 계산 가능)
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(token || '').trim()));
@@ -53,6 +75,7 @@ function block(it, opts = {}) {
   const meta = [`<a href="${esc(postLink(it))}" target="_blank" rel="noopener">텔레그램 원문</a>`];
   if (it.fwd) meta.push(`출처: ${esc(it.fwd)}`);
   if (opts.unknown?.length) meta.push(`07-2에 없는 티커: ${esc(opts.unknown.join(', '))}`);
+  if (opts.byName) meta.push('자동 분류(회사명)');
   if (opts.edited) meta.push('수정됨');
   return `<p><strong>🕘 ${head}</strong> · ${meta.join(' · ')}</p><p>${sanitize(it.html)}</p><hr>`;
 }
@@ -97,12 +120,58 @@ async function replaceOrAppend(db, pageId, oldB, newB) {
     .bind(nh, stripText(nh).slice(0, 200000), now(), pageId).run();
 }
 
+function cleanName(n) { let x = String(n || '').replace(/^the\s+/i, '').trim(); for (let g = 0; g < 4; g++) x = x.replace(SUFFIX, '').trim(); return x.replace(/[,.]$/, '').trim(); }
+// 회사명 사전: 07-2 기업 제목(영문명) + 별칭 페이지(한글 등)
+export async function aliasTable(db, root) {
+  const rs = (await db.prepare("SELECT id, title FROM nodes WHERE deleted_at IS NULL AND title LIKE '%(%)%'").all()).results || [];
+  const cos = [];
+  for (const r of rs) { const m = (r.title || '').match(TICK_RE); if (m) cos.push({ T: m[1].toUpperCase(), en: cleanName((r.title || '').replace(TICK_RE, '')) }); }
+  const user = [];
+  if (root) {
+    let pg = (await kids(db, root.id)).find(n => (n.title || '').trim() === ALIAS_TITLE);
+    if (!pg) {   // 처음 한 번: 07-2에 있는 기업의 기본 한글 별칭으로 채움
+      const have = new Set(cos.map(c => c.T));
+      const lines = Object.entries(KO_SEED).filter(([t, a]) => have.has(t) && a.length).map(([t, a]) => `<p>${esc(a.join(', '))} = ${t}</p>`);
+      const html = '<p># 텔레그램 글에 #티커/$티커가 없을 때 쓰는 회사명 별칭입니다. 한 줄에 "별칭1, 별칭2 = 티커". #으로 시작하는 줄은 무시.</p><p># 영문 회사명(07-2 기업 제목)은 자동으로 인식하므로 따로 적지 않아도 됩니다.</p>' + lines.join('');
+      const id = await createNode(db, root.id, ALIAS_TITLE, 9998);
+      await db.prepare('UPDATE nodes SET html = ?, text = ? WHERE id = ?').bind(html, stripText(html), id).run();
+      pg = { id };
+    }
+    const row = await db.prepare('SELECT html FROM nodes WHERE id = ?').bind(pg.id).first();
+    for (const line of stripText(row?.html || '').split('\n')) {
+      const t = line.trim(); if (!t || t.startsWith('#')) continue;
+      const m = t.match(/^(.+?)\s*=\s*([A-Za-z0-9.\-]{1,10})\s*$/); if (!m) continue;
+      for (const a of m[1].split(/[,，、]/).map(x => x.trim()).filter(x => x.length >= 2)) user.push({ a, T: m[2].toUpperCase() });
+    }
+  }
+  return { cos, user };
+}
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hitLatin(text, w, caseSensitive = true) {
+  const re = new RegExp(`(^|[^A-Za-z0-9])${reEsc(w)}(?![A-Za-z0-9])`, caseSensitive ? '' : 'i'); return re.test(text);
+}
+function hitHangul(text, w) {   // 한글은 조사가 붙으므로 부분 일치 + 바로 뒤가 한글이면 조사일 때만 (인텔 ≠ 인텔리전스)
+  let i = text.indexOf(w);
+  while (i >= 0) { const nx = text[i + w.length], pv = text[i - 1]; if ((!isHangul(nx) || KO_PARTICLE.has(nx)) && !isHangul(pv)) return true; i = text.indexOf(w, i + 1); }
+  return false;
+}
+export function namesIn(text, tbl) {
+  const t = String(text || ''), out = new Set();
+  for (const c of tbl.cos) {
+    if (c.en && c.en.length >= 4 && hitLatin(t, c.en)) out.add(c.T);
+    else if (c.T.length >= 3 && !EN_STOP.has(c.T) && /^[A-Z]+$/.test(c.T) && hitLatin(t, c.T)) out.add(c.T);   // 본문의 맨 티커(대문자 단어)
+  }
+  for (const u of tbl.user) { if (/[\uac00-\ud7a3]/.test(u.a) ? hitHangul(t, u.a) : hitLatin(t, u.a)) out.add(u.T); }
+  return [...out];
+}
+
 // 한 글 처리. edited=true면 이전에 넣은 블록을 새 내용으로 교체
 export async function fileItem(db, it, edited = false) {
   if (!String(it.text || '').trim()) return { skipped: 'empty' };
   const day = kst(it.date).slice(0, 10);
-  const tks = tickersOf(it.text);
+  let tks = tickersOf(it.text), how = 'tag';
   const root = await companyRoot(db);
+  if (!tks.length && root) { tks = namesIn(it.text, await aliasTable(db, root)); how = 'name'; }
   const targets = [], unknown = [];
   for (const T of tks) {
     const co = root ? await findCompany(db, root.id, T) : null;
@@ -120,12 +189,49 @@ export async function fileItem(db, it, edited = false) {
   for (const co of targets) {
     const nf = await ensureChild(db, co.id, NF_RE, 'News Flow', 99);
     const page = await ensureChild(db, nf, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -ymd);   // 최신 날짜가 위로
-    await place(page, block(it, { edited }));
+    await place(page, block(it, { edited, byName: how === 'name' }));
   }
+  if (how === 'name') unknown.length = 0;   // 회사명으로 찾은 경우엔 '없는 티커' 개념이 없음
   if (!targets.length || unknown.length) {
     const pid = root ? root.id : null;   // 07-2 기업 분석 트리 맨 아래에 보이도록
     const inbox = (await kids(db, pid)).find(n => (n.title || '').trim() === INBOX_TITLE)?.id || await createNode(db, pid, INBOX_TITLE, 9999);
     await place(inbox, block(it, { inbox: true, unknown, edited }));
   }
-  return { tickers: tks, matched: targets.map(c => c.title), unknown, pages: done.length };
+  return { tickers: tks, how, matched: targets.map(c => c.title), unknown, pages: done.length };
+}
+
+// 미분류에 쌓인 글을 회사명 사전으로 다시 분류 (찾은 것만 기업 News Flow로 옮김)
+export async function reclassifyInbox(db, after = '', limit = 3) {
+  const root = await companyRoot(db); if (!root) return { done: true, moved: 0, checked: 0 };
+  const inbox = (await kids(db, root.id)).find(n => (n.title || '').trim() === INBOX_TITLE); if (!inbox) return { done: true, moved: 0, checked: 0 };
+  const tbl = await aliasTable(db, root);
+  const rows = (await db.prepare("SELECT chat_id, msg_id, block FROM tg_posts WHERE node_id = ? AND (chat_id || ':' || printf('%012d', msg_id)) > ? ORDER BY chat_id, msg_id LIMIT ?")
+    .bind(inbox.id, after, limit).all()).results || [];
+  let moved = 0, cursor = after;
+  for (const r of rows) {
+    cursor = `${r.chat_id}:${String(r.msg_id).padStart(12, '0')}`;
+    const b = r.block || '';
+    if (/07-2에 없는 티커/.test(b)) continue;                     // 티커를 달았는데 기업이 없던 글은 그대로 둠
+    const body = (b.match(/<\/p><p>([\s\S]*)<\/p><hr>$/) || [])[1] || '';
+    const T = namesIn(stripText(body), tbl); if (!T.length) continue;
+    const day = (b.match(/\[(\d{4}-\d{2}-\d{2})\]/) || [])[1]; if (!day) continue;
+    const nb = b.replace(`[${day}] `, '').replace('텔레그램 원문</a>', '텔레그램 원문</a> · 자동 분류(회사명)');
+    let ok = 0;
+    for (const t of T) {
+      const co = await findCompany(db, root.id, t); if (!co) continue;
+      const nf = await ensureChild(db, co.id, NF_RE, 'News Flow', 99);
+      const page = await ensureChild(db, nf, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
+      const prev = await db.prepare('SELECT 1 FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(r.chat_id, r.msg_id, page).first();
+      if (!prev) { await append(db, page, nb); await db.prepare('INSERT OR REPLACE INTO tg_posts (chat_id, msg_id, node_id, block, created_at) VALUES (?, ?, ?, ?, ?)').bind(r.chat_id, r.msg_id, page, nb, now()).run(); }
+      ok++;
+    }
+    if (ok) {
+      const cur = await db.prepare('SELECT html FROM nodes WHERE id = ?').bind(inbox.id).first();
+      const nh = (cur?.html || '').replace(b, '');
+      await db.prepare("UPDATE nodes SET html = ?, text = ?, rev = rev + 1, updated_at = ?, updated_by = 'telegram' WHERE id = ?").bind(nh, stripText(nh).slice(0, 200000), now(), inbox.id).run();
+      await db.prepare('DELETE FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(r.chat_id, r.msg_id, inbox.id).run();
+      moved++;
+    }
+  }
+  return { done: rows.length < limit, moved, checked: rows.length, cursor };
 }
