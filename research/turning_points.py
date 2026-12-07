@@ -240,6 +240,30 @@ def nw_t(y, x, h):
     return {"beta1sd": r_(b[1] * 100, 2), "t": r_(b[1] / math.sqrt(V[1, 1]), 2)}
 
 
+def logit_preds(y, x, start, h):
+    """확장창 로지스틱 예측값(표본 외) 시계열."""
+    d = pd.DataFrame({"y": y, "x": x}).dropna()
+    P = pd.Series(np.nan, index=d.index); C = pd.Series(np.nan, index=d.index)
+    for i, t in enumerate(d.index):
+        if t < start:
+            continue
+        tr = d.iloc[:max(0, i - h + 1)]
+        if len(tr) < 60 or tr.y.nunique() < 2:
+            continue
+        mu, sd = tr.x.mean(), tr.x.std() or 1
+        w = rg._fit_logit(np.c_[np.ones(len(tr)), (tr.x - mu) / sd], tr.y.values, l2=1.0)
+        P[t] = float(rg._pred(np.array([[1, (d.x.iloc[i] - mu) / sd]]), w)[0]); C[t] = tr.y.mean()
+    return P, C
+
+
+def score(P, C, y):
+    d = pd.DataFrame({"p": P, "c": C, "y": y}).dropna()
+    if len(d) < 36 or d.y.nunique() < 2:
+        return None
+    return {"n": len(d), "from": str(d.index[0]), "auc": r_(rg._auc(d.y.values, d.p.values), 3),
+            "skill": r_((1 - ((d.p - d.y) ** 2).mean() / ((d.c - d.y) ** 2).mean()) * 100, 1), "rate": r_(d.y.mean() * 100, 1)}
+
+
 def logit_oos(y, x, start, h):
     d = pd.DataFrame({"y": y, "x": x}).dropna()
     P, C, Y = [], [], []
@@ -321,6 +345,31 @@ def main():
         res[nm] = rr
         note(f"후보 {nm[:20]}", rr)
     OUT["candidates"] = res
+
+    # 증분 검증: 기존 Risk Regime 변수(VIX·추세·실현변동성)의 '단일변수 예측 평균'에 후보를 하나 더 넣었을 때
+    import yfinance as yf
+    vx = yf.download("^VIX", period="max", interval="1d", auto_adjust=False, progress=False)["Close"].squeeze().dropna()
+    vx.index = pd.to_datetime(vx.index).tz_localize(None)
+    lr = np.log(g / g.shift(1))
+    base = {"VIX": np.log(mlast(vx)).reindex(m.index),
+            "추세(10개월선)": (m.px / m.px.rolling(10).mean() - 1),
+            "실현변동성(1개월)": np.log(np.sqrt((lr ** 2).groupby(lr.index.to_period("M")).mean() * 252)).reindex(m.index)}
+    inc = {}
+    for tgt, h in (("dd3", 3), ("bear12", 12)):
+        st = pd.Period("2000-01", "M")
+        bp = {k: logit_preds(m[tgt], v, st, h) for k, v in base.items()}
+        comb = pd.concat([p for p, _ in bp.values()], axis=1).mean(axis=1, skipna=False); C = list(bp.values())[0][1]
+        row = {"기존 3변수 결합": score(comb, C, m[tgt])}
+        for nm in ("EBP", "GZ 스프레드", "공매도 지수 SII", "Bull/Bear (산업생산)", "내부자 순매수 비율(회사 수)"):
+            if nm not in cands:
+                continue
+            p2, _ = logit_preds(m[tgt], cands[nm][0].reindex(m.index), st, h)
+            c4 = pd.concat([p for p, _ in bp.values()] + [p2], axis=1).mean(axis=1, skipna=False)
+            both = c4.notna() & comb.notna()
+            row[f"+ {nm}"] = {"with": score(c4[both], C[both], m[tgt]), "without(same months)": score(comb[both], C[both], m[tgt]), "alone": score(p2[both], C[both], m[tgt])}
+        inc[tgt] = row
+    OUT["incremental"] = inc
+    note("증분", inc)
 
     # 전환점 진단: 약세장 고점(직전 월)·저점 시점의 지표 백분위(그 시점까지 분포 기준)
     B = [b for b in bears(g) if b[0].year >= 1970]
