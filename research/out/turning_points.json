@@ -92,6 +92,52 @@
     "rate": 13.0
    }
   },
+  "공매도 지수 SII": {
+   "from": "1973-02",
+   "oosFrom": "1983-02",
+   "now": -3.0,
+   "nowAsOf": "2021-12",
+   "R1": {
+    "n": 467,
+    "r2": -0.41,
+    "corrIS": -0.091,
+    "beta1sd": -0.41,
+    "t": -1.95
+   },
+   "R3": {
+    "n": 467,
+    "r2": -1.12,
+    "corrIS": -0.152,
+    "beta1sd": -1.18,
+    "t": -2.04
+   },
+   "R6": {
+    "n": 467,
+    "r2": -4.13,
+    "corrIS": -0.187,
+    "beta1sd": -2.11,
+    "t": -1.75
+   },
+   "R12": {
+    "n": 467,
+    "r2": -11.69,
+    "corrIS": -0.199,
+    "beta1sd": -3.25,
+    "t": -1.46
+   },
+   "dd3": {
+    "n": 467,
+    "auc": 0.513,
+    "skill": 0.2,
+    "rate": 12.2
+   },
+   "bear12": {
+    "n": 467,
+    "auc": 0.488,
+    "skill": -14.2,
+    "rate": 13.9
+   }
+  },
   "Bull/Bear (필라델피아 연준)": {
    "from": "1978-05",
    "oosFrom": "1988-05",
@@ -562,6 +608,29 @@
      "rate": 17.8
     }
    },
+   "+ 공매도 지수 SII": {
+    "with": {
+     "n": 264,
+     "from": "2000-01",
+     "auc": 0.663,
+     "skill": 8.9,
+     "rate": 17.8
+    },
+    "without(same months)": {
+     "n": 264,
+     "from": "2000-01",
+     "auc": 0.688,
+     "skill": 9.7,
+     "rate": 17.8
+    },
+    "alone": {
+     "n": 264,
+     "from": "2000-01",
+     "auc": 0.545,
+     "skill": 2.6,
+     "rate": 17.8
+    }
+   },
    "+ Bull/Bear (산업생산)": {
     "with": {
      "n": 286,
@@ -663,6 +732,29 @@
      "rate": 15.8
     }
    },
+   "+ 공매도 지수 SII": {
+    "with": {
+     "n": 250,
+     "from": "2001-03",
+     "auc": 0.592,
+     "skill": 10.5,
+     "rate": 18.0
+    },
+    "without(same months)": {
+     "n": 250,
+     "from": "2001-03",
+     "auc": 0.64,
+     "skill": 10.8,
+     "rate": 18.0
+    },
+    "alone": {
+     "n": 250,
+     "from": "2001-03",
+     "auc": 0.482,
+     "skill": -1.1,
+     "rate": 18.0
+    }
+   },
    "+ Bull/Bear (산업생산)": {
     "with": {
      "n": 272,
@@ -724,6 +816,10 @@
     null,
     null
    ],
+   "공매도 지수 SII": [
+    null,
+    null
+   ],
    "Bull/Bear (필라델피아 연준)": [
     null,
     null
@@ -752,6 +848,10 @@
    "GZ 스프레드": [
     63.0,
     89.0
+   ],
+   "공매도 지수 SII": [
+    70.0,
+    77.0
    ],
    "Bull/Bear (필라델피아 연준)": [
     null,
@@ -782,6 +882,10 @@
     83.0,
     83.0
    ],
+   "공매도 지수 SII": [
+    90.0,
+    95.0
+   ],
    "Bull/Bear (필라델피아 연준)": [
     66.0,
     70.0
@@ -810,6 +914,10 @@
    "GZ 스프레드": [
     94.0,
     97.0
+   ],
+   "공매도 지수 SII": [
+    37.0,
+    91.0
    ],
    "Bull/Bear (필라델피아 연준)": [
     88.0,
@@ -840,6 +948,10 @@
     96.0,
     94.0
    ],
+   "공매도 지수 SII": [
+    100.0,
+    96.0
+   ],
    "Bull/Bear (필라델피아 연준)": [
     30.0,
     38.0
@@ -868,6 +980,10 @@
    "GZ 스프레드": [
     88.0,
     100.0
+   ],
+   "공매도 지수 SII": [
+    100.0,
+    98.0
    ],
    "Bull/Bear (필라델피아 연준)": [
     76.0,
@@ -898,6 +1014,10 @@
     100.0,
     99.0
    ],
+   "공매도 지수 SII": [
+    87.0,
+    79.0
+   ],
    "Bull/Bear (필라델피아 연준)": [
     1.0,
     1.0
@@ -927,6 +1047,10 @@
     45.0,
     57.0
    ],
+   "공매도 지수 SII": [
+    1.0,
+    0.0
+   ],
    "Bull/Bear (필라델피아 연준)": [
     95.0,
     98.0
@@ -955,6 +1079,10 @@
    "GZ 스프레드": [
     37.0,
     60.0
+   ],
+   "공매도 지수 SII": [
+    0.0,
+    null
    ],
    "Bull/Bear (필라델피아 연준)": [
     100.0,
@@ -998,9 +1126,40 @@
    "last": -0.27
   },
   "SII (Rapach 공개 파일)": {
-   "ok": false,
-   "url": "https://drive.google.com/uc?export=download&id=1DgFLrH8YJHiKFgYVimeiaXmZrOf7H9OQ",
-   "err": ""
+   "ok": true,
+   "url": "https://docs.google.com/spreadsheets/d/1DgFLrH8YJHiKFgYVimeiaXmZrOf7H9OQ/export?format=xlsx",
+   "from": "1973-01",
+   "to": "2021-12",
+   "diag": [
+    {
+     "url": "https://docs.google.com/spreadsheets/d/1DgFLrH8YJHiKFgYVimeiaXmZrOf7H9OQ/export?format=xls",
+     "status": 200,
+     "ctype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+     "len": 32877,
+     "head": "504b03041400060008000000210062ee9d685e01000090040000130008025b436f6e74656e745f54",
+     "shape": [
+      589,
+      3
+     ],
+     "top": [
+      [
+       "date",
+       "siiInSample",
+       "siiOutOfSample"
+      ],
+      [
+       "1973-01-01 00:00:00",
+       "0.681753705952425",
+       NaN
+      ],
+      [
+       "1973-02-01 00:00:00",
+       "0.831705412395729",
+       NaN
+      ]
+     ]
+    }
+   ]
   },
   "FINRA 공매도 API": {
    "consolidatedShortInterest": {
@@ -1016,7 +1175,7 @@
    },
    "equityShortInterestStandardized": {
     "status": 400,
-    "body": "{\"statusCode\":400,\"statusDescription\":\"Bad Request\",\"requestId\":\"097db897-3352-4ee7-a8c4-ebab1fa1f722\",\"message\":\"The following fields are not available in this dataset: [symbolCode]\",\"dataRequest\":{\"async\":false,\"offset\":0,\"compareFilters\":[{\"fieldName\":\"symbolCode\",\"compareType\":\"EQUAL\",\"fieldValu"
+    "body": "{\"statusCode\":400,\"statusDescription\":\"Bad Request\",\"requestId\":\"df1deea3-8418-4a6b-b0e0-1b062fc3402b\",\"message\":\"The following fields are not available in this dataset: [symbolCode]\",\"dataRequest\":{\"async\":false,\"offset\":0,\"compareFilters\":[{\"fieldName\":\"symbolCode\",\"compareType\":\"EQUAL\",\"fieldValu"
    }
   },
   "FRED (Bull/Bear 구성)": {
