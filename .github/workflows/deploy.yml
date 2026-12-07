@@ -81,7 +81,7 @@ jobs:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PF_PASSWORD: ${{ secrets.PF_PASSWORD }}
-          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.TELEGRAM_BOT || secrets.TG_BOT_TOKEN || secrets.TELEGRAM_BOT_API_TOKEN || vars.TELEGRAM_BOT_TOKEN }}
           TG_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           GEMINI_KEY: ${{ secrets.GEMINI_NOTES_KEY || secrets.GEMINI_API_KEY }}
           GEMINI_SRC: ${{ secrets.GEMINI_NOTES_KEY && '07 전용 키 GEMINI_NOTES_KEY' || '번역과 같은 키 GEMINI_API_KEY' }}
@@ -138,6 +138,7 @@ jobs:
             printf '%s' "$GEMINI_KEY" | tr -d '[:space:]' | npx --yes wrangler@4 pages secret put GEMINI_API_KEY --project-name alphadesk > /dev/null 2>&1 \
               && echo "AI 정리: Gemini 키 설정됨 (${GEMINI_SRC})" || echo "AI 정리: Gemini 키 설정 실패"
           fi
+          [ -z "$TG_TOKEN" ] && echo "텔레그램: GitHub 비밀값 TELEGRAM_BOT_TOKEN 없음 → 건너뜀"
           if [ -n "$TG_TOKEN" ]; then   # 텔레그램 채널 → 07-2 News Flow (봇 토큰은 서버 비밀값으로만)
             printf '%s' "$TG_TOKEN" | tr -d '[:space:]' | npx --yes wrangler@4 pages secret put TELEGRAM_BOT_TOKEN --project-name alphadesk > /dev/null 2>&1 \
               && echo "텔레그램: 봇 토큰 설정됨" || echo "텔레그램: 봇 토큰 설정 실패"
