@@ -2053,6 +2053,14 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"Macro Indices 수집 실패: {ex}")
 
+    print("⑥-1e EPS 추정치 기록 (07-2 기업 · Yahoo 컨센서스 → D1)")
+    try:
+        import estimates as _est
+        er = _est.run(last_closed_session(), warn)
+        if er and os.environ.get("GITHUB_ACTIONS"):
+            print("::notice title=EstHist::" + json.dumps(er, ensure_ascii=False, default=str))
+    except Exception as ex:  # noqa: BLE001
+        warn(f"EPS 추정치 기록 실패: {str(ex)[:150]}")
     print("⑥-1d 기준금리 선물 (FOMC 회의별 확률)")
     try:
         import fedwatch as _fw

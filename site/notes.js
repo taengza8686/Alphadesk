@@ -638,7 +638,57 @@ function ntCompanyStrip(co) {
 }
 function ntStock(t) { if (!t || typeof findStock !== 'function') return null; return findStock(t) || findStock(t.replace('.', '-')) || findStock(t.replace('-', '.')) || null; }
 function ntOpenDeepDive(t) { const sel = $('deepdive-ticker-select'); if (sel) { if (![...sel.options].some(o => o.value === t)) sel.add(new Option(t, t)); sel.value = t; } switchTab('tab4'); }
-const NT_CO_TABS = [['overview', '개요'], ['table', '실적 표'], ['quarters', '분기별 실적'], ['news', 'News Flow']];
+// ---------------------------------------------------------------- EPS 추정치 (Yahoo 컨센서스 일별 기록, Bloomberg EEG 비슷하게)
+const NT_EST = {}, NT_EST_LBL = { '0q': '이번 분기', '+1q': '다음 분기', '0y': '올해', '+1y': '내년' };
+async function ntRenderEst(body, co, t) {
+  if (!t) { body.innerHTML = '<div class="text-sm text-slate-500 py-8 text-center">티커가 없는 기업입니다</div>'; return; }
+  body.innerHTML = '<div class="text-sm text-slate-500 py-8 text-center">EPS 추정치 기록 불러오는 중…</div>';
+  const tok = NT.showTok;
+  if (!NT_EST[t]) { try { NT_EST[t] = await (await fetch('/api/notes/est?t=' + encodeURIComponent(t), { cache: 'no-cache' })).json(); } catch (e) { NT_EST[t] = { rows: [] }; } }
+  try { if (typeof loadHist === 'function') await loadHist(t); } catch (e) {}
+  if (tok !== NT.showTok) return;
+  const rows = (NT_EST[t].rows || []).filter(r => isNum(r.eps));
+  if (!rows.length) { body.innerHTML = `<div class="text-sm text-slate-500 py-8 text-center">아직 쌓인 추정치 기록이 없습니다.<br><span class="text-xs">매 영업일 빌드 때 Yahoo 컨센서스를 저장합니다(처음엔 7·30·60·90일 전 값 4개로 시작).</span></div>`; return; }
+  const by = {}; rows.forEach(r => (by[r.pend] = by[r.pend] || []).push(r));
+  const lastDay = rows.reduce((m, r) => r.src === 'snap' && r.d > m ? r.d : m, '');
+  const cur = Object.entries(by).map(([pend, rs]) => ({ pend, rs, last: rs[rs.length - 1] })).filter(x => x.rs.some(r => r.d === lastDay)).sort((a, b) => a.pend.localeCompare(b.pend));
+  const all = Object.keys(by).sort();
+  const key = co.id + ':est';
+  let pend = NT.coTab[key] && by[NT.coTab[key]] ? NT.coTab[key] : (cur.find(x => x.last.label === '0q') || cur[0] || { pend: all[all.length - 1] }).pend;
+  NT.coTab[key] = pend;
+  const lbl = p => { const l = (by[p].slice().reverse().find(r => r.label) || {}).label; return `${NT_EST_LBL[l] || (p[0] === 'Y' ? '지난 회계연도' : '지난 분기')} · ${p.slice(2, 9)} 종료`; };
+  const R = by[pend], last = R[R.length - 1];
+  const H = (typeof HIST !== 'undefined' && HIST[t]) || null;
+  const d0 = R[0].d, d1 = R[R.length - 1].d > (H?.d?.[H.d.length - 1] || '') ? R[R.length - 1].d : (H?.d?.[H.d.length - 1] || R[R.length - 1].d);
+  const PX = H ? H.d.map((d, i) => [d, H.c[i]]).filter(([d, c]) => d >= d0 && isNum(c)) : [];
+  const W = 900, Hh = 260, pl = 50, pr = 56, pt = 12, pb = 26, X0 = Date.parse(d0), X1 = Math.max(Date.parse(d1), X0 + 864e5 * 7);
+  const x = d => pl + (Date.parse(d) - X0) / (X1 - X0) * (W - pl - pr);
+  const ev = R.map(r => r.eps), elo = Math.min(...ev), ehi = Math.max(...ev), ep = (ehi - elo) * 0.15 || Math.abs(ehi) * 0.05 || 0.1;
+  const ey = v => pt + (ehi + ep - v) / ((ehi - elo) + 2 * ep) * (Hh - pt - pb);
+  const pv = PX.map(p => p[1]), plo = Math.min(...pv), phi = Math.max(...pv), py = v => pt + (phi - v) / ((phi - plo) || 1) * (Hh - pt - pb);
+  // 계단식(추정치는 바뀔 때까지 유지)
+  let step = ''; R.forEach((r, i) => { const X = x(r.d).toFixed(1), Y = ey(r.eps).toFixed(1); step += i ? `H${X}V${Y}` : `M${X} ${Y}`; }); step += `H${x(d1).toFixed(1)}`;
+  const pxLine = PX.length > 1 ? `<polyline points="${PX.map(([d, c]) => `${x(d).toFixed(1)},${py(c).toFixed(1)}`).join(' ')}" fill="none" stroke="#e2e8f0" stroke-width="1.2" opacity="0.85"/>` : '';
+  const ticks = [0, 0.5, 1].map(f => { const v = elo - ep + f * ((ehi - elo) + 2 * ep); return `<text x="${pl - 6}" y="${ey(v) + 3}" text-anchor="end" font-size="10" fill="#f87171">${v.toFixed(2)}</text><line x1="${pl}" x2="${W - pr}" y1="${ey(v)}" y2="${ey(v)}" stroke="#1e293b"/>`; }).join('')
+    + (PX.length ? [0, 0.5, 1].map(f => { const v = plo + f * (phi - plo); return `<text x="${W - pr + 6}" y="${py(v) + 3}" font-size="10" fill="#94a3b8">${v.toFixed(0)}</text>`; }).join('') : '');
+  const mons = []; { let m = ''; for (let T = X0; T <= X1; T += 864e5) { const d = new Date(T).toISOString().slice(0, 10), mm = d.slice(0, 7); if (mm !== m && d.slice(8) <= '07') { mons.push(`<text x="${x(d)}" y="${Hh - 8}" font-size="10" fill="#64748b">${d.slice(2, 7).replace('-', '.')}</text>`); } m = mm; } }
+  const dots = R.map(r => `<circle cx="${x(r.d).toFixed(1)}" cy="${ey(r.eps).toFixed(1)}" r="${r.src === 'trend' ? 3.5 : 2.2}" fill="${r.src === 'trend' ? '#0f1623' : '#ef4444'}" stroke="#ef4444" stroke-width="1.2"><title>${r.d} · EPS ${r.eps.toFixed(3)}${r.src === 'trend' ? ' (Yahoo가 준 과거 값)' : ''}${isNum(r.eps_n) ? ' · 애널리스트 ' + r.eps_n + '명' : ''}${isNum(r.up30) ? ` · 30일 상향 ${r.up30}/하향 ${r.dn30 ?? 0}` : ''}</title></circle>`).join('');
+  const chg = n => { const tgt = new Date(Date.parse(last.d) - n * 864e5).toISOString().slice(0, 10); const b = R.filter(r => r.d <= tgt).pop(); return b && b.eps ? (last.eps / b.eps - 1) * 100 : null; };
+  const pct = v => isNum(v) ? `<span class="${v > 0 ? 'text-lime-300' : v < 0 ? 'text-rose-300' : 'text-slate-400'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>` : '<span class="text-slate-600">-</span>';
+  const fB = v => !isNum(v) ? '-' : Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v.toFixed(0);
+  const tbl = cur.map(c => { const L = c.last, rs = c.rs; const ch = n => { const tgt = new Date(Date.parse(L.d) - n * 864e5).toISOString().slice(0, 10); const b = rs.filter(r => r.d <= tgt).pop(); return b && b.eps ? (L.eps / b.eps - 1) * 100 : null; };
+    return `<tr class="border-t border-slate-800 cursor-pointer hover:bg-slate-800/40 ${c.pend === pend ? 'bg-blue-950/40' : ''}" onclick="NT.coTab['${key}']='${c.pend}'; ntShowCompany($('nt-company-page'), ntNode('${co.id}'))">
+      <td class="py-1.5 pr-2 text-slate-200">${NT_EST_LBL[L.label] || L.label || ''} <span class="text-slate-500 text-[10px]">${c.pend.slice(2, 9)} 종료</span></td><td class="text-right font-mono text-white">${L.eps.toFixed(3)}</td>
+      <td class="text-right font-mono text-slate-400 text-[11px]">${isNum(L.eps_lo) ? L.eps_lo.toFixed(2) + '~' + L.eps_hi.toFixed(2) : '-'}</td><td class="text-right font-mono">${pct(ch(7))}</td><td class="text-right font-mono">${pct(ch(30))}</td><td class="text-right font-mono">${pct(ch(90))}</td>
+      <td class="text-right font-mono text-slate-300">${fB(L.rev)}</td><td class="text-right font-mono text-[11px]"><span class="text-lime-300">▲${L.up30 ?? '-'}</span> <span class="text-rose-300">▼${L.dn30 ?? '-'}</span></td><td class="text-right font-mono text-slate-500">${L.eps_n ?? '-'}</td></tr>`; }).join('');
+  body.innerHTML = `<div class="flex flex-wrap items-center gap-1.5 mb-2">${all.filter(p => by[p].length).map(p => `<button onclick="NT.coTab['${key}']='${p}'; ntShowCompany($('nt-company-page'), ntNode('${co.id}'))" class="px-2.5 py-1 rounded-lg text-xs ${p === pend ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:border-blue-600'}">${esc(lbl(p))}</button>`).join('')}</div>
+    <div class="flex flex-wrap items-baseline gap-3 text-sm"><span class="text-slate-400">${esc(lbl(pend))} EPS 컨센서스</span><span class="font-mono text-xl font-bold text-rose-400">${last.eps.toFixed(3)}</span><span class="text-xs">1주 ${pct(chg(7))} · 1개월 ${pct(chg(30))} · 3개월 ${pct(chg(90))}</span>${PX.length ? `<span class="text-xs text-slate-400">주가 <b class="text-slate-200 font-mono">${PX[PX.length - 1][1].toFixed(2)}</b></span>` : ''}</div>
+    <svg viewBox="0 0 ${W} ${Hh}" class="w-full mt-2">${ticks}${pxLine}<path d="${step}" fill="none" stroke="#ef4444" stroke-width="2"/>${dots}${mons.join('')}</svg>
+    <div class="flex flex-wrap gap-4 text-[11px] text-slate-500"><span style="color:#ef4444">━ EPS 컨센서스 (왼쪽 축)</span><span class="text-slate-300">━ 주가 (오른쪽 축)</span><span>○ Yahoo가 준 7·30·60·90일 전 값 · ● 매일 기록한 값</span><span>기록 시작 ${esc(R.find(r => r.src === 'snap')?.d || '-')} · 마지막 ${esc(last.d)}</span></div>
+    <div class="overflow-x-auto mt-4"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">기간</th><th class="text-right font-normal">EPS</th><th class="text-right font-normal">범위</th><th class="text-right font-normal">1주</th><th class="text-right font-normal">1개월</th><th class="text-right font-normal">3개월</th><th class="text-right font-normal">매출 컨센서스</th><th class="text-right font-normal">30일 상향/하향</th><th class="text-right font-normal">애널리스트</th></tr></thead><tbody>${tbl}</tbody></table></div>
+    <div class="text-[10px] text-slate-500 mt-2">출처: Yahoo Finance 컨센서스(조정 EPS, 원천·기준은 Bloomberg BEst와 다를 수 있음). 2026-12부터 매 영업일 장 마감 기준으로 쌓습니다. 기간 행을 누르면 차트가 바뀝니다.</div>`;
+}
+const NT_CO_TABS = [['overview', '개요'], ['table', '실적 표'], ['quarters', '분기별 실적'], ['est', 'EPS 추정치'], ['news', 'News Flow']];
 function ntShowCompany(box, co) {
   NT.showTok = (NT.showTok || 0) + 1; ntClearOtherPages('company');
   const t = ntTicker(co);
@@ -659,6 +709,7 @@ function ntShowCompany(box, co) {
   ntDestroyEditor(); NT.cur = null;
   try { history.replaceState(null, '', `#tab6/company/${co.id}`); } catch (e) {}
   const body = $('nt-co-body');
+  if (tab === 'est') return ntRenderEst(body, co, t);
   if (tab === 'news') {
     const nf = ntKids(co.id).find(n => /^news\s*flow$/i.test((n.title || '').trim()));
     if (nf) {

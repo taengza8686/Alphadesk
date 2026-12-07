@@ -47,3 +47,10 @@ CREATE TABLE IF NOT EXISTS tg_posts (
   created_at TEXT,
   PRIMARY KEY (chat_id, msg_id, node_id)
 );
+-- 07-2 EPS 추정치 차트: Yahoo 컨센서스 일별 기록 (estimates.py가 빌드 때 저장)
+CREATE TABLE IF NOT EXISTS est_hist (
+  ticker TEXT NOT NULL, pend TEXT NOT NULL, d TEXT NOT NULL, label TEXT,
+  eps REAL, eps_lo REAL, eps_hi REAL, eps_n INTEGER, rev REAL, rev_lo REAL, rev_hi REAL, rev_n INTEGER,
+  up7 INTEGER, up30 INTEGER, dn7 INTEGER, dn30 INTEGER, src TEXT,
+  PRIMARY KEY (ticker, pend, d)
+);
