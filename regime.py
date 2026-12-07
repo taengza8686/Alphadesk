@@ -1,4 +1,4 @@
-"""00 Market Spectrum › Risk Regime
+"""00 Market Analysis › Risk Regime
 
 v2 (2026-12)
 - 예측 대상: 방향(1주 상승·국면 전환)은 검증상 예측력이 없어 제거하고, 예측 가능한 '하방 위험'으로 교체.

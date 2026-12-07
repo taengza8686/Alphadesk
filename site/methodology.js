@@ -9,7 +9,7 @@
   const M = {};
 
   // ------------------------------------------------------------ 00 공포 & 탐욕
-  M.fg = { title: '공포 & 탐욕 지수 (AlphaMining 자체 계산)', where: '00 Market Spectrum › 공포 & 탐욕 · 07 Market View 비교선', sections: [
+  M.fg = { title: '공포 & 탐욕 지수 (AlphaMining 자체 계산)', where: '00 Market Analysis › 공포 & 탐욕 · 07 Market View 비교선', sections: [
     ['무엇을 재나', `CNN Fear &amp; Greed Index의 공개된 구성 개념을 근사해, 같은 성격의 지표 6개를 무료 시세로 직접 계산한 0~100 심리 점수입니다. <b>CNN 공식 수치가 아닙니다</b>(CNN 페이지는 이용약관상 수집하지 않음).`],
     ['입력 데이터', L(['S&amp;P 500 지수(^GSPC), VIX(^VIX), 하이일드 채권 ETF(HYG), 7~10년 국채 ETF(IEF) — Yahoo Finance 일별 종가, 최근 3년',
       'AlphaMining 유니버스(Russell 1000 근사) 전 종목의 일별 종가 — 신고가/신저가·50일선 위 비율 계산용'])],
@@ -33,7 +33,7 @@
   ] };
 
   // ------------------------------------------------------------ 00 Risk Regime
-  M.regime = { title: 'Risk Regime — 위험 체감도(0~100) + 하방 위험 예측', where: '00 Market Spectrum › Risk Regime', sections: [
+  M.regime = { title: 'Risk Regime — 위험 체감도(0~100) + 하방 위험 예측', where: '00 Market Analysis › Risk Regime', sections: [
     ['무엇을 재나', '두 부분입니다. ① <b>위험 체감도</b>: 주식·채권·달러·원자재·변동성 시장이 지금 위험 선호/회피 중 어느 쪽인지 14개 지표로 종합한 0~100 점수(50 = 중립)와 4단계 국면. ② <b>하방 위험 예측</b>: S&amp;P 500이 앞으로 1개월 안에 −5%, 3개월 안에 −10% 이상 빠질 확률과 다음 1개월 변동성. 2008~2026년 검증에서 <b>방향(1주 상승·국면 전환) 예측은 단순 평균보다 낫지 않아 제거</b>했고, 예측력이 확인된 하방 위험으로 바꿨습니다(2026-12 v2).'],
     ['입력 데이터', 'Yahoo Finance 일별 종가, 최대 20년: ^GSPC, SPY, RSP, ^VIX, ^VIX3M, ^VVIX, HYG, IEF, DX-Y.NYB(달러지수), ^FVX(5년 금리), HG=F(구리), GC=F(금), SPHB(고베타), SPLV(저변동), XLY(경기소비재), XLP(필수소비재), IWM. 휴장일 차이는 최대 5일까지 직전 값으로 채움.'],
     ['14개 지표 (5개 묶음)', T(['묶음', '지표', '계산', '방향'], [
@@ -241,7 +241,7 @@
 
 
   // ------------------------------------------------------------ 00-1 히트맵
-  M.heatmap = { title: 'S&P 500 구성종목 히트맵 (GICS 섹터 트리맵)', where: '00 Market Spectrum › 히트맵 · 통합 화면 미니 히트맵', sections: [
+  M.heatmap = { title: 'S&P 500 구성종목 히트맵 (GICS 섹터 트리맵)', where: '00 Market Analysis › 히트맵 · 통합 화면 미니 히트맵', sections: [
     ['데이터', L(['구성종목·GICS 섹터·하위산업: Wikipedia "List of S&amp;P 500 companies" 표(빌드 때 확인, 7일 캐시).',
       '등락률·시가총액: AlphaMining 일별 데이터(Yahoo 종가로 직접 계산한 수익률, 시가총액은 Yahoo 값 또는 SEC 발행주식수 × 주가). <b>전 거래일 종가 기준</b>이며 장중 실시간이 아닙니다.',
       'AlphaMining 유니버스(Russell 1000 근사)에 없는 구성종목은 그리지 못하고, 화면 위에 제외 목록을 표시합니다.'])],
