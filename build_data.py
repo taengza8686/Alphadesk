@@ -1954,7 +1954,7 @@ def main() -> None:
         import regime as _rg
         rpx = download_prices(_rg.SYMBOLS, 20)
         lpx = download_prices(_rg.RISK_SYMBOLS, 30)
-        regime = _rg.risk_regime(rpx, _fred_api(["BAA10Y"], 30).get("BAA10Y"), lpx)
+        regime = _rg.risk_regime(rpx, _fred_api(["BAA10Y"], 30).get("BAA10Y"), lpx, _rg.fetch_ebp())
         if regime:
             rk = (regime.get("risk") or {}).get("targets", {})
             print(f"   {regime['asOf']}: {regime['score']} ({regime['phase']}) · "

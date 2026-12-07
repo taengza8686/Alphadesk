@@ -50,8 +50,13 @@ def perf(ret: pd.Series) -> dict:
 def main():
     lpx = download_prices(rg.RISK_SYMBOLS + ["^SP500TR", "^IRX"], 30)
     baa = _fred_api(["BAA10Y"], 30).get("BAA10Y")
-    df = rg.risk_features(lpx, baa)
+    ebp = rg.fetch_ebp()
+    df = rg.risk_features(lpx, baa, ebp)
     P = rg.risk_predictions(df)
+    _full = rg.RISK_MODELS
+    rg.RISK_MODELS = [x for x in _full if x[0] != "ebp"]      # 비교용: EBP 넣기 전(5개)
+    P5 = rg.risk_predictions(df)
+    rg.RISK_MODELS = _full
     spx = df["spx"]
     out = {"from": str(df.index[0].date()), "to": str(df.index[-1].date()), "dataFrom": {k: str(v.index[0].date()) for k, v in lpx.items()},
            "baaFrom": None if baa is None else str(baa.index[0].date())}
@@ -78,6 +83,9 @@ def main():
         row["2011~ 구모델(14개 지표 점수)"] = rg.risk_eval(df, oldp, tgt, kind, h, start="2011-01-01")
         row["구간"] = {lab: rg.risk_eval(df, comb, tgt, kind, h, start=a, end=b)
                      for lab, a, b in [("2008–2013", "2008-01-01", "2013-12-31"), ("2014–2019", "2014-01-01", "2019-12-31"), ("2020–", "2020-01-01", None)]}
+        row["v2 이전(5개, EBP 제외)"] = rg.risk_eval(df, P5[tgt]["comb"], tgt, kind, h)
+        row["구간 · EBP 제외"] = {lab: rg.risk_eval(df, P5[tgt]["comb"], tgt, kind, h, start=a, end=b)
+                              for lab, a, b in [("2008–2013", "2008-01-01", "2013-12-31"), ("2014–2019", "2014-01-01", "2019-12-31"), ("2020–", "2020-01-01", None)]}
         A[tgt] = row
         print(f"::notice title=V2 {tgt}::" + json.dumps({k: ({kk: vv for kk, vv in v.items() if kk != "calib"} if isinstance(v, dict) and "n" in v else v)
                                                        for k, v in row.items() if k != "구간"}, ensure_ascii=False)[:3900])
@@ -123,7 +131,10 @@ def main():
     w_dd = pd.Series(np.where(p3 > thr, 0.5, 1.0), index=p3.index).where(thr.notna())
     F = {}
     st = "2009-03-01"
-    for nm, w in [("매수 후 보유", pd.Series(1.0, index=df.index)), ("예측 변동성 16% 목표 비중", w_vol), ("3개월 위험 상위 20%면 50% 비중", w_dd)]:
+    p35 = P5["dd3m"]["comb"].loc["2008-01-01":]
+    thr5 = p35.expanding(min_periods=252).quantile(0.8).shift(1)
+    w_dd5 = pd.Series(np.where(p35 > thr5, 0.5, 1.0), index=p35.index).where(thr5.notna())
+    for nm, w in [("매수 후 보유", pd.Series(1.0, index=df.index)), ("예측 변동성 16% 목표 비중", w_vol), ("3개월 위험 상위 20%면 50% 비중", w_dd), ("같은 규칙 · EBP 제외", w_dd5)]:
         w = w.reindex(df.index).shift(1)      # 오늘 종가로 계산 → 다음 날 적용
         rr = (w * ret + (1 - w) * rf - w.diff().abs().fillna(0) * 0.0005).loc[st:]
         F[nm] = {**perf(rr), "avgW": r(w.loc[st:].mean() * 100, 1)}

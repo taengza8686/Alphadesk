@@ -5,7 +5,7 @@ v2 (2026-12)
     dd1m  = 향후 21거래일 안에 S&P 500 종가가 오늘 대비 −5% 이하로 내려간 적이 있음
     dd3m  = 향후 63거래일 안에 −10% 이하
     vol1m = 향후 21거래일 실현변동성(연환산)
-- 모델: 변수 하나짜리 모델 5개(실현변동성 HAR · VIX · 200일선 괴리 · Baa 스프레드 3개월 변화 · 금융 난기류)의
+- 모델: 변수 하나짜리 모델 6개(실현변동성 HAR · VIX · 200일선 괴리 · Baa 스프레드 3개월 변화 · 금융 난기류 · EBP(2026-12 추가))의
   예측을 단순 평균(예측 결합, Rapach·Strauss·Zhou 2010). 매년 1월, 목표값이 그 해와 겹치지 않는 과거 데이터로만 재학습.
 - 기존 14개 지표 0~100 점수·4단계 국면은 '현재 위험 체감도'로 유지(백분위는 그날까지의 최근 3년 기준).
 """
@@ -226,7 +226,7 @@ def forecast(bk: pd.DataFrame, total: pd.Series, spx: pd.Series, test_from: str 
     return out
 
 
-def risk_regime(px: dict, baa: pd.Series | None = None, longpx: dict | None = None) -> dict | None:
+def risk_regime(px: dict, baa: pd.Series | None = None, longpx: dict | None = None, ebp: pd.DataFrame | None = None) -> dict | None:
     raw, spx = build_raw(px)
     pct, bk, total = scores(raw)
     tv = total.dropna()
@@ -267,7 +267,7 @@ def risk_regime(px: dict, baa: pd.Series | None = None, longpx: dict | None = No
             pstat.append({"phase": nm, "days": int(len(f)), "share": round(len(f) / max(1, ph.notna().sum()) * 100, 1),
                           "dd1m": round(float((f <= -0.05).mean()) * 100, 1), "mdd": round(float(f.clip(upper=0).mean()) * 100, 2)})
     try:
-        risk = risk_forecast(longpx or px, baa)
+        risk = risk_forecast(longpx or px, baa, ebp)
     except Exception as ex:  # noqa: BLE001
         print("   하방 위험 모델 실패:", str(ex)[:150])
         risk = None
@@ -291,7 +291,23 @@ RISK_MODELS = [
     ("trend", "200일선 괴리", ["trend"], "S&P 500 ÷ 200일 이동평균 − 1"),
     ("credit3m", "신용 스프레드 3개월 변화", ["credit3m"], "Baa 회사채 − 10년 국채(FRED BAA10Y)"),
     ("turb", "금융 난기류", ["turb"], "Kritzman·Li(2010) — 섹터 9개 수익률의 마할라노비스 거리"),
+    ("ebp", "초과채권프리미엄 (EBP)", ["ebp"], "Gilchrist·Zakrajšek(2012) — 연준 FEDS Notes 월별 CSV"),
 ]
+EBP_URL = "https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv"
+
+
+def fetch_ebp() -> pd.DataFrame | None:
+    """연준 EBP(월별). 연구 산출물이라 예고 없이 지연·수정될 수 있음."""
+    import io, requests
+    try:
+        r = requests.get(EBP_URL, timeout=30, headers={"User-Agent": "Mozilla/5.0 (AlphaMining)"})
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text))
+        df["date"] = pd.to_datetime(df["date"])
+        return df.set_index("date")[["ebp", "gz_spread"] + (["est_prob"] if "est_prob" in df else [])].astype(float)
+    except Exception as ex:  # noqa: BLE001
+        print("   EBP 수신 실패:", str(ex)[:120])
+        return None
 RISK_TARGETS = [  # key, 시계(거래일), 기준, 종류, 이름
     ("dd1m", 21, -0.05, "logit", "1개월 안 −5% 하락"),
     ("dd3m", 63, -0.10, "logit", "3개월 안 −10% 하락"),
@@ -299,7 +315,7 @@ RISK_TARGETS = [  # key, 시계(거래일), 기준, 종류, 이름
 ]
 
 
-def risk_features(px: dict, baa: pd.Series | None = None) -> pd.DataFrame:
+def risk_features(px: dict, baa: pd.Series | None = None, ebp: pd.DataFrame | None = None) -> pd.DataFrame:
     """예측 변수 + 목표값. 모든 변수는 그날 종가까지의 정보만 사용."""
     spx = _close(px, "^GSPC")
     if spx is None:
@@ -321,6 +337,14 @@ def risk_features(px: dict, baa: pd.Series | None = None) -> pd.DataFrame:
         df["credit3m"] = b - b.shift(63)
     else:
         df["credit"] = df["credit3m"] = np.nan
+    # EBP: M월 값은 M+2월 1일부터 사용(실제로 12월 초에 10월 값까지 공개됨 → 발표 시차 반영)
+    if ebp is not None and len(ebp):
+        e = ebp["ebp"].dropna()
+        e.index = [d + pd.offsets.MonthBegin(2) for d in e.index.to_period("M").to_timestamp()]
+        df["ebp"] = e.reindex(idx.union(e.index)).ffill().reindex(idx)
+        df["ebpMonth"] = pd.Series([(d - pd.offsets.MonthBegin(2)).strftime("%Y-%m") for d in e.index], index=e.index).reindex(idx.union(e.index)).ffill().reindex(idx)
+    else:
+        df["ebp"] = np.nan; df["ebpMonth"] = None
     secs = {s: _close(px, s) for s in SECT}
     if all(v is not None for v in secs.values()):
         sec = pd.DataFrame({s: np.log(v / v.shift(1)) for s, v in secs.items()}).reindex(idx)
@@ -422,8 +446,8 @@ def risk_predictions(df: pd.DataFrame) -> dict:
     return out
 
 
-def risk_forecast(px: dict, baa: pd.Series | None = None) -> dict | None:
-    df = risk_features(px, baa)
+def risk_forecast(px: dict, baa: pd.Series | None = None, ebp: pd.DataFrame | None = None) -> dict | None:
+    df = risk_features(px, baa, ebp)
     P = risk_predictions(df)
     last = df.index[-1]
     out = {"asOf": str(last.date()), "targets": {}, "models": [{"key": k, "name": n, "src": s} for k, n, _f, s in RISK_MODELS],
@@ -458,6 +482,9 @@ def risk_forecast(px: dict, baa: pd.Series | None = None) -> dict | None:
     out["inputs"] = {"vix": r1(math.exp(x["vix"]), 2) if np.isfinite(x["vix"]) else None,
                      "rv22": r1(math.exp(x["rv22"]), 1) if np.isfinite(x["rv22"]) else None,
                      "trend": r1(x["trend"] * 100, 2), "credit": r1(x["credit"], 2), "credit3m": r1(x["credit3m"], 2),
+                     "ebp": r1(x["ebp"], 2) if np.isfinite(x.get("ebp", np.nan)) else None, "ebpMonth": x.get("ebpMonth"),
+                     "ebpPct": r1((df["ebp"].dropna().drop_duplicates() <= x["ebp"]).mean() * 100) if np.isfinite(x.get("ebp", np.nan)) else None,
+                     "recProb": r1(float(ebp["est_prob"].dropna().iloc[-1]) * (100 if ebp["est_prob"].dropna().iloc[-1] <= 1 else 1)) if ebp is not None and "est_prob" in ebp and ebp["est_prob"].notna().any() else None,
                      "turbPct": r1((df["turbRaw"].dropna() <= x["turbRaw"]).mean() * 100) if np.isfinite(x.get("turbRaw", np.nan)) else None}
     out["dataFrom"] = {k: (str(df[f].dropna().index[0].date()) if df[f].notna().any() else None) for k, _n, f0, _s in RISK_MODELS for f in [f0[-1]]}
     return out

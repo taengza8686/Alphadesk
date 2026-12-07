@@ -24,8 +24,7 @@ jobs:
           path: .cache/insider
           key: insider-${{ github.run_id }}
           restore-keys: insider-
-      - run: python research/turning_points.py
-        timeout-minutes: 90
+      - run: python research/regime_v2.py
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
