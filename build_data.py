@@ -1365,11 +1365,21 @@ def diff_block(level: pd.Series, mult: float = 100) -> dict:
     return {k: (None if v is None else round(v, 1)) for k, v in out.items()}
 
 
+LONG_YEARS = 31   # 01-5 차트 긴 이력(10·20·30년) — 5년 이전은 주간(금요일 마지막 값)으로 줄여 저장
+
+
+def _weekly_hist(ser: pd.Series, dec: int) -> dict:
+    w = ser.resample("W-FRI").last().dropna()
+    w = w[w.index >= pd.Timestamp.today() - pd.DateOffset(years=LONG_YEARS)]
+    return {"d": [d.strftime("%Y-%m-%d") for d in w.index], "c": [round(float(x), max(dec, 2) + 1) for x in w]}
+
+
 def macro_block(years: int = 5) -> dict | None:
     ysyms = [m[4] for m in MACRO if m[3] == "yahoo"]
     fids = [m[4] for m in MACRO if m[3] == "fred"]
-    px = download_prices(ysyms + list(FRED_FALLBACK.values()), years, equity=False)   # 선물·환율은 24시간 거래라 그대로
+    px = download_prices(ysyms + list(FRED_FALLBACK.values()), LONG_YEARS, equity=False)   # 선물·환율은 24시간 거래라 그대로
     fr = fred_series(fids)
+    frL = _fred_api(fids, LONG_YEARS)        # 긴 이력(최근 구간은 공식 출처 fr 우선, 그 이전만 FRED로 이어 붙임)
     cut = pd.Timestamp.today() - pd.DateOffset(years=years)
     items, calc_src = [], {}
     for key, name, grp, src, sym, unit, kind, dec in MACRO:
@@ -1383,6 +1393,11 @@ def macro_block(years: int = 5) -> dict | None:
         elif src == "fred":
             ser = fr.get(sym)
             used_src = getattr(ser, "attrs", {}).get("src") or f"FRED {sym}"
+            lg = frL.get(sym)
+            if ser is not None and len(ser) and lg is not None and len(lg) and lg.index[0] < ser.index[0]:
+                ser = pd.concat([lg[lg.index < ser.index[0]], ser])
+            elif (ser is None or not len(ser)) and lg is not None and len(lg):
+                ser, used_src = lg, f"FRED {sym}"
             if (ser is None or len(ser) < 30) and FRED_FALLBACK.get(sym):
                 fb = px.get(FRED_FALLBACK[sym])
                 if fb is not None and len(fb):
@@ -1398,17 +1413,19 @@ def macro_block(years: int = 5) -> dict | None:
                 warn(f"Macro 지표 데이터 없음: {name} ({sym})")
             items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src or sym, "last": None})
             continue
-        ser = ser[ser.index >= cut]
-        ser = ser[~ser.index.duplicated(keep="last")]
+        ser = ser[~ser.index.duplicated(keep="last")].sort_index()
         if key in MACRO_SCALE:
             ser = ser * MACRO_SCALE[key]
-        calc_src[key] = ser
+        calc_src[key] = ser                       # 계산 지표(금리차 등)도 긴 이력으로
+        full = ser
+        ser = ser[ser.index >= cut]
         chg = diff_block(ser) if kind in ("yield", "spread") else diff_block(ser, 1) if kind == "amount" else returns_block(ser)
         if key == "TGA":
             chg["r1D"] = None   # 주간 자료(수요일 기준 주평균) → 1D 없음, 1W = 직전 주 대비
         items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src,
                       "asOf": ser.index[-1].strftime("%Y-%m-%d"), "last": round(float(ser.iloc[-1]), max(dec, 2)), "chg": chg,
-                      "hist": {"d": [d.strftime("%Y-%m-%d") for d in ser.index], "c": [round(float(x), max(dec, 2) + 1) for x in ser]}})
+                      "hist": {"d": [d.strftime("%Y-%m-%d") for d in ser.index], "c": [round(float(x), max(dec, 2) + 1) for x in ser]},
+                      **({"histL": _weekly_hist(full, dec)} if full.index[0] < cut - pd.Timedelta(days=180) else {})})
     ok = sum(1 for x in items if x.get("last") is not None)
     print(f"   Macro 지표 {ok}/{len(items)}개")
     return {"generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "items": items}

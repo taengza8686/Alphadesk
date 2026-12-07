@@ -1632,8 +1632,18 @@
   }
 
   // ---------------------------------------------------------------- 01-5 Macro Market
-  let MACRO = null, macKey = 'WTI', macRange = '1Y';
-  const MAC_RANGES = [['1M', 1], ['3M', 3], ['6M', 6], ['1Y', 12], ['3Y', 36], ['5Y', 60]];
+  let MACRO = null, macKey = 'WTI', macRange = '1Y', macMonths = 12;
+  const MAC_RANGES = [['1M', 1], ['3M', 3], ['6M', 6], ['1Y', 12], ['3Y', 36], ['5Y', 60], ['10Y', 120], ['20Y', 240], ['30Y', 360]];
+  // 차트 휠 줌: 아래로 스크롤 = 기간 늘림, 위로 = 기간 줄임 (오른쪽 끝=최신 고정)
+  function wheelZoom(svg, get, set, minM, maxM, redraw) {
+    let raf = 0;
+    svg.onwheel = e => { e.preventDefault();
+      const f = Math.pow(1.0015, Math.max(-300, Math.min(300, e.deltaY)));
+      set(Math.max(minM, Math.min(maxM, get() * f)));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+  }
+  const spanTxt = m => m < 1 ? `${Math.max(1, Math.round(m * 30))}일` : m < 12 ? `${Math.round(m)}개월` : `${(m / 12).toFixed(m < 36 ? 1 : 0)}년`;
+  const ZOOM_HINT = '<span class="text-[10px] text-slate-500">차트 위에서 스크롤 ↓ 기간 늘리기 · ↑ 줄이기</span>';
   async function renderMacro() {
     if (!MACRO) {
       $('mac-tbody').innerHTML = '<tr><td colspan="11" class="py-8 text-center text-slate-500">불러오는 중…</td></tr>';
@@ -1663,11 +1673,14 @@
     $('mac-name').textContent = x.name; $('mac-src').textContent = x.source || '';
     $('mac-last').textContent = fmtV(x, x.last) + (isBp(x) || isAmt(x) ? '' : ' ' + x.unit);
     $('mac-chg').innerHTML = `1D ${fmtC(x, x.chg?.r1D)} · 1M ${fmtC(x, x.chg?.r1M)} · YTD ${fmtC(x, x.chg?.rYTD)}`;
-    $('mac-asof').textContent = `${x.asOf} 기준`;
-    $('mac-range').innerHTML = MAC_RANGES.map(([k]) => `<button onclick="macRange='${k}'; renderMacro()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === macRange ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
-    const months = MAC_RANGES.find(r => r[0] === macRange)[1];
+    const HS = x.histL || x.hist, maxM = Math.max(1, (Date.parse(x.hist.d[x.hist.d.length - 1]) - Date.parse(HS.d[0])) / (30.44 * 864e5));
+    if (macMonths > maxM) macMonths = maxM;
+    const months = macMonths;
+    $('mac-asof').innerHTML = `${esc(x.asOf)} 기준 · 표시 ${spanTxt(months)} ${ZOOM_HINT}`;
+    $('mac-range').innerHTML = MAC_RANGES.filter(([, m]) => m <= maxM * 1.08 || m <= 60).map(([k, m]) => `<button onclick="macRange='${k}'; macMonths=${m}; renderMacro()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === macRange && Math.abs(macMonths - m) < 0.01 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
+    const SRC = months > 60 && x.histL ? x.histL : x.hist;   // 5년 넘는 구간은 주간 이력
     $('mac-ma').innerHTML = maBarHtml('mac');
-    const R = resampleTF(x.hist.d, [x.hist.c], maTf('mac')), maL = maLines(R.s[0]);
+    const R = resampleTF(SRC.d, [SRC.c], SRC === x.histL && maTf('mac') === 'D' ? 'W' : maTf('mac')), maL = maLines(R.s[0]);
     const end = new Date(R.d[R.d.length - 1] + 'T00:00:00Z'); end.setUTCMonth(end.getUTCMonth() - months);
     const st = end.toISOString().slice(0, 10);
     let i0 = R.d.findIndex(d => d >= st); if (i0 < 0) i0 = 0;
@@ -1693,10 +1706,11 @@
       tip.innerHTML = `${D[k]} · <b>${fmtV(x, C[k])}</b> · 구간 ${chg}${maTxt}`; tip.classList.remove('hidden');
       tip.style.left = Math.min(r.width - 380, Math.max(0, X(k) / W * r.width + 10)) + 'px'; tip.style.top = '8px'; };
     svg.onmouseleave = () => { tip.classList.add('hidden'); $('mac-cross')?.setAttribute('visibility', 'hidden'); $('mac-dot')?.setAttribute('visibility', 'hidden'); };
+    wheelZoom(svg, () => macMonths, v => { macMonths = v; macRange = ''; }, 0.5, maxM, renderMacro);
   }
 
   // ---------------------------------------------------------------- 01-6 Macro Indices (미국 경제지표)
-  const MI = { data: null, key: 'GDP', mode: 'c1', range: '5Y', open: new Set(['GDP']) };
+  const MI = { data: null, key: 'GDP', mode: 'c1', range: '5Y', months: 60, open: new Set(['GDP']) };
   const MI_FREQ = { M: ['MoM', 'YoY'], Q: ['QoQ 연율', 'YoY'], W: ['WoW', 'YoY'] };
   function miFlat() { const out = []; (MI.data?.groups || []).forEach(g => g.items.forEach(it => { out.push(it); (it.children || []).forEach(c => out.push(Object.assign(c, { parent: it.key, freq: it.freq }))); })); return out; }
   function miVal(x, v) { if (!isNum(v)) return '-'; const d = x.dec ?? 1; const t = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -1739,14 +1753,17 @@
     $('mi-name').textContent = x.name; $('mi-src').textContent = `${x.src} ${x.sid}`;
     $('mi-last').textContent = miVal(x, x.last) + (x.kind === 'rate' ? '' : ' ' + x.unit);
     $('mi-chg').innerHTML = `${l1} ${miChgHtml(x, x.chg, 'c1')} · ${l2} ${miChgHtml(x, x.yoy, 'cy')}`;
-    $('mi-asof').textContent = `${miPeriod(x, x.asOf)} 기준`;
     const modes = [['level', '수준'], ['c1', l1], ['cy', l2]];
     $('mi-mode').innerHTML = modes.map(([k, l]) => `<button onclick="MI.mode='${k}';renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.mode ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
-    $('mi-range').innerHTML = ['2Y', '5Y', '10Y'].map(k => `<button onclick="MI.range='${k}';renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.range ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
-    const yrs = +MI.range.replace('Y', ''), st = new Date(Date.parse(x.asOf) - yrs * 365.25 * 864e5).toISOString().slice(0, 10);
+    const miMax = Math.max(12, (Date.parse(x.hist.d[x.hist.d.length - 1]) - Date.parse(x.hist.d[0])) / (30.44 * 864e5)), miMin = x.freq === 'Q' ? 24 : x.freq === 'W' ? 3 : 12;
+    if (MI.months > miMax) MI.months = miMax;
+    $('mi-range').innerHTML = ['2Y', '5Y', '10Y', '20Y', '30Y'].filter(k => +k.replace('Y', '') * 12 <= miMax * 1.08 || k === '2Y').map(k => `<button onclick="MI.range='${k}';MI.months=${+k.replace('Y', '') * 12};renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.range && Math.abs(MI.months - +k.replace('Y', '') * 12) < 0.01 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
+    $('mi-asof').innerHTML = `${esc(miPeriod(x, x.asOf))} 기준 · 표시 ${spanTxt(MI.months)} ${ZOOM_HINT}`;
+    const st = new Date(Date.parse(x.hist.d[x.hist.d.length - 1]) - MI.months * 30.44 * 864e5).toISOString().slice(0, 10);
     const arr = MI.mode === 'level' ? x.hist.v : MI.mode === 'c1' ? x.hist.c1 : x.hist.cy;
     const pts = x.hist.d.map((d, i) => [d, arr[i]]).filter(p => p[0] >= st && isNum(p[1]));
     const svg = $('mi-chart'), tip = $('mi-tip');
+    wheelZoom(svg, () => MI.months, v => { MI.months = v; MI.range = ''; }, miMin, miMax, renderMacroInd);
     if (pts.length < 2) { svg.innerHTML = '<text x="450" y="150" text-anchor="middle" fill="#64748b" font-size="13">표시할 기간 데이터가 부족합니다</text>'; return; }
     const W = 900, H = 300, pl = 62, pr = 10, pt = 10, pb = 24, n = pts.length, V = pts.map(p => p[1]);
     const bars = MI.mode === 'c1';
@@ -1769,6 +1786,7 @@
       tip.innerHTML = `${miPeriod(x, pts[k][0])} · <b>${miVal(x, x.hist.v[i])}</b> · ${l1} ${miChgTxt(x, x.hist.c1[i], 'c1') || '-'} · ${l2} ${miChgTxt(x, x.hist.cy[i], 'cy') || '-'}`;
       tip.classList.remove('hidden'); tip.style.left = Math.min(rc.width - 360, Math.max(0, X(k) / W * rc.width + 10)) + 'px'; tip.style.top = '8px'; };
     svg.onmouseleave = () => { tip.classList.add('hidden'); $('mi-cross')?.setAttribute('visibility', 'hidden'); };
+    wheelZoom(svg, () => MI.months, v => { MI.months = v; MI.range = ''; }, miMin, miMax, renderMacroInd);
   }
   function miPick(key, toggle) { if (toggle && MI.key === key) { MI.open.has(key) ? MI.open.delete(key) : MI.open.add(key); } else if (toggle) MI.open.add(key); MI.key = key; renderMacroInd(); }
 

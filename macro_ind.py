@@ -133,7 +133,7 @@ INDICATORS = [
     ]),
 ]
 
-YEARS = 12
+YEARS = 31   # 01-6 차트 최대 30년
 UA = {"User-Agent": "AlphaMining/1.0 (personal dashboard)"}
 
 
