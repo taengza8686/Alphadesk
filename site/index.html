@@ -1337,7 +1337,7 @@
       <div class="flex flex-wrap gap-4 text-[11px] text-slate-500 mt-1"><span style="color:#fb923c">━ 1개월 안 −5% 하락 확률</span><span style="color:#f43f5e">━ 3개월 안 −10% 하락 확률</span><span>━ S&P 500 (오른쪽 축)</span></div>`;
   }
   function rkPanel(K) {
-    const T = K?.targets || {};
+    const T = K?.targets || {}, I = K?.inputs || {};
     if (!T.dd1m && !T.dd3m) return '<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 text-slate-400 text-sm">하방 위험 예측 데이터가 아직 없습니다. 다음 자동 갱신 때 계산됩니다.</div>';
     const card = (t, sub) => { if (!t) return ''; const [lv, lc] = rkLevel(t.ratio);
       return `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${esc(t.name)}</div>
@@ -1355,7 +1355,6 @@
         return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2"><div class="text-slate-200">${esc(m.name)}</div><div class="text-[10px] text-slate-500">${esc(RK_MODEL_DESC[m.key] || '')}</div></td>${g(T.dd1m, '%')}${g(T.dd3m, '%')}${g(T.vol1m, '%')}</tr>`; }).join('')}
       <tr class="border-t border-slate-700 font-bold"><td class="py-1.5 text-white">평균 = 최종 예측</td><td class="text-right font-mono text-white">${isNum(T.dd1m?.p) ? T.dd1m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(T.dd3m?.p) ? T.dd3m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(V?.vol) ? V.vol.toFixed(1) : '-'}%</td></tr></tbody></table>
       <div class="text-[10px] text-slate-500 mt-1">빨강 = 평소의 1.25배 이상, 초록 = 0.75배 이하. 한 변수만 튀면 평균이 덜 움직이도록 일부러 결합합니다.${isNum(I.ebp) ? ` 참고(계산에는 미포함): 연준 EBP ${I.ebp > 0 ? '+' : ''}${I.ebp}%p${isNum(I.ebpPct) ? ` · 1973년 이후 하위 ${I.ebpPct.toFixed(0)}%` : ''}${isNum(I.recProb) ? ` · 연준 모델 12개월 내 경기침체 확률 ${I.recProb.toFixed(0)}%` : ''}.` : ''}</div>`;
-    const I = K.inputs || {};
     const inputs = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center mt-3">${[['VIX', I.vix, ''], ['22일 실현변동성', I.rv22, '%'], ['200일선 괴리', I.trend, '%'], ['Baa 스프레드 3개월', I.credit3m, '%p'], ['난기류 백분위', I.turbPct, ''], [`EBP 참고 (${I.ebpMonth || '-'})`, I.ebp, '%p']].map(([n, v, u]) => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[10px] text-slate-500">${n}</div><div class="font-mono text-sm text-white">${isNum(v) ? (u === '%p' && v > 0 ? '+' : '') + v + u : '-'}</div></div>`).join('')}</div>`;
     const vr = (k, nm) => { const v = T[k]?.val; if (!v) return '';
       const good = k === 'vol1m' ? isNum(v.r2) && v.r2 > 5 : isNum(v.skill) && v.skill > 1 && isNum(v.auc) && v.auc > 0.55;
