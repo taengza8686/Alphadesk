@@ -91,7 +91,7 @@ def _scenarios(c: pd.Series, w: float, n_now: float, vol_now: float) -> dict:
     return out
 
 
-def cta_flows(px: dict) -> dict | None:
+def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
     rows, cross, hist_parts, spx_hist = [], [], {}, None
     for sym, name, region, w in EQUITY:
         c = _close(px, sym)
@@ -144,9 +144,26 @@ def cta_flows(px: dict) -> dict | None:
     for lab in ("w1", "m1"):
         agg[lab] = {k: {"global": round(sum(r["flows"][lab][k] for r in rows), 1),
                         "us": round(sum(r["flows"][lab][k] for r in rows if r["region"] == "미국"), 1)} for k in ("flat", "up1", "dn1", "up2", "dn2")}
+    # CFTC 레버리지 펀드 순포지션과 모델 노출 비교(주 단위, 최근 2년)
+    if cot:
+        msym = {"ES": "^GSPC", "NQ": "^NDX", "RTY": "^RUT"}
+        for m in cot.get("markets", []):
+            sym = msym.get(m["key"])
+            if sym not in hist_parts:
+                continue
+            dd = pd.to_datetime(m["hist"]["d"])
+            mod = hist_parts[sym].reindex(hist_parts[sym].index.union(dd)).ffill().reindex(dd)
+            m["hist"]["model"] = [None if pd.isna(x) else round(float(x), 1) for x in mod]
+            lv = pd.Series(m["hist"]["levUsd"], index=dd, dtype=float)
+            j = pd.DataFrame({"m": mod, "l": lv}).dropna().iloc[-104:]
+            if len(j) > 30:
+                m["corrLvl"] = round(float(j["m"].corr(j["l"])), 2)
+                m["corrChg"] = round(float(j["m"].diff().corr(j["l"].diff())), 2)
+                m["corrN"] = int(len(j))
+            m["modelNow"] = round(float(hist_parts[sym].iloc[-1]), 1)
     gh = gsum.iloc[-504:]
     return {"asOf": max(r["asOf"] for r in rows), "assets": rows, "cross": cross, "total": tot, "agg": agg,
             "hist": {"spx": spx_hist,
                      "global": {"d": [d.strftime("%Y-%m-%d") for d in gh.index], "n": [round(float(x), 1) for x in gh],
                                 "us": [round(float(x), 1) for x in us.reindex(gh.index)]}},
-            "assume": {"aum": AUM, "divers": DIVERS, "eqRisk": EQ_RISK, "tgtVol": TGT_VOL, "volWin": VOL_WIN, "horizons": list(H)}}
+            "cot": cot, "assume": {"aum": AUM, "divers": DIVERS, "eqRisk": EQ_RISK, "tgtVol": TGT_VOL, "volWin": VOL_WIN, "horizons": list(H)}}

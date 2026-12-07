@@ -9,7 +9,7 @@
   const fmtPx = v => !isNum(v) ? '-' : v >= 1000 ? v.toLocaleString(undefined, { maximumFractionDigits: 0 }) : v.toFixed(v < 20 ? 3 : 2);
   const sigChip = v => { const c = v > 0.33 ? '#22c55e' : v > 0 ? '#86efac' : v > -0.33 ? '#fca5a5' : '#ef4444';
     return `<span class="inline-block w-12 text-center rounded font-mono text-[11px] py-0.5" style="background:${c}22;color:${c}">${v > 0 ? '+' : ''}${v.toFixed(2)}</span>`; };
-  let CTA_SEL = '^GSPC';
+  let CTA_SEL = '^GSPC', COT_SEL = 'ES';
 
   function lineChart(series, opt = {}) {
     const W = 900, H = opt.h || 220, pl = 54, pr = 14, pt = 10, pb = 22, d = series[0].d, n = d.length;
@@ -60,6 +60,24 @@
       ${['p20', 'p120', 'p250'].map(k => `<td class="text-right font-mono"><div class="text-slate-300">${fmtPx(a.pivots[k])}</div><div class="text-[10px] ${a.dist[k] >= 0 ? 'text-lime-300' : 'text-rose-300'}">${a.dist[k] > 0 ? '+' : ''}${a.dist[k]}%</div></td>`).join('')}
       <td class="text-right font-mono ${a.S > 0.33 ? 'text-lime-300' : a.S < -0.33 ? 'text-rose-300' : 'text-slate-300'}">${a.S > 0.33 ? '롱' : a.S < -0.33 ? '숏' : '중립'} ${Math.round(a.S * 100)}%</td></tr>`;
     const hs = D.hist?.spx, hg = D.hist?.global;
+    const C = D.cot, cm = C ? (C.markets.find(m => m.key === COT_SEL) || C.markets[0]) : null;
+    const num = v => isNum(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString() : '-';
+    const corrTxt = v => !isNum(v) ? '-' : `<span class="${v >= 0.5 ? 'text-lime-300' : v >= 0.2 ? 'text-amber-300' : 'text-slate-400'}">${v.toFixed(2)}</span>`;
+    const cotPanel = !C ? '' : `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><div class="text-sm font-bold text-white">실제 공시 포지션 비교 · CFTC COT 레버리지 펀드</div><div class="text-[11px] text-slate-500">${esc(C.src)} · 화요일 ${esc(C.asOf)} 기준(금요일 공개) · 행을 누르면 아래 차트가 바뀝니다</div></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs mt-2"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">선물</th><th class="text-right font-normal">레버리지 펀드 순포지션</th><th class="text-right font-normal">1주 변화</th><th class="text-right font-normal">3년 백분위</th><th class="text-right font-normal">자산운용사 순포지션</th><th class="text-right font-normal">모델 CTA 노출</th><th class="text-right font-normal" title="최근 2년 주간 데이터, 모델 노출과 레버리지 펀드 순포지션($) 상관">상관 수준 / 주간 변화</th></tr></thead>
+      <tbody>${C.markets.map(m => `<tr class="border-t border-slate-800 cursor-pointer hover:bg-slate-800/40 ${m.key === cm.key ? 'bg-blue-950/40' : ''}" onclick="cotPick('${m.key}')">
+        <td class="py-1.5 pr-2 text-slate-200">${esc(m.name)}<div class="text-[10px] text-slate-500">미결제약정 ${m.oi.toLocaleString()} · 순포지션/OI ${m.levPctOI}%</div></td>
+        <td class="text-right font-mono"><div class="${col(m.lev)}">${num(m.lev)}계약</div><div class="text-[10px] ${col(m.levUsd)}">${bn(m.levUsd)}</div></td>
+        <td class="text-right font-mono"><div class="${col(m.levChg)}">${num(m.levChg)}</div><div class="text-[10px] ${col(m.levUsdChg)}">${bn(m.levUsdChg)}</div></td>
+        <td class="text-right font-mono text-slate-300">${m.pct}%</td>
+        <td class="text-right font-mono ${col(m.amUsd)}">${bn(m.amUsd)}</td>
+        <td class="text-right font-mono ${col(m.modelNow)}">${isNum(m.modelNow) ? bnPlain(m.modelNow) : '<span class="text-slate-600">-</span>'}</td>
+        <td class="text-right font-mono">${corrTxt(m.corrLvl)} / ${corrTxt(m.corrChg)}</td></tr>`).join('')}</tbody></table></div>
+      ${cm && cm.hist.model ? `<div class="mt-3 text-[11px] text-slate-400">${esc(cm.name)} · 모델 CTA 노출 vs 레버리지 펀드 순포지션 (10억$, 주간)</div>` + lineChart([{ name: '레버리지 펀드 순포지션(CFTC)', v: cm.hist.levUsd.slice(-104), c: '#f59e0b' }, { name: '모델 CTA 노출', v: cm.hist.model.slice(-104), c: '#60a5fa' }].map(x => ({ ...x, d: cm.hist.d.slice(-104) })), { zero: 1, fmt: v => v.toFixed(0) })
+        : cm ? `<div class="mt-3 text-[11px] text-slate-400">${esc(cm.name)} · 레버리지 펀드 순포지션 (10억$, 주간)</div>` + lineChart([{ name: '레버리지 펀드', v: cm.hist.levUsd.slice(-156), c: '#f59e0b' }].map(x => ({ ...x, d: cm.hist.d.slice(-156) })), { zero: 1, fmt: v => v.toFixed(0) }) : ''}
+      <div class="text-[10px] text-slate-500 mt-2">레버리지 펀드 = 헤지펀드·CTA 등 투기 자금 전체(CTA만이 아님). 주식 롱·숏 헤지나 베이시스 거래 때문에 지수선물에서는 평소 순매도인 경우가 많아, <b>수준보다 주간 변화의 방향</b>을 모델과 비교하는 것이 적절합니다. 계약 수 × 승수(S&P·Russell $50, Nasdaq $20, 10년물 $1,000) × 해당일 가격으로 금액 환산.</div>
+    </div>`;
     root.innerHTML = `
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
       <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">Projected CTA Flows</h3>${typeof methBtn === 'function' ? methBtn('cta') : ''}</div>
@@ -73,6 +91,7 @@
       <div class="mt-5"><div class="flex flex-wrap items-baseline justify-between gap-2"><div class="text-sm font-bold text-white">시나리오별 예상 매매 (글로벌 주식, 미국은 아래 작은 글씨)</div><div class="text-[11px] text-slate-500">${sigTxt} · 기간 동안 일정하게 움직인다고 가정</div></div>
         <div class="overflow-x-auto"><table class="w-full text-xs mt-1"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">기간</th><th class="text-right font-normal">보합</th><th class="text-right font-normal">상승 +1σ</th><th class="text-right font-normal">하락 −1σ</th><th class="text-right font-normal">강한 상승 +2σ</th><th class="text-right font-normal">강한 하락 −2σ</th></tr></thead><tbody>${scen('w1')}${scen('m1')}</tbody></table></div></div>
     </div>
+    ${cotPanel}
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
       <div class="text-sm font-bold text-white">지수별 신호·트리거 레벨</div>
       <div class="text-[11px] text-slate-500 mb-2">신호 = 단기(20일)·중기(120일)·장기(250일) −1~+1 · 트리거 = 내일 종가가 이 값을 지나면 그 기간 신호의 부호가 바뀜(아래 % = 현재가와의 거리) · 행을 누르면 아래 차트가 바뀝니다</div>
@@ -91,4 +110,5 @@
     <div class="text-[11px] text-slate-500">가정: 추세추종 운용자산 $${D.assume.aum}bn · 분산 배수 ${D.assume.divers} · 주식 위험비중 ${Math.round(D.assume.eqRisk * 100)}% · 목표변동성 ${Math.round(D.assume.tgtVol * 100)}% · 변동성 ${D.assume.volWin}일. 금액은 가정에 비례하므로 <b>방향·트리거 위치·상대 크기</b> 위주로 보세요. 데이터: Yahoo Finance 지수·선물 종가.</div>`;
   };
   window.ctaPick = function (sym) { CTA_SEL = sym; window.renderCTA(); };
+  window.cotPick = function (k) { COT_SEL = k; window.renderCTA(); };
 })();

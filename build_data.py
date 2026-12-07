@@ -2005,13 +2005,23 @@ def main() -> None:
     cta = None
     try:
         import cta as _cta
-        cta = _cta.cta_flows(download_prices(_cta.SYMBOLS, 6, equity=False))
+        cpx = download_prices(_cta.SYMBOLS, 6, equity=False)
+        cot = None
+        try:
+            import cot as _cot
+            cot = _cot.cot_positions(cpx, 3, warn)
+            if cot:
+                print("   CFTC COT: " + ", ".join(f"{m['key']} 레버리지 펀드 {m['lev']:+,}계약({m['levUsd']}억$×10)" for m in cot["markets"]) + f" · 기준 {cot['asOf']} · {cot['src']}")
+        except Exception as ex:  # noqa: BLE001
+            warn(f"CFTC COT 실패: {str(ex)[:120]}")
+        cta = _cta.cta_flows(cpx, cot)
         if cta:
             t_ = cta["total"]; a_ = cta["agg"]
             print(f"   {cta['asOf']}: 글로벌 주식 노출 {t_['global']}억$×10 (미국 {t_['us']}) · 5년 백분위 {t_['pctile5y']} · 1개월 하락(−2σ) {a_['m1']['dn2']['global']}")
             sp = next((x for x in cta["assets"] if x["sym"] == "^GSPC"), None)
             print("::notice title=CTA::" + json.dumps({"asOf": cta["asOf"], "total": t_, "m1": a_["m1"], "w1": a_["w1"],
-                  "spx": sp and {k: sp[k] for k in ("px", "S", "notional", "pivots", "dist")}, "n": len(cta["assets"]), "cross": len(cta["cross"])}, ensure_ascii=False, default=str))
+                  "spx": sp and {k: sp[k] for k in ("px", "S", "notional", "pivots", "dist")}, "n": len(cta["assets"]), "cross": len(cta["cross"]),
+                  "cot": cot and [{k: m.get(k) for k in ("key", "asOf", "lev", "levUsd", "levChg", "pct", "am", "corrLvl", "corrChg", "modelNow")} for m in cot["markets"]]}, ensure_ascii=False, default=str))
     except Exception as ex:  # noqa: BLE001
         warn(f"CTA 플로우 계산 실패: {ex}")
 
