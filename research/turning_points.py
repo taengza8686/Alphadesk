@@ -93,21 +93,40 @@ def ebp():
 
 def sii():
     fid = "1DgFLrH8YJHiKFgYVimeiaXmZrOf7H9OQ"
-    for url in [f"https://docs.google.com/spreadsheets/d/{fid}/export?format=xlsx", f"https://drive.google.com/uc?export=download&id={fid}"]:
+    diag = []
+    urls = [f"https://docs.google.com/spreadsheets/d/{fid}/export?format=xlsx", f"https://docs.google.com/spreadsheets/d/{fid}/export?format=csv",
+            f"https://drive.google.com/uc?export=download&id={fid}", f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"]
+    for url in urls:
         try:
-            b = requests.get(url, timeout=60, headers={"User-Agent": "Mozilla/5.0"}).content
-            raw = pd.read_excel(io.BytesIO(b), header=None)
-            # 날짜(YYYYMM) 열 + 값 열 찾기
+            r = requests.get(url, timeout=60, headers={"User-Agent": "Mozilla/5.0"}, allow_redirects=True)
+            b = r.content
+            diag.append({"url": url[:90], "status": r.status_code, "ctype": r.headers.get("content-type"), "len": len(b), "head": b[:40].hex() if b[:2] == b"PK" else b[:80].decode("utf-8", "replace")})
+            if b[:2] == b"PK":
+                raw = pd.read_excel(io.BytesIO(b), header=None, sheet_name=None)
+                raw = max(raw.values(), key=len)
+            elif b"," in b[:200] and r.status_code == 200 and b"<html" not in b[:300].lower():
+                raw = pd.read_csv(io.BytesIO(b), header=None)
+            else:
+                continue
             num = raw.apply(pd.to_numeric, errors="coerce")
-            dc = next(c for c in num.columns if num[c].between(197001, 203012).sum() > 100)
-            vc = next(c for c in num.columns if c != dc and num[c].notna().sum() > 100)
-            ok = num[dc].between(197001, 203012) & num[vc].notna()
-            idx = pd.PeriodIndex([pd.Period(year=int(x) // 100, month=int(x) % 100, freq="M") for x in num.loc[ok, dc]])
-            s = pd.Series(num.loc[ok, vc].values, index=idx)
-            AV["SII (Rapach 공개 파일)"] = {"ok": True, "url": url, "from": str(s.index[0]), "to": str(s.index[-1]), "header": [str(x) for x in raw.iloc[0].tolist()][:6]}
+            diag[-1]["shape"] = list(raw.shape); diag[-1]["top"] = raw.head(3).astype(str).values.tolist()
+            dc = next((c for c in num.columns if num[c].between(197001, 203012).sum() > 100), None)
+            if dc is None:   # 날짜가 엑셀 날짜형일 수 있음
+                dts = raw.apply(lambda c: pd.to_datetime(c, errors="coerce"))
+                dc2 = next(c for c in dts.columns if dts[c].dt.year.between(1970, 2030).sum() > 100)
+                vc = next(c for c in num.columns if c != dc2 and num[c].notna().sum() > 100)
+                ok = dts[dc2].notna() & num[vc].notna()
+                s = pd.Series(num.loc[ok, vc].values, index=dts.loc[ok, dc2].dt.to_period("M"))
+            else:
+                vc = next(c for c in num.columns if c != dc and num[c].notna().sum() > 100)
+                ok = num[dc].between(197001, 203012) & num[vc].notna()
+                s = pd.Series(num.loc[ok, vc].values, index=pd.PeriodIndex([pd.Period(year=int(x) // 100, month=int(x) % 100, freq="M") for x in num.loc[ok, dc]]))
+            s = s[~s.index.duplicated()]
+            AV["SII (Rapach 공개 파일)"] = {"ok": True, "url": url, "from": str(s.index[0]), "to": str(s.index[-1]), "diag": diag}
             return s
         except Exception as ex:  # noqa: BLE001
-            AV["SII (Rapach 공개 파일)"] = {"ok": False, "url": url, "err": str(ex)[:200]}
+            diag.append({"url": url[:90], "err": repr(ex)[:200]})
+    AV["SII (Rapach 공개 파일)"] = {"ok": False, "diag": diag}
     return None
 
 
