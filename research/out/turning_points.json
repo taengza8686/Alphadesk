@@ -507,6 +507,210 @@
    }
   }
  },
+ "incremental": {
+  "dd3": {
+   "기존 3변수 결합": {
+    "n": 320,
+    "from": "2000-01",
+    "auc": 0.686,
+    "skill": 8.9,
+    "rate": 17.8
+   },
+   "+ EBP": {
+    "with": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.732,
+     "skill": 10.9,
+     "rate": 17.8
+    },
+    "without(same months)": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.686,
+     "skill": 8.9,
+     "rate": 17.8
+    },
+    "alone": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.715,
+     "skill": 9.6,
+     "rate": 17.8
+    }
+   },
+   "+ GZ 스프레드": {
+    "with": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.703,
+     "skill": 10.6,
+     "rate": 17.8
+    },
+    "without(same months)": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.686,
+     "skill": 8.9,
+     "rate": 17.8
+    },
+    "alone": {
+     "n": 320,
+     "from": "2000-01",
+     "auc": 0.644,
+     "skill": 6.3,
+     "rate": 17.8
+    }
+   },
+   "+ Bull/Bear (산업생산)": {
+    "with": {
+     "n": 286,
+     "from": "2000-01",
+     "auc": 0.673,
+     "skill": 8.2,
+     "rate": 18.5
+    },
+    "without(same months)": {
+     "n": 286,
+     "from": "2000-01",
+     "auc": 0.683,
+     "skill": 9.4,
+     "rate": 18.5
+    },
+    "alone": {
+     "n": 286,
+     "from": "2000-01",
+     "auc": 0.413,
+     "skill": -0.1,
+     "rate": 18.5
+    }
+   },
+   "+ 내부자 순매수 비율(회사 수)": {
+    "with": {
+     "n": 181,
+     "from": "2011-03",
+     "auc": 0.633,
+     "skill": 0.4,
+     "rate": 13.3
+    },
+    "without(same months)": {
+     "n": 181,
+     "from": "2011-03",
+     "auc": 0.63,
+     "skill": 1.4,
+     "rate": 13.3
+    },
+    "alone": {
+     "n": 181,
+     "from": "2011-03",
+     "auc": 0.593,
+     "skill": -4.6,
+     "rate": 13.3
+    }
+   }
+  },
+  "bear12": {
+   "기존 3변수 결합": {
+    "n": 297,
+    "from": "2001-03",
+    "auc": 0.64,
+    "skill": 9.7,
+    "rate": 15.8
+   },
+   "+ EBP": {
+    "with": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.674,
+     "skill": 10.4,
+     "rate": 15.8
+    },
+    "without(same months)": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.64,
+     "skill": 9.7,
+     "rate": 15.8
+    },
+    "alone": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.694,
+     "skill": 3.6,
+     "rate": 15.8
+    }
+   },
+   "+ GZ 스프레드": {
+    "with": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.693,
+     "skill": 12.6,
+     "rate": 15.8
+    },
+    "without(same months)": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.64,
+     "skill": 9.7,
+     "rate": 15.8
+    },
+    "alone": {
+     "n": 297,
+     "from": "2001-03",
+     "auc": 0.665,
+     "skill": -0.7,
+     "rate": 15.8
+    }
+   },
+   "+ Bull/Bear (산업생산)": {
+    "with": {
+     "n": 272,
+     "from": "2001-03",
+     "auc": 0.638,
+     "skill": 10.4,
+     "rate": 17.3
+    },
+    "without(same months)": {
+     "n": 272,
+     "from": "2001-03",
+     "auc": 0.628,
+     "skill": 9.7,
+     "rate": 17.3
+    },
+    "alone": {
+     "n": 272,
+     "from": "2001-03",
+     "auc": 0.455,
+     "skill": 1.0,
+     "rate": 17.3
+    }
+   },
+   "+ 내부자 순매수 비율(회사 수)": {
+    "with": {
+     "n": 168,
+     "from": "2011-12",
+     "auc": 0.422,
+     "skill": -2.7,
+     "rate": 9.5
+    },
+    "without(same months)": {
+     "n": 168,
+     "from": "2011-12",
+     "auc": 0.442,
+     "skill": -3.2,
+     "rate": 9.5
+    },
+    "alone": {
+     "n": 168,
+     "from": "2011-12",
+     "auc": 0.37,
+     "skill": -7.5,
+     "rate": 9.5
+    }
+   }
+  }
+ },
  "bearMarkets": [
   {
    "peak": "1973-01-11",
@@ -796,7 +1000,7 @@
   "SII (Rapach 공개 파일)": {
    "ok": false,
    "url": "https://drive.google.com/uc?export=download&id=1DgFLrH8YJHiKFgYVimeiaXmZrOf7H9OQ",
-   "err": "`Import openpyxl` failed.  Use pip, conda, or your preferred package management tool to install the openpyxl package."
+   "err": ""
   },
   "FINRA 공매도 API": {
    "consolidatedShortInterest": {
@@ -812,7 +1016,7 @@
    },
    "equityShortInterestStandardized": {
     "status": 400,
-    "body": "{\"statusCode\":400,\"statusDescription\":\"Bad Request\",\"requestId\":\"18fa34b1-6ff2-4402-a1a9-e8de0a8aafa9\",\"message\":\"The following fields are not available in this dataset: [symbolCode]\",\"dataRequest\":{\"async\":false,\"offset\":0,\"compareFilters\":[{\"fieldName\":\"symbolCode\",\"compareType\":\"EQUAL\",\"fieldValu"
+    "body": "{\"statusCode\":400,\"statusDescription\":\"Bad Request\",\"requestId\":\"097db897-3352-4ee7-a8c4-ebab1fa1f722\",\"message\":\"The following fields are not available in this dataset: [symbolCode]\",\"dataRequest\":{\"async\":false,\"offset\":0,\"compareFilters\":[{\"fieldName\":\"symbolCode\",\"compareType\":\"EQUAL\",\"fieldValu"
    }
   },
   "FRED (Bull/Bear 구성)": {
