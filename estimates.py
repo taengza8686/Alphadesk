@@ -16,7 +16,7 @@ import time
 
 import requests
 
-TICK_RE = re.compile(r"\(([A-Z0-9][A-Z0-9.\-]{0,9})(?:\s+(?:US|UN|UW|UQ|LN|JP|KS|HK))?\)\s*$")
+TICK_RE = re.compile(r"\((?=[A-Z0-9.\-]*[A-Z])([A-Z0-9][A-Z0-9.\-]{0,9})(?:\s+(?:US|UN|UW|UQ|LN|JP|KS|HK))?\)\s*$")
 SCHEMA = """CREATE TABLE IF NOT EXISTS est_hist (
   ticker TEXT NOT NULL, pend TEXT NOT NULL, d TEXT NOT NULL, label TEXT,
   eps REAL, eps_lo REAL, eps_hi REAL, eps_n INTEGER, rev REAL, rev_lo REAL, rev_hi REAL, rev_n INTEGER,

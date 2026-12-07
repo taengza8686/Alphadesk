@@ -101,7 +101,7 @@ def cot_positions(px: dict, years: int = 3, warn=print) -> dict | None:
                     "levUsdChg": round(float(lev_usd.iloc[-1] - lev_usd.iloc[-2]), 1) if len(lev) > 1 and pd.notna(lev_usd.iloc[-2]) else None,
                     "am": int(am.iloc[-1]), "amUsd": round(float(am_usd.iloc[-1]), 1) if pd.notna(am_usd.iloc[-1]) else None,
                     "pct": round(pct), "levPctOI": round(float(lev.iloc[-1] / d["open_interest_all"].iloc[-1] * 100), 1),
-                    "hist": {"d": [x.strftime("%Y-%m-%d") for x in d.index], "lev": [int(x) for x in lev],
+                    "hist": {"d": [x.strftime("%Y-%m-%d") for x in d.index], "lev": [int(x) for x in lev], "am": [int(x) for x in am],
                              "levUsd": [None if pd.isna(x) else round(float(x), 1) for x in lev_usd],
                              "amUsd": [None if pd.isna(x) else round(float(x), 1) for x in am_usd]}})
     if not out:

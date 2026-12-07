@@ -154,11 +154,15 @@ def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
             dd = pd.to_datetime(m["hist"]["d"])
             mod = hist_parts[sym].reindex(hist_parts[sym].index.union(dd)).ffill().reindex(dd)
             m["hist"]["model"] = [None if pd.isna(x) else round(float(x), 1) for x in mod]
-            lv = pd.Series(m["hist"]["levUsd"], index=dd, dtype=float)
-            j = pd.DataFrame({"m": mod, "l": lv}).dropna().iloc[-104:]
+            # 계약 수 기준(달러 환산하면 가격 상승이 숏 금액을 키워 기계적 음(-)의 상관이 생김)
+            lv = pd.Series(m["hist"]["lev"], index=dd, dtype=float)
+            am = pd.Series(m["hist"].get("am") or [None] * len(dd), index=dd, dtype=float)
+            j = pd.DataFrame({"m": mod, "l": lv, "a": am}).dropna(subset=["m", "l"]).iloc[-104:]
             if len(j) > 30:
                 m["corrLvl"] = round(float(j["m"].corr(j["l"])), 2)
                 m["corrChg"] = round(float(j["m"].diff().corr(j["l"].diff())), 2)
+                if j["a"].notna().sum() > 30:
+                    m["corrAmChg"] = round(float(j["m"].diff().corr(j["a"].diff())), 2)
                 m["corrN"] = int(len(j))
             m["modelNow"] = round(float(hist_parts[sym].iloc[-1]), 1)
     gh = gsum.iloc[-504:]
