@@ -2,7 +2,8 @@
 import { verifyToken, getCookie, json } from '../functions-lib/auth.js';
 
 const PUBLIC = new Set(['/login', '/login.html', '/admin', '/admin.html', '/api/auth/signup', '/api/auth/login', '/api/auth/logout',
-  '/api/admin/users', '/favicon.ico', '/robots.txt']);
+  '/api/admin/users', '/favicon.ico', '/robots.txt',
+  '/api/telegram']);   // 텔레그램 웹훅(비밀 헤더로 자체 검증) — /api/telegram/import 는 로그인 필요
 
 export async function onRequest(ctx) {
   const { request, env, next, data } = ctx;

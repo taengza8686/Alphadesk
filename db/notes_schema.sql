@@ -38,3 +38,12 @@ CREATE TABLE IF NOT EXISTS files (
   created_at TEXT
 );
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+-- 텔레그램 채널 글 → 노트 (같은 글 중복 방지·수정 반영용)
+CREATE TABLE IF NOT EXISTS tg_posts (
+  chat_id TEXT NOT NULL,
+  msg_id INTEGER NOT NULL,
+  node_id TEXT NOT NULL,
+  block TEXT,
+  created_at TEXT,
+  PRIMARY KEY (chat_id, msg_id, node_id)
+);
