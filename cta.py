@@ -1,0 +1,152 @@
+"""00 Market Analysis › Projected CTA Flows — 추세추종(CTA) 자금의 포지션·트리거 레벨·시나리오별 예상 매매를 공개 방법론으로 근사.
+
+모델 (공개 문헌·증권사 설명을 따른 단순 복제 — 실제 CTA 포지션 데이터가 아님)
+- 신호: 자산마다 단기 20일 · 중기 120일 · 장기 250일 이동평균 대비 위치.
+    z_h = ln(P / SMA_h) / (σ_d·√h),  s_h = tanh(z_h / 0.5) ∈ (−1, 1),  S = (s20 + s120 + s250) / 3
+  (SG Trend Indicator의 20/120일, AQR Hurst·Ooi·Pedersen의 1·3·12개월 혼합, CFA 2026의 20/125/500일 분해를 참고)
+- 크기: 변동성 타깃.  노출(10억$) = AUM × 분산배수 × 주식 위험비중 × 자산 비중 × (목표변동성 / 자산 60일 변동성) × S
+- 트리거(피벗) 레벨: 내일 종가가 이 값을 넘거나 밑돌면 해당 기간 신호의 부호가 바뀜 = 최근 (h−1)일 종가 평균
+- 시나리오: 앞으로 1주(5일)·1개월(21일) 동안 가격이 보합 / ±1σ / ±2σ로 일정하게 움직인다고 보고 매일 신호·변동성을
+  다시 계산 → 기간 말 노출 − 현재 노출 = 예상 매매
+- 가격 충격 곡선: 내일 하루에 −10%~+10% 움직이면 노출이 어떻게 바뀌는지(트리거 근처에서 급변)
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+
+H = (20, 120, 250)
+EQUITY = [  # 심볼, 이름, 지역, 주식 위험비중 안의 비중
+    ("^GSPC", "S&P 500", "미국", 0.30), ("^NDX", "Nasdaq 100", "미국", 0.15), ("^RUT", "Russell 2000", "미국", 0.05),
+    ("^STOXX50E", "Euro Stoxx 50", "유럽", 0.15), ("^GDAXI", "DAX", "유럽", 0.05), ("^FTSE", "FTSE 100", "유럽", 0.05),
+    ("^N225", "Nikkei 225", "아시아", 0.15), ("^KS11", "KOSPI", "아시아", 0.05), ("^HSI", "Hang Seng", "아시아", 0.05),
+]
+CROSS = [("ZN=F", "미 10년 국채 선물"), ("GC=F", "금"), ("CL=F", "WTI 원유"), ("DX-Y.NYB", "달러 인덱스")]
+SYMBOLS = [s for s, *_ in EQUITY] + [s for s, _ in CROSS]
+# 가정 (화면·Methodology에 그대로 공개)
+AUM = 300.0          # 추세추종 CTA 운용자산(10억$) — BarclayHedge 관리선물 AUM 3,400~4,250억$ 중 추세추종 비중을 보수적으로 가정
+DIVERS = 2.5         # 자산군 분산에 따른 레버리지 배수
+EQ_RISK = 0.30       # 포트폴리오 위험 중 주식 비중
+TGT_VOL = 0.10       # 포트폴리오 목표 변동성(연)
+VOL_WIN = 60
+VOL_FLOOR = 0.08
+
+
+def _close(px: dict, s: str) -> pd.Series | None:
+    df = px.get(s)
+    if df is None or not len(df) or "Close" not in df:
+        return None
+    c = pd.to_numeric(df["Close"].squeeze(), errors="coerce").dropna()
+    c.index = pd.to_datetime(c.index).tz_localize(None) if getattr(c.index, "tz", None) else pd.to_datetime(c.index)
+    c = c[c > 0]
+    return c if len(c) > max(H) + VOL_WIN else None
+
+
+def _signal_series(c: pd.Series) -> pd.DataFrame:
+    lr = np.log(c / c.shift(1))
+    sd = lr.rolling(VOL_WIN).std()
+    out = pd.DataFrame(index=c.index)
+    for h in H:
+        z = np.log(c / c.rolling(h).mean()) / (sd * math.sqrt(h))
+        out[f"s{h}"] = np.tanh(z / 0.5)
+    out["S"] = out[[f"s{h}" for h in H]].mean(axis=1)
+    out["vol"] = (sd * math.sqrt(252)).clip(lower=VOL_FLOOR)
+    return out
+
+
+def _notional(S: float, vol: float, w: float) -> float:
+    return AUM * DIVERS * EQ_RISK * w * (TGT_VOL / vol) * S
+
+
+def _state_after(c: pd.Series, path: list[float]) -> tuple[float, float, dict]:
+    """가격 경로를 이어 붙인 뒤 마지막 날의 신호·변동성."""
+    if path:
+        idx = pd.bdate_range(c.index[-1] + pd.Timedelta(days=1), periods=len(path))
+        c = pd.concat([c, pd.Series(path, index=idx)])
+    tail = c.iloc[-(max(H) + VOL_WIN + 5):]
+    lr = np.log(tail / tail.shift(1))
+    sd = float(lr.iloc[-VOL_WIN:].std())
+    vol = max(VOL_FLOOR, sd * math.sqrt(252))
+    s = {}
+    for h in H:
+        z = math.log(tail.iloc[-1] / tail.iloc[-h:].mean()) / (sd * math.sqrt(h)) if sd > 0 else 0.0
+        s[h] = math.tanh(z / 0.5)
+    return sum(s.values()) / len(H), vol, s
+
+
+def _scenarios(c: pd.Series, w: float, n_now: float, vol_now: float) -> dict:
+    out = {}
+    for lab, n in (("w1", 5), ("m1", 21)):
+        sig = vol_now * math.sqrt(n / 252)
+        row = {"sigma": round(sig * 100, 2)}
+        for name, k in (("flat", 0.0), ("up1", 1.0), ("dn1", -1.0), ("up2", 2.0), ("dn2", -2.0)):
+            end = c.iloc[-1] * math.exp(k * sig)
+            path = list(c.iloc[-1] * np.exp(np.linspace(0, k * sig, n + 1)[1:]))
+            S, vol, _ = _state_after(c, path)
+            row[name] = round(_notional(S, vol, w) - n_now, 2)
+            row[name + "Px"] = round(end, 2)
+        out[lab] = row
+    return out
+
+
+def cta_flows(px: dict) -> dict | None:
+    rows, cross, hist_parts, spx_hist = [], [], {}, None
+    for sym, name, region, w in EQUITY:
+        c = _close(px, sym)
+        if c is None:
+            continue
+        sg = _signal_series(c)
+        S, vol, s = _state_after(c, [])
+        n_now = _notional(S, vol, w)
+        last = float(c.iloc[-1])
+        piv = {f"p{h}": round(float(c.iloc[-(h - 1):].mean()), 2) for h in H}
+        curve = []
+        for pct in range(-10, 11):
+            S2, v2, _ = _state_after(c, [last * (1 + pct / 100)])
+            curve.append([pct, round(_notional(S2, v2, w), 2)])
+        full = _notional(1.0, vol, w)
+        rows.append({"sym": sym, "name": name, "region": region, "w": w, "asOf": str(c.index[-1].date()), "px": round(last, 2),
+                     "chg1d": round((last / float(c.iloc[-2]) - 1) * 100, 2), "vol": round(vol * 100, 1),
+                     "sig": {str(h): round(s[h], 3) for h in H}, "S": round(S, 3), "notional": round(n_now, 2), "max": round(full, 2),
+                     "pivots": piv, "dist": {k: round((last / v - 1) * 100, 2) for k, v in piv.items()},
+                     "flows": _scenarios(c, w, n_now, vol), "curve": curve})
+        n_hist = AUM * DIVERS * EQ_RISK * w * (TGT_VOL / sg["vol"]) * sg["S"]
+        hist_parts[sym] = n_hist.dropna()
+        if sym == "^GSPC":
+            hh = sg.dropna().iloc[-504:]
+            spx_hist = {"d": [d.strftime("%Y-%m-%d") for d in hh.index], "S": [round(float(x), 3) for x in hh["S"]],
+                        "n": [round(float(x), 2) for x in n_hist.reindex(hh.index)], "px": [round(float(x), 2) for x in c.reindex(hh.index)],
+                        **{f"p{h}": [round(float(x), 2) for x in c.rolling(h - 1).mean().shift(0).reindex(hh.index)] for h in H}}
+    if not rows:
+        return None
+    for sym, name in CROSS:
+        c = _close(px, sym)
+        if c is None:
+            continue
+        S, vol, s = _state_after(c, [])
+        last = float(c.iloc[-1])
+        piv = {f"p{h}": round(float(c.iloc[-(h - 1):].mean()), 4 if last < 20 else 2) for h in H}
+        cross.append({"sym": sym, "name": name, "asOf": str(c.index[-1].date()), "px": round(last, 4 if last < 20 else 2),
+                      "sig": {str(h): round(s[h], 3) for h in H}, "S": round(S, 3), "vol": round(vol * 100, 1),
+                      "pivots": piv, "dist": {k: round((last / v - 1) * 100, 2) for k, v in piv.items()}})
+    # 합계·이력
+    G = pd.concat(hist_parts, axis=1).ffill(limit=3)
+    gsum = G.sum(axis=1, min_count=max(1, len(hist_parts) - 2)).dropna()
+    us = G[[s for s in G.columns if s in ("^GSPC", "^NDX", "^RUT")]].sum(axis=1).dropna()
+    tot = {"global": round(sum(r["notional"] for r in rows), 1), "us": round(sum(r["notional"] for r in rows if r["region"] == "미국"), 1),
+           "globalMax": round(sum(r["max"] for r in rows), 1)}
+    g5 = gsum.iloc[-1260:]
+    tot["pctile5y"] = round(float((g5 <= g5.iloc[-1]).mean() * 100), 0) if len(g5) > 200 else None
+    tot["chg1w"] = round(float(gsum.iloc[-1] - gsum.iloc[-6]), 1) if len(gsum) > 6 else None
+    agg = {}
+    for lab in ("w1", "m1"):
+        agg[lab] = {k: {"global": round(sum(r["flows"][lab][k] for r in rows), 1),
+                        "us": round(sum(r["flows"][lab][k] for r in rows if r["region"] == "미국"), 1)} for k in ("flat", "up1", "dn1", "up2", "dn2")}
+    gh = gsum.iloc[-504:]
+    return {"asOf": max(r["asOf"] for r in rows), "assets": rows, "cross": cross, "total": tot, "agg": agg,
+            "hist": {"spx": spx_hist,
+                     "global": {"d": [d.strftime("%Y-%m-%d") for d in gh.index], "n": [round(float(x), 1) for x in gh],
+                                "us": [round(float(x), 1) for x in us.reindex(gh.index)]}},
+            "assume": {"aum": AUM, "divers": DIVERS, "eqRisk": EQ_RISK, "tgtVol": TGT_VOL, "volWin": VOL_WIN, "horizons": list(H)}}

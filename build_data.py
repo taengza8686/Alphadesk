@@ -2001,6 +2001,20 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"매매 시그널 계산 실패: {ex}")
 
+    print("⑥-0x Projected CTA Flows (추세추종 포지션·트리거 모델)")
+    cta = None
+    try:
+        import cta as _cta
+        cta = _cta.cta_flows(download_prices(_cta.SYMBOLS, 6, equity=False))
+        if cta:
+            t_ = cta["total"]; a_ = cta["agg"]
+            print(f"   {cta['asOf']}: 글로벌 주식 노출 {t_['global']}억$×10 (미국 {t_['us']}) · 5년 백분위 {t_['pctile5y']} · 1개월 하락(−2σ) {a_['m1']['dn2']['global']}")
+            sp = next((x for x in cta["assets"] if x["sym"] == "^GSPC"), None)
+            print("::notice title=CTA::" + json.dumps({"asOf": cta["asOf"], "total": t_, "m1": a_["m1"], "w1": a_["w1"],
+                  "spx": sp and {k: sp[k] for k in ("px", "S", "notional", "pivots", "dist")}, "n": len(cta["assets"]), "cross": len(cta["cross"])}, ensure_ascii=False, default=str))
+    except Exception as ex:  # noqa: BLE001
+        warn(f"CTA 플로우 계산 실패: {ex}")
+
     print("⑥-0c 전일 장중 흐름 (02 테마별 요약 미니 차트)")
     try:
         t2y = {s_["ticker"]: yahoo_symbol(s_["ticker"]) for s_ in stocks}
@@ -2154,7 +2168,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
