@@ -1354,9 +1354,9 @@
         return `<td class="text-right font-mono ${hot ? 'text-rose-300' : cold ? 'text-lime-300' : 'text-slate-300'}">${isNum(v) ? v.toFixed(1) + sfx : '-'}</td>`; };
         return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2"><div class="text-slate-200">${esc(m.name)}</div><div class="text-[10px] text-slate-500">${esc(RK_MODEL_DESC[m.key] || '')}</div></td>${g(T.dd1m, '%')}${g(T.dd3m, '%')}${g(T.vol1m, '%')}</tr>`; }).join('')}
       <tr class="border-t border-slate-700 font-bold"><td class="py-1.5 text-white">평균 = 최종 예측</td><td class="text-right font-mono text-white">${isNum(T.dd1m?.p) ? T.dd1m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(T.dd3m?.p) ? T.dd3m.p.toFixed(1) : '-'}%</td><td class="text-right font-mono text-white">${isNum(V?.vol) ? V.vol.toFixed(1) : '-'}%</td></tr></tbody></table>
-      <div class="text-[10px] text-slate-500 mt-1">빨강 = 평소의 1.25배 이상, 초록 = 0.75배 이하. 한 변수만 튀면 평균이 덜 움직이도록 일부러 결합합니다.${isNum(I.recProb) ? ` 참고: 연준 EBP 모델의 12개월 내 경기침체 확률 ${I.recProb.toFixed(0)}%.` : ''}</div>`;
+      <div class="text-[10px] text-slate-500 mt-1">빨강 = 평소의 1.25배 이상, 초록 = 0.75배 이하. 한 변수만 튀면 평균이 덜 움직이도록 일부러 결합합니다.${isNum(I.ebp) ? ` 참고(계산에는 미포함): 연준 EBP ${I.ebp > 0 ? '+' : ''}${I.ebp}%p${isNum(I.ebpPct) ? ` · 1973년 이후 하위 ${I.ebpPct.toFixed(0)}%` : ''}${isNum(I.recProb) ? ` · 연준 모델 12개월 내 경기침체 확률 ${I.recProb.toFixed(0)}%` : ''}.` : ''}</div>`;
     const I = K.inputs || {};
-    const inputs = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center mt-3">${[['VIX', I.vix, ''], ['22일 실현변동성', I.rv22, '%'], ['200일선 괴리', I.trend, '%'], ['Baa 스프레드 3개월', I.credit3m, '%p'], ['난기류 백분위', I.turbPct, ''], [`EBP (${I.ebpMonth || '-'})`, I.ebp, '%p']].map(([n, v, u]) => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[10px] text-slate-500">${n}</div><div class="font-mono text-sm text-white">${isNum(v) ? (u === '%p' && v > 0 ? '+' : '') + v + u : '-'}</div></div>`).join('')}</div>`;
+    const inputs = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center mt-3">${[['VIX', I.vix, ''], ['22일 실현변동성', I.rv22, '%'], ['200일선 괴리', I.trend, '%'], ['Baa 스프레드 3개월', I.credit3m, '%p'], ['난기류 백분위', I.turbPct, ''], [`EBP 참고 (${I.ebpMonth || '-'})`, I.ebp, '%p']].map(([n, v, u]) => `<div class="rounded-lg border border-slate-800 p-2"><div class="text-[10px] text-slate-500">${n}</div><div class="font-mono text-sm text-white">${isNum(v) ? (u === '%p' && v > 0 ? '+' : '') + v + u : '-'}</div></div>`).join('')}</div>`;
     const vr = (k, nm) => { const v = T[k]?.val; if (!v) return '';
       const good = k === 'vol1m' ? isNum(v.r2) && v.r2 > 5 : isNum(v.skill) && v.skill > 1 && isNum(v.auc) && v.auc > 0.55;
       return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-2 text-slate-300">${nm}</td><td class="text-right font-mono">${k === 'vol1m' ? '-' : v.rate + '%'}</td>
@@ -1512,7 +1512,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">${(R.buckets || []).map(bucket).join('')}</div>
     <div class="text-[11px] text-slate-500 -mt-2">각 지표 오른쪽 색 숫자 = 최근 3년 중 위치(0~100, 높을수록 Risk-On 쪽으로 맞춤). 묶음 점수 = 지표 평균, 국면 점수 = 5개 묶음 평균.</div>
     ${rkPanel(K)}
-    <div class="text-[11px] text-slate-500">${esc(R.method || '')} · 데이터: Yahoo Finance 일봉(VIX·VIX3M·VVIX·HYG·IEF·달러 인덱스·5년물 금리·구리·금·SPHB·SPLV·XLY·XLP·IWM·SPY·RSP·S&P 500) · 하방 위험 = 단일변수 모델 6개 예측 평균(매년 재학습, 신용: FRED BAA10Y·연준 EBP) · 투자 판단 참고용</div>`;
+    <div class="text-[11px] text-slate-500">${esc(R.method || '')} · 데이터: Yahoo Finance 일봉(VIX·VIX3M·VVIX·HYG·IEF·달러 인덱스·5년물 금리·구리·금·SPHB·SPLV·XLY·XLP·IWM·SPY·RSP·S&P 500) · 하방 위험 = 단일변수 모델 5개 예측 평균(매년 재학습, 신용: FRED BAA10Y) · EBP = 연준(참고 표시) · 투자 판단 참고용</div>`;
   }
   function renderFearGreed() {
     const f = DATA?.fearGreed;
