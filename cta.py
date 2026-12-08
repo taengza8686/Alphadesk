@@ -112,11 +112,46 @@ def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
                      "sig": {str(h): round(s[h], 3) for h in H}, "S": round(S, 3), "notional": round(n_now, 2), "max": round(full, 2),
                      "pivots": piv, "dist": {k: round((last / v - 1) * 100, 2) for k, v in piv.items()},
                      "flows": _scenarios(c, w, n_now, vol), "curve": curve})
-        n_hist = AUM * DIVERS * EQ_RISK * w * (TGT_VOL / sg["vol"]) * sg["S"]
-        hist_parts[sym] = n_hist.dropna()
+        n_hist = (AUM * DIVERS * EQ_RISK * w * (TGT_VOL / sg["vol"]) * sg["S"]).dropna()
+        hist_parts[sym] = n_hist
+        r = rows[-1]
+        # 속도별(단·중·장) 모델 포지션 — BofA식: 여러 속도가 같은 방향일수록 매매 충격이 큼
+        r["spd"] = {str(h): round(_notional(s[h], vol, w), 2) for h in H}
+        r["agree"] = int(max(sum(1 for h in H if s[h] > 0.15), sum(1 for h in H if s[h] < -0.15)))
+        # 실현 흐름(모델 노출 변화) — GS 'Realized Flows'
+        r["real"] = {"w1": round(float(n_now - n_hist.iloc[-6]), 2) if len(n_hist) > 6 else None,
+                     "m1": round(float(n_now - n_hist.iloc[-22]), 2) if len(n_hist) > 22 else None}
+        # 최근 1년 포지션 범위 — GS 'Simulated Historical Net Length' 박스
+        y1 = n_hist.iloc[-252:]
+        r["box1y"] = {k: round(float(v), 2) for k, v in zip(("min", "q25", "med", "q75", "max"), np.percentile(y1, [0, 25, 50, 75, 100]))}
+        r["pct1y"] = round(float((y1 <= n_now).mean() * 100), 0)
+        # 보합 1주 예상 흐름 분해(신호 변화 vs 변동성 변화) — UBS 방식
+        Sf, vf, _ = _state_after(c, [last] * 5)
+        r["flatDecomp"] = {"sig": round(_notional(Sf, vol, w) - n_now, 2), "vol": round(_notional(Sf, vf, w) - _notional(Sf, vol, w), 2)}
+        # 판정 — UBS '모멘텀 동행(go with)' vs '역행(contrarian)'
+        f1 = r["flows"]["w1"]["flat"]
+        thr = 0.05 * abs(r["max"])
+        r["view"] = ("중립" if abs(n_now) < thr and abs(f1) < thr * 0.5 else
+                     "추세 강화" if np.sign(f1) == np.sign(n_now) and abs(f1) >= thr * 0.2 else
+                     "되돌림" if np.sign(f1) != np.sign(n_now) and abs(f1) >= thr * 0.2 else "유지")
+        # 5거래일 예상 경로 — BofA식: 과거 5일 누적 수익률(당시 변동성으로 표준화)의 2.5/50/97.5% 경로 × 현재 변동성
+        lr = np.log(c / c.shift(1)).dropna()
+        zd = (lr / lr.rolling(VOL_WIN).std().shift(1)).dropna().iloc[-2520:]
+        sd_now = vol / math.sqrt(252)
+        paths = np.array([zd.iloc[i:i + 5].cumsum().values for i in range(0, len(zd) - 5)])
+        cone = {}
+        for nm, q in (("bear", 2.5), ("mid", 50), ("bull", 97.5)):
+            cone[nm] = [round(last * math.exp(float(np.percentile(paths[:, k], q)) * sd_now), 2) for k in range(5)]
+        r["cone"] = cone
+        lo5, hi5 = min(cone["bear"]), max(cone["bull"])
+        r["inReach"] = [k for k, v in r["pivots"].items() if lo5 <= v <= hi5]
+        nk = min(r["dist"], key=lambda k: abs(r["dist"][k]))
+        r["nearest"] = {"k": nk, "px": r["pivots"][nk], "dist": r["dist"][nk]}
         if sym == "^GSPC":
             hh = sg.dropna().iloc[-504:]
+            spd = {h: AUM * DIVERS * EQ_RISK * w * (TGT_VOL / sg["vol"]) * sg[f"s{h}"] for h in H}
             spx_hist = {"d": [d.strftime("%Y-%m-%d") for d in hh.index], "S": [round(float(x), 3) for x in hh["S"]],
+                        **{f"n{h}": [round(float(x), 2) for x in spd[h].reindex(hh.index)] for h in H},
                         "n": [round(float(x), 2) for x in n_hist.reindex(hh.index)], "px": [round(float(x), 2) for x in c.reindex(hh.index)],
                         **{f"p{h}": [round(float(x), 2) for x in c.rolling(h - 1).mean().shift(0).reindex(hh.index)] for h in H}}
     if not rows:
@@ -140,6 +175,8 @@ def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
     g5 = gsum.iloc[-1260:]
     tot["pctile5y"] = round(float((g5 <= g5.iloc[-1]).mean() * 100), 0) if len(g5) > 200 else None
     tot["chg1w"] = round(float(gsum.iloc[-1] - gsum.iloc[-6]), 1) if len(gsum) > 6 else None
+    tot["chg1m"] = round(float(gsum.iloc[-1] - gsum.iloc[-22]), 1) if len(gsum) > 22 else None
+    tot["usChg1w"] = round(float(us.iloc[-1] - us.iloc[-6]), 1) if len(us) > 6 else None
     agg = {}
     for lab in ("w1", "m1"):
         agg[lab] = {k: {"global": round(sum(r["flows"][lab][k] for r in rows), 1),
