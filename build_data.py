@@ -1256,6 +1256,8 @@ MACRO = [
     ("SOFRIORB", "SOFR − IORB 스프레드", "단기자금", "calc", "SOFR-IORB", "bp", "spread", 0),
     ("FEDBS", "연준 총자산 (대차대조표)", "연준 유동성", "fred", "WALCL", "$B", "amount", 0),
     ("RESERVES", "지급준비금 (은행 지준)", "연준 유동성", "fred", "WRESBAL", "$B", "amount", 0),
+    ("RRP", "역레포 잔고 (ON RRP)", "연준 유동성", "fred", "RRPONTSYD", "$B", "amount", 0),
+    ("NETLIQ", "넷 유동성 (연준 자산 − TGA − 역레포)", "연준 유동성", "netliq", "WALCL-WTREGEN-RRPONTSYD", "$B", "amount", 0),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1378,7 +1380,7 @@ def _weekly_hist(ser: pd.Series, dec: int) -> dict:
 
 def macro_block(years: int = 5) -> dict | None:
     ysyms = [m[4] for m in MACRO if m[3] == "yahoo"]
-    fids = [m[4] for m in MACRO if m[3] == "fred"]
+    fids = [m[4] for m in MACRO if m[3] == "fred"] + ["WTREGEN"]   # WTREGEN(TGA): 넷 유동성 계산용
     px = download_prices(ysyms + list(FRED_FALLBACK.values()), LONG_YEARS, equity=False)   # 선물·환율은 24시간 거래라 그대로
     fr = fred_series(fids)
     frL = _fred_api(fids, LONG_YEARS)        # 긴 이력(최근 구간은 공식 출처 fr 우선, 그 이전만 FRED로 이어 붙임)
@@ -1392,6 +1394,20 @@ def macro_block(years: int = 5) -> dict | None:
             if sa is not None and sb is not None:
                 j_ = pd.concat([sa, sb], axis=1, join="inner").dropna()
                 ser, used_src = (j_.iloc[:, 0] - j_.iloc[:, 1]), ("10Y − 2Y (같은 출처 금리로 계산)" if key == "SPR2S10S" else f"FRED {a_} − {b_} (같은 날짜끼리 차감)")
+        elif src == "netliq":
+            a_, t_, r_ = calc_src.get("FEDBS"), fr.get("WTREGEN"), calc_src.get("RRP")
+            lt = frL.get("WTREGEN")
+            if t_ is not None and len(t_) and lt is not None and len(lt) and lt.index[0] < t_.index[0]:
+                t_ = pd.concat([lt[lt.index < t_.index[0]], t_])
+            elif (t_ is None or not len(t_)) and lt is not None:
+                t_ = lt
+            if a_ is not None and t_ is not None and len(a_) and len(t_):
+                t_ = t_[~t_.index.duplicated(keep="last")].sort_index() * 0.001          # 백만$ → 10억$
+                idx = a_.index                                                            # H.4.1 수요일 기준
+                tg = t_.reindex(t_.index.union(idx)).ffill().reindex(idx)
+                rp = (r_.reindex(r_.index.union(idx)).ffill().reindex(idx).fillna(0.0) if r_ is not None else 0.0)   # 2013년 이전 역레포 = 0
+                ser = (a_ - tg - rp).dropna()
+                used_src = "FRED WALCL − WTREGEN − RRPONTSYD (수요일 기준, 역레포는 해당일 값)"
         elif src == "fred":
             ser = fr.get(sym)
             used_src = getattr(ser, "attrs", {}).get("src") or f"FRED {sym}"
@@ -1422,7 +1438,7 @@ def macro_block(years: int = 5) -> dict | None:
         full = ser
         ser = ser[ser.index >= cut]
         chg = diff_block(ser) if kind in ("yield", "spread") else diff_block(ser, 1) if kind == "amount" else returns_block(ser)
-        if key in ("TGA", "FEDBS", "RESERVES"):
+        if key in ("TGA", "FEDBS", "RESERVES", "NETLIQ"):
             chg["r1D"] = None   # 주간 자료(수요일 기준 주평균) → 1D 없음, 1W = 직전 주 대비
         items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src,
                       "asOf": ser.index[-1].strftime("%Y-%m-%d"), "last": round(float(ser.iloc[-1]), max(dec, 2)), "chg": chg,
