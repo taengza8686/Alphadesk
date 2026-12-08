@@ -1254,6 +1254,8 @@ MACRO = [
     ("SOFR", "SOFR (담보부 익일물 금리)", "단기자금", "fred", "SOFR", "%", "yield", 2),
     ("IORB", "IORB (지준부리 금리)", "단기자금", "fred", "IORB", "%", "yield", 2),
     ("SOFRIORB", "SOFR − IORB 스프레드", "단기자금", "calc", "SOFR-IORB", "bp", "spread", 0),
+    ("FEDBS", "연준 총자산 (대차대조표)", "연준 유동성", "fred", "WALCL", "$B", "amount", 0),
+    ("RESERVES", "지급준비금 (은행 지준)", "연준 유동성", "fred", "WRESBAL", "$B", "amount", 0),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1261,7 +1263,7 @@ MACRO = [
     ("BTC", "비트코인 (BTC/USD)", "가상자산", "yahoo", "BTC-USD", "$", "price", 0),
 ]
 FRED_FALLBACK = {"DGS10": "^TNX", "DGS2": "2YY=F", "DGS30": "^TYX"}
-MACRO_SCALE = {"TGA": 0.001}   # FRED WTREGEN 단위 = 백만 달러 → 십억 달러($B)
+MACRO_SCALE = {"TGA": 0.001, "FEDBS": 0.001}   # FRED WTREGEN·WALCL 단위 = 백만 달러 → 십억 달러($B) · WRESBAL은 원래 $B
 
 
 TSY_COL = {"DGS2": "2 Yr", "DGS10": "10 Yr", "DGS3MO": "3 Mo", "DGS30": "30 Yr"}
@@ -1420,7 +1422,7 @@ def macro_block(years: int = 5) -> dict | None:
         full = ser
         ser = ser[ser.index >= cut]
         chg = diff_block(ser) if kind in ("yield", "spread") else diff_block(ser, 1) if kind == "amount" else returns_block(ser)
-        if key == "TGA":
+        if key in ("TGA", "FEDBS", "RESERVES"):
             chg["r1D"] = None   # 주간 자료(수요일 기준 주평균) → 1D 없음, 1W = 직전 주 대비
         items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src,
                       "asOf": ser.index[-1].strftime("%Y-%m-%d"), "last": round(float(ser.iloc[-1]), max(dec, 2)), "chg": chg,
