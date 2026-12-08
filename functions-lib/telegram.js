@@ -5,6 +5,8 @@ const ROOT_RE = /기업\s*분석|company/i;
 const NF_RE = /^news\s*flow$/i;
 export const INBOX_TITLE = '📥 텔레그램 미분류';
 export const ALIAS_TITLE = '🏷️ 텔레그램 회사명 별칭';
+export const DAILY_TITLE = '🗞️ 일자별 기업 뉴스';
+const NO_CO = '미분류';
 const TICK_RE = /\(([A-Z0-9][A-Z0-9.\-]{0,9})(?:\s+(?:US|UN|UW|UQ|LN|JP|KS|HK))?\)\s*$/;
 // 한글 별칭 기본값(07-2에 있는 기업만 별칭 페이지에 채움 — 이후 페이지에서 직접 고치기)
 const KO_SEED = {
@@ -72,12 +74,13 @@ function postLink(it) {
 function block(it, opts = {}) {
   const ts = kst(it.date), day = ts.slice(0, 10), hm = ts.slice(11, 16);
   const head = `${opts.inbox ? `[${day}] ` : ''}${hm}`;
+  const cos = opts.cos ? ` · <strong>🏢 ${esc(opts.cos.length ? opts.cos.join(' · ') : NO_CO)}</strong>` : '';
   const meta = [`<a href="${esc(postLink(it))}" target="_blank" rel="noopener">텔레그램 원문</a>`];
   if (it.fwd) meta.push(`출처: ${esc(it.fwd)}`);
   if (opts.unknown?.length) meta.push(`07-2에 없는 티커: ${esc(opts.unknown.join(', '))}`);
   if (opts.byName) meta.push('자동 분류(회사명)');
   if (opts.edited) meta.push('수정됨');
-  return `<p><strong>🕘 ${head}</strong> · ${meta.join(' · ')}</p><p>${sanitize(it.html)}</p><hr>`;
+  return `<p><strong>🕘 ${head}</strong>${cos} · ${meta.join(' · ')}</p><p>${sanitize(it.html)}</p><hr>`;
 }
 
 async function kids(db, pid) {
@@ -106,6 +109,14 @@ async function findCompany(db, rootId, T) {
   }
   return null;
 }
+// 07-2 / 🗞️ 일자별 기업 뉴스 / [YYYY-MM-DD] — 그날 텔레그램으로 들어온 글을 기업 구분 없이 한곳에 (글 하나당 한 번)
+async function dailyPage(db, root, day) {
+  const pid = root ? root.id : null;
+  const f = (await kids(db, pid)).find(n => (n.title || '').trim() === DAILY_TITLE)?.id || await createNode(db, pid, DAILY_TITLE, 9998);
+  return ensureChild(db, f, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
+}
+const coLabel = t => { const m = String(t || '').trim().match(/^(.*?)\s*\(([A-Z0-9.\-]+)(?:\s+[A-Z]{2})?\)\s*$/); return m ? `${cleanName(m[1]) || m[1]} (${m[2]})` : String(t || '').trim(); };
+
 async function append(db, pageId, html) {
   const cur = await db.prepare('SELECT html FROM nodes WHERE id = ?').bind(pageId).first();
   const nh = (cur?.html || '') + html;
@@ -192,6 +203,8 @@ export async function fileItem(db, it, edited = false) {
     await place(page, block(it, { edited, byName: how === 'name' }));
   }
   if (how === 'name') unknown.length = 0;   // 회사명으로 찾은 경우엔 '없는 티커' 개념이 없음
+  // 일자별 기업 뉴스: 같은 글은 그날 페이지에 한 번만, 맨 앞에 관련 기업 표시
+  await place(await dailyPage(db, root, day), block(it, { edited, unknown, byName: how === 'name' && targets.length > 0, cos: [...new Set(targets.map(c => coLabel(c.title)))] }));
   if (!targets.length || unknown.length) {
     const pid = root ? root.id : null;   // 07-2 기업 분석 트리 맨 아래에 보이도록
     const inbox = (await kids(db, pid)).find(n => (n.title || '').trim() === INBOX_TITLE)?.id || await createNode(db, pid, INBOX_TITLE, 9999);
@@ -226,6 +239,15 @@ export async function reclassifyInbox(db, after = '', limit = 3) {
       ok++;
     }
     if (ok) {
+      const dp = await dailyPage(db, root, day);
+      const dprev = await db.prepare('SELECT block FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(r.chat_id, r.msg_id, dp).first();
+      if (dprev?.block) {
+        const labs = [];
+        for (const t of T) { const co = await findCompany(db, root.id, t); if (co) labs.push(coLabel(co.title)); }
+        const nd = dprev.block.replace(`🏢 ${NO_CO}`, `🏢 ${esc([...new Set(labs)].join(' · '))}`).replace('텔레그램 원문</a>', '텔레그램 원문</a> · 자동 분류(회사명)');
+        await replaceOrAppend(db, dp, dprev.block, nd);
+        await db.prepare('UPDATE tg_posts SET block = ? WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(nd, r.chat_id, r.msg_id, dp).run();
+      }
       const cur = await db.prepare('SELECT html FROM nodes WHERE id = ?').bind(inbox.id).first();
       const nh = (cur?.html || '').replace(b, '');
       await db.prepare("UPDATE nodes SET html = ?, text = ?, rev = rev + 1, updated_at = ?, updated_by = 'telegram' WHERE id = ?").bind(nh, stripText(nh).slice(0, 200000), now(), inbox.id).run();
@@ -234,4 +256,40 @@ export async function reclassifyInbox(db, after = '', limit = 3) {
     }
   }
   return { done: rows.length < limit, moved, checked: rows.length, cursor };
+}
+
+// 이미 기업 News Flow·미분류에 들어간 과거 글로 일자별 기업 뉴스 채우기 (편집자 버튼, 몇 건씩 반복 호출)
+export async function backfillDaily(db, after = '', limit = 20) {
+  const root = await companyRoot(db); if (!root) return { done: true, added: 0, checked: 0 };
+  const daily = (await kids(db, root.id)).find(n => (n.title || '').trim() === DAILY_TITLE);
+  const dayIds = daily ? new Set((await kids(db, daily.id)).map(n => n.id)) : new Set();
+  const keys = (await db.prepare("SELECT DISTINCT chat_id, msg_id FROM tg_posts WHERE (chat_id || ':' || printf('%012d', msg_id)) > ? ORDER BY chat_id, msg_id LIMIT ?").bind(after, limit).all()).results || [];
+  let added = 0, cursor = after;
+  for (const k of keys) {
+    cursor = `${k.chat_id}:${String(k.msg_id).padStart(12, '0')}`;
+    const rows = (await db.prepare('SELECT p.node_id, p.block, n.title, n.parent_id FROM tg_posts p LEFT JOIN nodes n ON n.id = p.node_id WHERE p.chat_id = ? AND p.msg_id = ?').bind(k.chat_id, k.msg_id).all()).results || [];
+    if (rows.some(r => dayIds.has(r.node_id))) continue;                         // 이미 있음
+    let day = null, src = null; const labs = [];
+    for (const r of rows) {
+      if (!r.title) continue;                                                    // 지워진 페이지
+      const dm = (r.title.match(/^\[(\d{4}-\d{2}-\d{2})\]$/) || [])[1];
+      if (dm) {                                                                  // 기업 / News Flow / [날짜]
+        const nf = await db.prepare('SELECT parent_id FROM nodes WHERE id = ?').bind(r.parent_id).first();
+        const co = nf ? await db.prepare('SELECT title FROM nodes WHERE id = ?').bind(nf.parent_id).first() : null;
+        if (co) labs.push(coLabel(co.title));
+        day = day || dm; src = src || r.block;
+      } else if (r.title.trim() === INBOX_TITLE) {
+        day = day || (r.block.match(/\[(\d{4}-\d{2}-\d{2})\]/) || [])[1];
+        src = src || (r.block || '').replace(/\[\d{4}-\d{2}-\d{2}\] /, '');
+      }
+    }
+    if (!day || !src) continue;
+    const lab = ` · <strong>🏢 ${esc(labs.length ? [...new Set(labs)].join(' · ') : NO_CO)}</strong>`;
+    const nb = src.replace(/^(<p><strong>🕘 [^<]*<\/strong>)/, `$1${lab}`);
+    const dp = await dailyPage(db, root, day); dayIds.add(dp);
+    await append(db, dp, nb);
+    await db.prepare('INSERT OR REPLACE INTO tg_posts (chat_id, msg_id, node_id, block, created_at) VALUES (?, ?, ?, ?, ?)').bind(k.chat_id, k.msg_id, dp, nb, now()).run();
+    added++;
+  }
+  return { done: keys.length < limit, added, checked: keys.length, cursor };
 }

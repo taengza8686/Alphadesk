@@ -186,6 +186,17 @@ async function ntTgReclassify() {
   if (box) box.textContent = `미분류 다시 분류 완료: ${checked.toLocaleString()}건 확인 · ${moved.toLocaleString()}건을 기업 News Flow로 이동 (못 찾은 글은 미분류에 남음)`;
   ntDropCaches(); await ntLoadTree(true); try { ntDrawTree('company'); } catch (e) {}
 }
+async function ntTgDaily() {
+  const box = $('nt-tg-status'); let after = '', added = 0, checked = 0;
+  for (let g = 0; g < 5000; g++) {
+    let r; try { r = await ntPost('../telegram/daily', { after }); } catch (e) { if (box) box.textContent = '일자별 묶기 실패: ' + e.message; return; }
+    added += r.added || 0; checked += r.checked || 0; after = r.cursor || after;
+    if (box) box.textContent = `과거 글 일자별로 묶는 중… 확인 ${checked.toLocaleString()}건 · 추가 ${added.toLocaleString()}건`;
+    if (r.done) break;
+  }
+  if (box) box.textContent = `일자별 기업 뉴스 완료: ${checked.toLocaleString()}건 확인 · ${added.toLocaleString()}건 추가 (이미 있던 글은 건너뜀)`;
+  ntDropCaches(); await ntLoadTree(true); try { ntDrawTree('company'); } catch (e) {}
+}
 function ntCoStats() {
   const box = $('nt-company-stats'); const root = ntCoRoot(); if (!box || !root) return;
   ntEnsureNewsFlow();
@@ -193,7 +204,8 @@ function ntCoStats() {
   const tickers = new Set(all.map(ntTicker));
   const withQ = all.filter(c => ntQuarterPages(c).some(x => x.k != null)).length;
   const qPages = all.reduce((a, c) => a + ntQuarterPages(c).length, 0);
-  const secs = ntKids(root.id).map(sc => ({ sc, n: ntCompaniesUnder(sc.id).length })).sort((a, b) => b.n - a.n);
+  const NT_TG_SPECIAL = ['📥 텔레그램 미분류', '🏷️ 텔레그램 회사명 별칭', '🗞️ 일자별 기업 뉴스'];
+  const secs = ntKids(root.id).filter(sc => !NT_TG_SPECIAL.includes((sc.title || '').trim())).map(sc => ({ sc, n: ntCompaniesUnder(sc.id).length })).sort((a, b) => b.n - a.n);
   const kpi = (l, v, sub = '') => `<div class="bg-terminal-panel border border-terminal-border rounded-2xl px-4 py-3"><div class="text-[11px] text-slate-400">${l}</div><div class="font-num text-2xl font-bold text-white mt-0.5">${v}</div>${sub ? `<div class="text-[10px] text-slate-500 mt-0.5">${sub}</div>` : ''}</div>`;
   box.innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       ${kpi('정리 중인 기업', all.length.toLocaleString() + '<span class="text-sm text-slate-400 font-normal"> 개</span>', tickers.size !== all.length ? `고유 티커 ${tickers.size}개 (같은 티커가 두 폴더에 있음)` : '이름에 (티커 US)가 있는 페이지 기준')}
@@ -202,8 +214,9 @@ function ntCoStats() {
       ${kpi('분기 실적 페이지', qPages.toLocaleString() + '<span class="text-sm text-slate-400 font-normal"> 개</span>', all.length ? `기업당 평균 ${(qPages / all.length).toFixed(1)}개` : '')}
     </div>
     <div class="flex flex-wrap gap-1.5 mt-3">${secs.map(({ sc, n }) => `<button onclick="ntSelect('company','${sc.id}')" class="nt-chip ${NT.sel.company === sc.id ? 'border-blue-600 text-white' : ''}">${esc(sc.title)} <b class="font-num text-blue-300">${n}</b></button>`).join('')}</div>
-    ${NT.canEdit ? `<div class="flex flex-wrap items-center gap-2 mt-3 text-[11px]"><button onclick="ntTgPick()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold">📨 텔레그램 과거 글 가져오기 (내보내기 JSON)</button>${(() => { const ib = ntKids(root.id).find(n => (n.title || '').trim() === '📥 텔레그램 미분류'); const al = ntKids(root.id).find(n => (n.title || '').trim() === '🏷️ 텔레그램 회사명 별칭');
+    ${NT.canEdit ? `<div class="flex flex-wrap items-center gap-2 mt-3 text-[11px]"><button onclick="ntTgPick()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold">📨 텔레그램 과거 글 가져오기 (내보내기 JSON)</button>${(() => { const ib = ntKids(root.id).find(n => (n.title || '').trim() === '📥 텔레그램 미분류'); const al = ntKids(root.id).find(n => (n.title || '').trim() === '🏷️ 텔레그램 회사명 별칭'); const dl = ntKids(root.id).find(n => (n.title || '').trim() === '🗞️ 일자별 기업 뉴스'); const dl1 = dl ? ntKids(dl.id).slice().sort((a, b) => String(b.title).localeCompare(String(a.title)))[0] : null;
         return (ib ? `<button onclick="ntSelect('company','${ib.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-amber-500 text-amber-300">📥 텔레그램 미분류 보기</button><button onclick="ntTgReclassify()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-blue-600 text-slate-200">🏷️ 미분류를 회사명으로 다시 분류</button>` : '')
+          + `${dl1 ? `<button onclick="ntSelect('company','${dl1.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-500 text-emerald-300">🗞️ 일자별 기업 뉴스 (최신 ${esc(dl1.title)})</button>` : ''}<button onclick="ntTgDaily()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-blue-600 text-slate-200">🗞️ 과거 글을 일자별로 묶기</button>`
           + (al ? `<button onclick="ntSelect('company','${al.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-blue-600 text-slate-300">회사명 별칭 편집</button>` : ''); })()}<span id="nt-tg-status" class="text-slate-400"></span></div>` : ''}`;
 }
 function ntDrawTree(scope) {
