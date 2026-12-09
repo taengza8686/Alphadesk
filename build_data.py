@@ -1258,6 +1258,8 @@ MACRO = [
     ("RESERVES", "지급준비금 (은행 지준)", "연준 유동성", "fred", "WRESBAL", "$B", "amount", 0),
     ("RRP", "역레포 잔고 (ON RRP)", "연준 유동성", "fred", "RRPONTSYD", "$B", "amount", 0),
     ("NETLIQ", "넷 유동성 (연준 자산 − TGA − 역레포)", "연준 유동성", "netliq", "WALCL-WTREGEN-RRPONTSYD", "$B", "amount", 0),
+    ("MMFRET", "리테일 MMF 잔고 (주간)", "MMF 대기자금", "fred", "WRMFNS", "$B", "amount", 0),
+    ("MMFTOT", "MMF 총자산 (분기, Z.1)", "MMF 대기자금", "fred", "MMMFFAQ027S", "$B", "amount", 0),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1265,7 +1267,7 @@ MACRO = [
     ("BTC", "비트코인 (BTC/USD)", "가상자산", "yahoo", "BTC-USD", "$", "price", 0),
 ]
 FRED_FALLBACK = {"DGS10": "^TNX", "DGS2": "2YY=F", "DGS30": "^TYX"}
-MACRO_SCALE = {"TGA": 0.001, "FEDBS": 0.001}   # FRED WTREGEN·WALCL 단위 = 백만 달러 → 십억 달러($B) · WRESBAL은 원래 $B
+MACRO_SCALE = {"TGA": 0.001, "FEDBS": 0.001, "MMFTOT": 0.001}   # FRED WTREGEN·WALCL 단위 = 백만 달러 → 십억 달러($B) · WRESBAL은 원래 $B
 
 
 TSY_COL = {"DGS2": "2 Yr", "DGS10": "10 Yr", "DGS3MO": "3 Mo", "DGS30": "30 Yr"}
@@ -1440,6 +1442,11 @@ def macro_block(years: int = 5) -> dict | None:
         chg = diff_block(ser) if kind in ("yield", "spread") else diff_block(ser, 1) if kind == "amount" else returns_block(ser)
         if key in ("TGA", "FEDBS", "RESERVES", "NETLIQ"):
             chg["r1D"] = None   # 주간 자료(수요일 기준 주평균) → 1D 없음, 1W = 직전 주 대비
+        if key == "MMFRET":
+            chg["r1D"] = None   # 주간(월요일 끝나는 주 평균)
+        if key == "MMFTOT":
+            for k in ("r1D", "r1W", "r1M"):
+                chg[k] = None   # 분기 말 잔고 → 3M = 직전 분기 대비
         items.append({"key": key, "name": name, "group": grp, "unit": unit, "kind": kind, "dec": dec, "source": used_src,
                       "asOf": ser.index[-1].strftime("%Y-%m-%d"), "last": round(float(ser.iloc[-1]), max(dec, 2)), "chg": chg,
                       "hist": {"d": [d.strftime("%Y-%m-%d") for d in ser.index], "c": [round(float(x), max(dec, 2) + 1) for x in ser]},
