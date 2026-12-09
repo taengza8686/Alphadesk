@@ -18,13 +18,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt openpyxl
+      - run: pip install -r requirements.txt openpyxl xlrd
       - uses: actions/cache@v4
         with:
           path: .cache/insider
           key: insider-${{ github.run_id }}
           restore-keys: insider-
-      - run: python research/regime_v2.py
+      - run: if [ -f research/probe.py ]; then python research/probe.py; else python research/regime_v2.py; fi
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
