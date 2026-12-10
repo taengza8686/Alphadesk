@@ -1260,6 +1260,8 @@ MACRO = [
     ("NETLIQ", "넷 유동성 (연준 자산 − TGA − 역레포)", "연준 유동성", "netliq", "WALCL-WTREGEN-RRPONTSYD", "$B", "amount", 0),
     ("MMFRET", "리테일 MMF 잔고 (주간)", "MMF 대기자금", "fred", "WRMFNS", "$B", "amount", 0),
     ("MMFTOT", "MMF 총자산 (분기, Z.1)", "MMF 대기자금", "fred", "MMMFFAQ027S", "$B", "amount", 0),
+    ("USDEBT", "미국 연방정부 총부채 (Debt to the Penny)", "재정", "treas", "tot_pub_debt_out_amt", "$B", "amount", 0),
+    ("USDEBTPUB", "민간 보유 국가부채 (Debt Held by the Public)", "재정", "treas", "debt_held_public_amt", "$B", "amount", 0),
     ("DXY", "달러인덱스 (DXY)", "통화", "yahoo", "DX-Y.NYB", "pt", "price", 2),
     ("EURUSD", "유로 (EUR/USD)", "통화", "yahoo", "EURUSD=X", "$", "price", 4),
     ("USDJPY", "엔달러 (USD/JPY)", "통화", "yahoo", "JPY=X", "¥", "price", 2),
@@ -1380,9 +1382,34 @@ def _weekly_hist(ser: pd.Series, dec: int) -> dict:
     return {"d": [d.strftime("%Y-%m-%d") for d in w.index], "c": [round(float(x), max(dec, 2) + 1) for x in w]}
 
 
+def _debt_to_penny() -> dict[str, pd.Series]:
+    """미 재무부 Fiscal Data 'Debt to the Penny'(매 영업일, 1993년~) — 총부채·민간 보유분, 달러 → 10억$."""
+    out = {}
+    try:
+        u = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny"
+             "?fields=record_date,tot_pub_debt_out_amt,debt_held_public_amt&filter=record_date:gte:1993-01-01"
+             "&sort=record_date&page[size]=10000")
+        r = requests.get(u, timeout=(15, 90), headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
+        r.raise_for_status()
+        df = pd.DataFrame(r.json().get("data") or [])
+        if len(df):
+            df["record_date"] = pd.to_datetime(df["record_date"])
+            df = df.set_index("record_date").sort_index()
+            for c in ("tot_pub_debt_out_amt", "debt_held_public_amt"):
+                v = (pd.to_numeric(df[c], errors="coerce") / 1e9).dropna()
+                v = v[~v.index.duplicated(keep="last")]
+                if len(v):
+                    v.attrs["src"] = "미 재무부 Debt to the Penny"
+                    out[c] = v
+    except Exception as ex:  # noqa: BLE001
+        warn(f"Debt to the Penny 실패: {str(ex)[:80]}")
+    return out
+
+
 def macro_block(years: int = 5) -> dict | None:
     ysyms = [m[4] for m in MACRO if m[3] == "yahoo"]
-    fids = [m[4] for m in MACRO if m[3] == "fred"] + ["WTREGEN"]   # WTREGEN(TGA): 넷 유동성 계산용
+    fids = [m[4] for m in MACRO if m[3] == "fred"] + ["WTREGEN", "GFDEBTN"]   # WTREGEN(TGA): 넷 유동성 계산용 · GFDEBTN: 국가부채 대체
+    dtp = _debt_to_penny() if any(m[3] == "treas" for m in MACRO) else {}
     px = download_prices(ysyms + list(FRED_FALLBACK.values()), LONG_YEARS, equity=False)   # 선물·환율은 24시간 거래라 그대로
     fr = fred_series(fids)
     frL = _fred_api(fids, LONG_YEARS)        # 긴 이력(최근 구간은 공식 출처 fr 우선, 그 이전만 FRED로 이어 붙임)
@@ -1396,6 +1423,14 @@ def macro_block(years: int = 5) -> dict | None:
             if sa is not None and sb is not None:
                 j_ = pd.concat([sa, sb], axis=1, join="inner").dropna()
                 ser, used_src = (j_.iloc[:, 0] - j_.iloc[:, 1]), ("10Y − 2Y (같은 출처 금리로 계산)" if key == "SPR2S10S" else f"FRED {a_} − {b_} (같은 날짜끼리 차감)")
+        elif src == "treas":
+            ser = dtp.get(sym)
+            if ser is not None and len(ser):
+                used_src = "미 재무부 Fiscal Data Debt to the Penny (영업일)"
+            elif sym == "tot_pub_debt_out_amt":
+                g_ = frL.get("GFDEBTN")
+                if g_ is not None and len(g_):
+                    ser, used_src = g_ * 0.001, "FRED GFDEBTN (분기, 대체)"
         elif src == "netliq":
             a_, t_, r_ = calc_src.get("FEDBS"), fr.get("WTREGEN"), calc_src.get("RRP")
             lt = frL.get("WTREGEN")
