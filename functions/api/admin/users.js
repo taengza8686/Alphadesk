@@ -18,6 +18,7 @@ export async function onRequestGet({ request, env }) {
     for (const k of l.keys) {
       const u = await env.PF_KV.get(k.name, 'json');
       if (u) users.push({ id: u.id, email: u.email, status: u.status, role: u.role || 'user', createdAt: u.createdAt, approvedAt: u.approvedAt || null,
+        lastSeen: await env.PF_KV.get('seen:' + u.id),
         hasPortfolio: !!(await env.PF_KV.get('portfolio:' + u.id)) });
     }
     cursor = l.list_complete ? null : l.cursor;
@@ -40,7 +41,7 @@ export async function onRequestPost({ request, env }) {
     case 'block': u.status = 'blocked'; u.sv = (u.sv || 1) + 1; break;
     case 'admin': u.role = u.role === 'admin' ? 'user' : 'admin'; break;
     case 'delete':
-      await env.PF_KV.delete('user:' + id); await env.PF_KV.delete('portfolio:' + id); bustUser(id);
+      await env.PF_KV.delete('user:' + id); await env.PF_KV.delete('portfolio:' + id); await env.PF_KV.delete('seen:' + id); bustUser(id);
       return json({ ok: true });
     case 'migrate': {
       const legacy = await env.PF_KV.get('portfolio');

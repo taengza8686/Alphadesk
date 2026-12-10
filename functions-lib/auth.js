@@ -45,6 +45,15 @@ export async function getUser(env, id, fresh = false) {
   return u;
 }
 export function bustUser(id) { UCACHE.delete(id); }
+// 최근 접속 시각: 페이지를 열 때 기록(같은 작업 공간에서는 10분에 한 번만 KV에 씀 — 쓰기 한도 절약)
+const SEEN = new Map();
+export async function markSeen(env, id, force = false) {
+  if (!env.PF_KV || !id) return;
+  const t = Date.now();
+  if (!force && t - (SEEN.get(id) || 0) < 600000) return;
+  SEEN.set(id, t);
+  try { await env.PF_KV.put('seen:' + id, new Date(t).toISOString()); } catch (e) { /* 기록 실패는 무시 */ }
+}
 export async function putUser(env, u) { await env.PF_KV.put('user:' + u.id, JSON.stringify(u)); bustUser(u.id); }
 
 export async function verifyToken(env, token) {

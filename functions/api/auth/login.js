@@ -1,4 +1,4 @@
-import { json, hashPw, getUser, makeToken, sessionCookie, safeEq, rateCount, rateHit, rateClear, clientIp } from '../../../functions-lib/auth.js';
+import { json, hashPw, getUser, makeToken, sessionCookie, safeEq, rateCount, rateHit, rateClear, clientIp, markSeen } from '../../../functions-lib/auth.js';
 
 export async function onRequestPost({ request, env }) {
   if (!env.PF_KV) return json({ error: 'not_configured' }, 503);
@@ -15,5 +15,6 @@ export async function onRequestPost({ request, env }) {
   if (u.status !== 'approved') return json({ error: '사용이 제한된 계정입니다' }, 403);
   await rateClear(env, rk);
   const token = await makeToken(env, u);
+  try { await markSeen(env, u.id, true); } catch (e) {}
   return json({ ok: true, id: u.id }, 200, { 'Set-Cookie': sessionCookie(token) });
 }
