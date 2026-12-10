@@ -549,7 +549,7 @@ function ntParseLine(s) {
 function ntParseChg(rest, kw) {
   const m = rest.match(new RegExp(`([+-]?[\\d,]*\\.?\\d+)\\s*(%|bp|%p)\\s*${kw}`, 'i'));
   if (m) return { v: parseFloat(m[1].replace(/,/g, '')), u: /bp/i.test(m[2]) ? 'bp' : m[2] === '%p' ? '%p' : '%' };
-  const t = rest.match(new RegExp(`(흑전|적전|적지|흑지|흑자전환|적자전환|적자지속|흑자지속|턴어라운드)\\s*${kw}`));
+  const t = rest.match(new RegExp(`(흑전|적전|적지|흑지|적확|적감|흑자전환|적자전환|적자지속|흑자지속|적자확대|적자축소|턴어라운드)\\s*${kw}`));
   return t ? { t: t[1] } : null;
 }
 // 섹션 제목 정규화: 분기 표시('4Q', 'Q4 FY26')·'재무제표'·'실적 요약' 같은 감싸는 제목은 빼고 비교
@@ -620,19 +620,27 @@ function ntFmtVal(it, v = it?.v) {
   if (it.unit === '$') return it.isMn ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1 })}M` : `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`;
   return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
+const NT_PROFIT_ITEM = /income|profit|earnings|\beps\b|\bebit(?:da)?\b|이익|손익/i, NT_NOT_PROFIT = /tax|expense|비용|세금/i;
+const ntIsProfit = name => NT_PROFIT_ITEM.test(name || '') && !NT_NOT_PROFIT.test(name || '');
+const NT_GOOD_T = /흑|적감|적자축소|턴어라운드/;
+const ntTagHtml = (t, title = '') => `<span class="${NT_GOOD_T.test(t) ? 'nt-up' : 'nt-dn'}"${title ? ` title="${title}"` : ''}>${esc(t)}${title ? '<sup>*</sup>' : ''}</span>`;
 function ntChgHtml(it, cur, prev, reported) {
   // 직접 계산(이전 분기 페이지가 있을 때) → 없으면 본문에 적힌 수치(보고치) 사용
   if (cur && prev && isNum(cur.v) && isNum(prev.v)) {
     if (cur.unit === '%') { const d = (cur.v - prev.v) * 100; return ntSigned(d, 'bp', 0); }
     if (cur.unit === 'x') return ntSigned(cur.v - prev.v, 'x', 2);
-    if (prev.v > 0) return ntSigned((cur.v / prev.v - 1) * 100, '%', 1);
-    if (prev.v < 0 && cur.v > 0) return '<span class="nt-up">흑전</span>';
-    if (prev.v < 0 && cur.v < 0) return '<span class="nt-mu">적지</span>';
-    if (prev.v > 0 && cur.v < 0) return '<span class="nt-dn">적전</span>';
+    if (ntIsProfit(it && it.name || cur.name)) {   // 이익 항목: 흑전·적전·적확·적감
+      if (prev.v < 0 && cur.v > 0) return ntTagHtml('흑전');
+      if (prev.v > 0 && cur.v < 0) return ntTagHtml('적전');
+      if (prev.v < 0 && cur.v < 0) return Math.abs(cur.v) > Math.abs(prev.v) ? ntTagHtml('적확') : Math.abs(cur.v) < Math.abs(prev.v) ? ntTagHtml('적감') : '<span class="nt-mu">적지</span>';
+      if (prev.v > 0) return ntSigned((cur.v / prev.v - 1) * 100, '%', 1);
+      return '<span class="nt-mu">-</span>';
+    }
+    if (prev.v) return ntSigned((cur.v - prev.v) / Math.abs(prev.v) * 100, '%', 1);   // 그 외: 실제 변동률
     return '<span class="nt-mu">-</span>';
   }
   if (reported) {
-    if (reported.t) return `<span class="${/흑/.test(reported.t) ? 'nt-up' : 'nt-dn'}" title="본문 기재값">${esc(reported.t)}<sup>*</sup></span>`;
+    if (reported.t) return ntTagHtml(reported.t, '본문 기재값');
     return ntSigned(reported.v, reported.u === '%p' ? 'bp' : reported.u, reported.u === 'bp' ? 0 : 1, reported.u === '%p' ? 100 : 1, true);
   }
   return '<span class="nt-mu">-</span>';
@@ -809,7 +817,7 @@ function ntQuarterTemplate(html) {
       .replace(/^\s*[+-]?\d[\d,]*(?:\.\d+)?\s*(?:%|bp)\s*(상회|하회|부합)\s*$/, '')
       .replace(/(\d{4})\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*발표/, 'YYYY년 M월 D일 발표')
       .replace(/(\s?)[+-]?(\$?)-?[\d,]*\.?\d+(\s*[~～]\s*[\d,]*\.?\d+)?(?![\d.]*\s*Q\b)/g, (m0, sp, d) => sp + d)
-      .replace(/(흑전|적전|적지|흑지)\s*(YoY|QoQ)/g, '% $2')
+      .replace(/(흑전|적전|적지|흑지|적확|적감)\s*(YoY|QoQ)/g, '% $2')
       .replace(/\s*(상회|하회|부합)(?=[\s,)]|$)/g, '');
   });
   return b.innerHTML;
@@ -1085,7 +1093,7 @@ async function ntRenderSectorTable(host) {
   });
   const cell = (it, kind) => {
     if (!it) return '<td class="px-3 text-right nt-mu">-</td>';
-    const chg = it.yoy ? (it.yoy.t ? `<span class="${/흑/.test(it.yoy.t) ? 'nt-up' : 'nt-dn'}">${esc(it.yoy.t)}</span>` : ntSigned(it.yoy.v, it.yoy.u === '%p' ? 'bp' : it.yoy.u, it.yoy.u === 'bp' ? 0 : 1, it.yoy.u === '%p' ? 100 : 1)) : '<span class="nt-mu">-</span>';
+    const chg = it.yoy ? (it.yoy.t ? ntTagHtml(it.yoy.t) : ntSigned(it.yoy.v, it.yoy.u === '%p' ? 'bp' : it.yoy.u, it.yoy.u === 'bp' ? 0 : 1, it.yoy.u === '%p' ? 100 : 1)) : '<span class="nt-mu">-</span>';
     const b = it.beat ? `<span class="nt-tag ${it.beat === '상회' ? 'beat' : it.beat === '하회' ? 'miss' : 'inline'} ml-1">${esc(it.beat)}</span>` : '';
     return `<td class="px-3 text-right whitespace-nowrap"><span class="font-num text-white">${ntFmtVal(it)}</span> <span class="text-[11px]">${chg}</span>${b}</td>`;
   };

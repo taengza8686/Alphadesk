@@ -566,14 +566,20 @@ function makeQoq(getPrev) {
 
 
 // 항목별 YoY·QoQ 자동 계산: 1년 전·직전 분기 페이지의 같은 항목 값과 비교 (금액 %, 마진 등 % 항목은 bp)
-const CHG_TOKEN = /([+-]?\d[\d,]*(?:\.\d+)?\s*(?:%p|%|bp)|[+-]?\s*(?:%|bp)|흑자전환|적자전환|적자지속|흑자지속|흑전|적전|적지|흑지|[+-])?\s*(YoY|QoQ)\b/g;
+const CHG_TOKEN = /([+-]?\d[\d,]*(?:\.\d+)?\s*(?:%p|%|bp)|[+-]?\s*(?:%|bp)|흑자전환|적자전환|적자지속|흑자지속|적자확대|적자축소|흑전|적전|적지|흑지|적확|적감|[+-])?\s*(YoY|QoQ)\b/g;
+// 이익 항목(Income·Profit·Earnings·EPS·EBIT(DA)·이익·손익, 세금·비용 제외): 부호가 바뀌거나 적자면 흑전·적전·적확·적감
+const PROFIT_ITEM = /income|profit|earnings|\beps\b|\bebit(?:da)?\b|이익|손익/i, NOT_PROFIT = /tax|expense|비용|세금/i;
+const isProfitItem = name => PROFIT_ITEM.test(name || '') && !NOT_PROFIT.test(name || '');
 function chgLabel(cur, ref) {
   if (cur.unit === '%' || cur.unit === 'bp') { const d = cur.unit === '%' ? (cur.v - ref.v) * 100 : cur.v - ref.v; const r = Math.round(d); return `${r > 0 ? '+' : ''}${r.toLocaleString('en-US')}bp`; }
-  if (ref.v > 0) { const pc = (cur.v / ref.v - 1) * 100; return `${pc > 0 ? '+' : ''}${pc.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`; }
-  if (ref.v < 0 && cur.v > 0) return '흑전';
-  if (ref.v < 0 && cur.v < 0) return '적지';
-  if (ref.v > 0 && cur.v < 0) return '적전';
-  return null;
+  const pct = () => { const pc = (cur.v - ref.v) / Math.abs(ref.v) * 100; return `${pc > 0 ? '+' : ''}${pc.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`; };
+  if (isProfitItem(cur.name)) {
+    if (ref.v < 0 && cur.v > 0) return '흑전';
+    if (ref.v > 0 && cur.v < 0) return '적전';
+    if (ref.v < 0 && cur.v < 0) return Math.abs(cur.v) > Math.abs(ref.v) ? '적확' : Math.abs(cur.v) < Math.abs(ref.v) ? '적감' : '적지';
+    return ref.v > 0 ? pct() : null;
+  }
+  return ref.v ? pct() : null;   // 그 외 항목: 실제 변동률(기준값이 음수면 절댓값으로 나눔)
 }
 function lineCtx(state, pos) {   // pos: 문단 시작 위치 → 위쪽 목록 줄 제목들(바깥→안쪽)
   const $p = state.doc.resolve(pos + 1); const path = [];
