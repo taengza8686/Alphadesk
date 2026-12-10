@@ -991,6 +991,30 @@ def sp500_constituents() -> list[dict]:
     return json.loads(p.read_text()) if p.exists() else []
 
 
+NDX_WIKI = "https://en.wikipedia.org/wiki/Nasdaq-100"
+
+
+def ndx100_constituents() -> list[str]:
+    """Wikipedia 'Nasdaq-100' 구성종목 표 → 티커 목록 (7일 캐시)."""
+    p = CACHE / "ndx100.json"
+    if p.exists() and time.time() - p.stat().st_mtime < 7 * 86400:
+        return json.loads(p.read_text())
+    try:
+        r = requests.get(NDX_WIKI, timeout=30, headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
+        r.raise_for_status()
+        for tb in pd.read_html(io.StringIO(r.text)):
+            col = next((c for c in tb.columns if str(c).strip().lower() in ("ticker", "symbol")), None)
+            if col is not None and 90 <= len(tb) <= 110:
+                rows = [str(x).strip().upper() for x in tb[col] if str(x).strip()]
+                CACHE.mkdir(exist_ok=True)
+                p.write_text(json.dumps(rows))
+                return rows
+        warn("Nasdaq-100 구성종목 표를 찾지 못함")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"Nasdaq-100 구성종목(Wikipedia) 조회 실패: {ex}")
+    return json.loads(p.read_text()) if p.exists() else []
+
+
 def sp500_movers(prices: dict, n: int = 10) -> dict | None:
     cons = sp500_constituents()
     if not cons:
@@ -2061,6 +2085,25 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"매매 시그널 계산 실패: {ex}")
 
+    print("⑥-0y ADR (S&P 500 · Nasdaq-100 상승·하락 비율)")
+    adr = None
+    try:
+        import adr as _adr
+        mem = {"spx": [yahoo_symbol(c["ticker"]) for c in (sp500_constituents() or [])], "ndx": [yahoo_symbol(t) for t in ndx100_constituents()]}
+        need = sorted({t for v in mem.values() for t in v} - set(prices))
+        extra = download_prices(need, years) if need else {}
+        allp = {**prices, **extra}
+        ipx = download_prices(["^GSPC", "^NDX"], years)
+        adr = {"spx": _adr.adr_series(allp, mem["spx"], ipx.get("^GSPC")) if mem["spx"] else None,
+               "ndx": _adr.adr_series(allp, mem["ndx"], ipx.get("^NDX")) if mem["ndx"] else None}
+        for k, v in adr.items():
+            if v:
+                print(f"   {k}: {v['asOf']} 20일 ADR {v['now']['a20']}% (5년 백분위 {v['now']['a20Pct']}) · 오늘 상승 {v['now']['adv']} / 하락 {v['now']['dec']} · 평균 3M {v['avg']['m3']['a20']} 6M {v['avg']['m6']['a20']} 1Y {v['avg']['y1']['a20']} · 종목 {v['used']}/{v['members']}")
+            else:
+                warn(f"ADR {k} 계산 실패(구성종목 가격 부족)")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"ADR 계산 실패: {str(ex)[:150]}")
+
     print("⑥-0x Projected CTA Flows (추세추종 포지션·트리거 모델)")
     cta = None
     try:
@@ -2238,7 +2281,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
