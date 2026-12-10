@@ -262,7 +262,7 @@ function ntGo(id, tab) {
 function ntLatestMr() {
   const root = ntMrRoot(); if (!root) return null;
   let n = root, g = 0;
-  while (ntKids(n.id).length && g++ < 10) { const k = ntKids(n.id); n = k[k.length - 1]; }
+  while (ntKids(n.id).length && g++ < 10) { const k = ntKids(n.id).filter(x => (x.title || '').trim() !== '📈 Market News'); if (!k.length) break; n = k[k.length - 1]; }
   return n;
 }
 
@@ -895,6 +895,26 @@ async function ntRenderCompanyTable(body, co, mode) {
 }
 
 // ------------------------------------------------------------------ 07-0 통합
+const NT_MARKET_TITLE = '📈 Market News';
+function ntMarketNews() {
+  const mr = ntMrRoot(), f = mr ? ntKids(mr.id).find(n => (n.title || '').trim() === NT_MARKET_TITLE) : null;
+  const day = f ? ntKids(f.id).slice().sort((a, b) => String(b.title).localeCompare(String(a.title)))[0] : null;
+  if (day) return ntGo(day.id);
+  if (f) return ntGo(f.id);
+  const box = $('nt-mk-status'); if (box) box.textContent = '아직 Market News가 없습니다 — 텔레그램에 #SPX 또는 #NDX를 단 글이 들어오면 생깁니다';
+  else alert('아직 Market News가 없습니다. 텔레그램에 #SPX 또는 #NDX를 단 글이 들어오면 생깁니다.');
+}
+async function ntMarketBackfill() {
+  const box = $('nt-mk-status'); let after = '', moved = 0, checked = 0;
+  for (let g = 0; g < 5000; g++) {
+    let r; try { r = await ntPost('../telegram/market', { after }); } catch (e) { if (box) box.textContent = 'Market News 정리 실패: ' + e.message; return; }
+    moved += r.moved || 0; checked += r.checked || 0; after = r.cursor || after;
+    if (box) box.textContent = `과거 글 확인 ${checked.toLocaleString()}건 · Market News로 ${moved.toLocaleString()}건`;
+    if (r.done) break;
+  }
+  ntDropCaches(); await ntLoadTree(true);
+  const b2 = $('nt-mk-status'); if (b2) b2.textContent = `완료: ${checked.toLocaleString()}건 확인 · Market News에 ${moved.toLocaleString()}건 추가 — [📈 Market News] 버튼으로 보기`;
+}
 async function ntRenderOverview(host) {
   const mrRoot = ntMrRoot(), coRoot = ntCoRoot();
   const companies = []; const walk = id => ntKids(id).forEach(n => { if (ntTicker(n)) companies.push(n); else walk(n.id); }); if (coRoot) walk(coRoot.id);
@@ -908,7 +928,8 @@ async function ntRenderOverview(host) {
     <div id="nt-mview" class="bg-terminal-panel border border-terminal-border rounded-2xl p-5"><div class="text-sm font-bold text-white">최근 Market View 요약 및 심리</div><div class="text-slate-500 text-sm mt-2">불러오는 중…</div></div>
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3"><div><div class="text-sm font-bold text-white">최신 Market Review</div><div class="text-[11px] text-slate-500">${esc(latest ? ntPath(latest.id).slice(1).map(p => p.title).join(' › ') : '-')}</div></div>
-      ${latest ? `<button onclick="ntGo('${latest.id}')" class="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:text-white">전체 보기 →</button>` : ''}</div>
+      <div class="flex gap-2"><button onclick="ntMarketNews()" class="px-3 py-1.5 rounded-lg border border-emerald-700/70 bg-emerald-950/30 text-xs text-emerald-300 hover:text-white" title="텔레그램 #SPX·#NDX 글을 날짜별로 모은 페이지">📈 Market News</button>
+      ${latest ? `<button onclick="ntGo('${latest.id}')" class="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:text-white">전체 보기 →</button>` : ''}</div></div>
       <div id="nt-ov-mr" class="ne-ro text-sm"><div class="text-slate-500 text-sm">불러오는 중…</div></div></div></div>
     <div class="xl:col-span-2 space-y-5">
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
@@ -923,6 +944,7 @@ async function ntRenderOverview(host) {
         <span class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">전체 페이지 ${NT.nodes.size.toLocaleString()}개</span>
         <span class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">${NT.canEdit ? '✏️ 편집 가능' : '👀 읽기 전용'}</span>
         ${NT.canEdit ? '<button onclick="ntTrash()" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">🗑 휴지통</button>' : ''}
+        ${NT.canEdit ? '<button onclick="ntMarketBackfill()" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white" title="이미 들어온 텔레그램 글 중 #SPX·#NDX 글을 Market News로 정리">📈 과거 #SPX·#NDX 글 정리</button>' : ''}<span id="nt-mk-status" class="text-[11px] text-slate-500 self-center"></span>
         <button onclick="ntLoadTree(true).then(() => renderNotes('overview'))" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">새로고침</button></div>
     </div></div>`;
   if (latest) {

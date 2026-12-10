@@ -6,6 +6,9 @@ const NF_RE = /^news\s*flow$/i;
 export const INBOX_TITLE = '📥 텔레그램 미분류';
 export const ALIAS_TITLE = '🏷️ 텔레그램 회사명 별칭';
 export const DAILY_TITLE = '🗞️ 일자별 기업 뉴스';
+export const MARKET_TITLE = '📈 Market News';
+export const MARKET_TAGS = new Set(['SPX', 'NDX']);   // 이 해시태그가 달린 글 → 07-1 Market Review / 📈 Market News / [날짜]
+const MR_ROOT_RE = /market\s*review|시황/i;
 const NO_CO = '미분류';
 const TICK_RE = /\(([A-Z0-9][A-Z0-9.\-]{0,9})(?:\s+(?:US|UN|UW|UQ|LN|JP|KS|HK))?\)\s*$/;
 // 한글 별칭 기본값(07-2에 있는 기업만 별칭 페이지에 채움 — 이후 페이지에서 직접 고치기)
@@ -96,6 +99,21 @@ async function ensureChild(db, pid, re, title, sort) {
   const k = (await kids(db, pid)).find(n => re.test((n.title || '').trim()));
   return k ? k.id : createNode(db, pid, title, sort);
 }
+async function marketDayPage(db, day) {
+  const r = (await kids(db, null)).find(n => MR_ROOT_RE.test(n.title || ''));
+  const pid = r ? r.id : null;
+  const f = (await kids(db, pid)).find(n => (n.title || '').trim() === MARKET_TITLE)?.id || await createNode(db, pid, MARKET_TITLE, -999999999);
+  return ensureChild(db, f, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
+}
+async function removeBlock(db, pageId, chat, msg) {
+  const prev = await db.prepare('SELECT block FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(chat, msg, pageId).first();
+  if (!prev) return false;
+  const cur = await db.prepare('SELECT html FROM nodes WHERE id = ?').bind(pageId).first();
+  const h = (cur?.html || '').replace(prev.block, '');
+  await db.prepare("UPDATE nodes SET html = ?, text = ?, rev = rev + 1, updated_at = ?, updated_by = 'telegram' WHERE id = ?").bind(h, stripText(h).slice(0, 200000), now(), pageId).run();
+  await db.prepare('DELETE FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(chat, msg, pageId).run();
+  return true;
+}
 async function companyRoot(db) { return (await kids(db, null)).find(n => ROOT_RE.test(n.title || '')) || null; }
 async function findCompany(db, rootId, T) {
   const rs = (await db.prepare('SELECT id, title, parent_id FROM nodes WHERE deleted_at IS NULL AND title LIKE ?').bind(`%(${T}%`).all()).results || [];
@@ -180,9 +198,10 @@ export function namesIn(text, tbl) {
 export async function fileItem(db, it, edited = false) {
   if (!String(it.text || '').trim()) return { skipped: 'empty' };
   const day = kst(it.date).slice(0, 10);
-  let tks = tickersOf(it.text), how = 'tag';
+  const all = tickersOf(it.text), mkt = all.filter(t => MARKET_TAGS.has(t));
+  let tks = all.filter(t => !MARKET_TAGS.has(t)), how = 'tag';
   const root = await companyRoot(db);
-  if (!tks.length && root) { tks = namesIn(it.text, await aliasTable(db, root)); how = 'name'; }
+  if (!tks.length && !mkt.length && root) { tks = namesIn(it.text, await aliasTable(db, root)); how = 'name'; }
   const targets = [], unknown = [];
   for (const T of tks) {
     const co = root ? await findCompany(db, root.id, T) : null;
@@ -203,6 +222,10 @@ export async function fileItem(db, it, edited = false) {
     await place(page, block(it, { edited, byName: how === 'name' }));
   }
   if (how === 'name') unknown.length = 0;   // 회사명으로 찾은 경우엔 '없는 티커' 개념이 없음
+  if (mkt.length) {                          // #SPX·#NDX → Market News 일자별 페이지
+    await place(await marketDayPage(db, day), block(it, { edited, cos: mkt.map(t => '#' + t) }).replace('<strong>🏢 ', '<strong>📈 '));
+    if (!tks.length) return { tickers: all, how: 'market', matched: [], unknown: [], pages: done.length };
+  }
   // 일자별 기업 뉴스: 같은 글은 그날 페이지에 한 번만, 맨 앞에 관련 기업 표시
   await place(await dailyPage(db, root, day), block(it, { edited, unknown, byName: how === 'name' && targets.length > 0, cos: [...new Set(targets.map(c => coLabel(c.title)))] }));
   if (!targets.length || unknown.length) {
@@ -292,4 +315,40 @@ export async function backfillDaily(db, after = '', limit = 20) {
     added++;
   }
   return { done: keys.length < limit, added, checked: keys.length, cursor };
+}
+
+// 과거 글 중 #SPX·#NDX 달린 글 → Market News로 옮기기 (미분류·일자별 기업 뉴스에 시장 글만 들어가 있던 것은 거기서 뺌)
+export async function backfillMarket(db, after = '', limit = 20) {
+  const root = await companyRoot(db);
+  const inbox = root ? (await kids(db, root.id)).find(n => (n.title || '').trim() === INBOX_TITLE) : null;
+  const daily = root ? (await kids(db, root.id)).find(n => (n.title || '').trim() === DAILY_TITLE) : null;
+  const dayIds = daily ? new Set((await kids(db, daily.id)).map(n => n.id)) : new Set();
+  const keys = (await db.prepare("SELECT DISTINCT chat_id, msg_id FROM tg_posts WHERE (chat_id || ':' || printf('%012d', msg_id)) > ? ORDER BY chat_id, msg_id LIMIT ?").bind(after, limit).all()).results || [];
+  let moved = 0, cursor = after;
+  for (const k of keys) {
+    cursor = `${k.chat_id}:${String(k.msg_id).padStart(12, '0')}`;
+    const rows = (await db.prepare('SELECT p.node_id, p.block, n.title, n.parent_id FROM tg_posts p LEFT JOIN nodes n ON n.id = p.node_id WHERE p.chat_id = ? AND p.msg_id = ?').bind(k.chat_id, k.msg_id).all()).results || [];
+    const src = rows.find(r => r.block)?.block || '';
+    const body = (src.match(/<\/p><p>([\s\S]*)<\/p><hr>$/) || [])[1] || '';
+    const all = tickersOf(stripText(body)), mkt = all.filter(t => MARKET_TAGS.has(t));
+    if (!mkt.length) continue;
+    let day = null;
+    for (const r of rows) {
+      day = day || (r.title || '').match(/^\[(\d{4}-\d{2}-\d{2})\]$/)?.[1] || (r.block || '').match(/\[(\d{4}-\d{2}-\d{2})\]/)?.[1];
+    }
+    if (!day) continue;
+    const mp = await marketDayPage(db, day);
+    if (!rows.some(r => r.node_id === mp)) {
+      const head = src.replace(/\[\d{4}-\d{2}-\d{2}\] /, '').replace(/ · <strong>🏢 [^<]*<\/strong>/, '').replace(/ · 07-2에 없는 티커: [^·<]*/, '');
+      const nb = head.replace(/^(<p><strong>🕘 [^<]*<\/strong>)/, `$1 · <strong>📈 ${esc(mkt.map(t => '#' + t).join(' · '))}</strong>`);
+      await append(db, mp, nb);
+      await db.prepare('INSERT OR REPLACE INTO tg_posts (chat_id, msg_id, node_id, block, created_at) VALUES (?, ?, ?, ?, ?)').bind(k.chat_id, k.msg_id, mp, nb, now()).run();
+      moved++;
+    }
+    if (!all.some(t => !MARKET_TAGS.has(t))) {               // 시장 태그만 단 글 → 미분류·일자별 기업 뉴스에서 제거
+      if (inbox) await removeBlock(db, inbox.id, k.chat_id, k.msg_id);
+      for (const r of rows) if (dayIds.has(r.node_id)) await removeBlock(db, r.node_id, k.chat_id, k.msg_id);
+    }
+  }
+  return { done: keys.length < limit, moved, checked: keys.length, cursor };
 }
