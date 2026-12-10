@@ -128,10 +128,36 @@ async function findCompany(db, rootId, T) {
   return null;
 }
 // 07-2 / 🗞️ 일자별 기업 뉴스 / [YYYY-MM-DD] — 그날 텔레그램으로 들어온 글을 기업 구분 없이 한곳에 (글 하나당 한 번)
-async function dailyPage(db, root, day) {
+// 지난달 일자 페이지는 'YYYY년 MM월' 폴더로 묶음(한국 시간 기준 달이 바뀌면 다음 글이 들어올 때 자동 정리)
+const monthTitle = ym => `${ym.slice(0, 4)}년 ${ym.slice(5, 7)}월`;
+async function monthFolder(db, f, ym) {
+  return ensureChild(db, f, new RegExp(`^${ym.slice(0, 4)}년\\s*${ym.slice(5, 7)}월$`), monthTitle(ym), -(Number(ym.replace('-', '')) * 100 + 32));
+}
+let ARCHIVED = '';
+async function archiveDaily(db, f) {
+  const curM = kst(Date.now() / 1000).slice(0, 7);
+  if (ARCHIVED === f + curM) return;
+  for (const n of await kids(db, f)) {
+    const d = ((n.title || '').trim().match(/^\[(\d{4}-\d{2})-\d{2}\]$/) || [])[1];
+    if (d && d < curM) await db.prepare('UPDATE nodes SET parent_id = ?, updated_at = ? WHERE id = ?').bind(await monthFolder(db, f, d), now(), n.id).run();
+  }
+  ARCHIVED = f + curM;
+}
+async function dailyFolder(db, root) {
   const pid = root ? root.id : null;
-  const f = (await kids(db, pid)).find(n => (n.title || '').trim() === DAILY_TITLE)?.id || await createNode(db, pid, DAILY_TITLE, 9998);
-  return ensureChild(db, f, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
+  return (await kids(db, pid)).find(n => (n.title || '').trim() === DAILY_TITLE)?.id || await createNode(db, pid, DAILY_TITLE, 9998);
+}
+async function dailyDayIds(db, f) {           // 일자 페이지 전체(월 폴더 안 포함)
+  const out = new Set();
+  for (const n of await kids(db, f)) { if (/^\[\d{4}-\d{2}-\d{2}\]$/.test((n.title || '').trim())) out.add(n.id); else for (const c of await kids(db, n.id)) out.add(c.id); }
+  return out;
+}
+async function dailyPage(db, root, day) {
+  const f = await dailyFolder(db, root);
+  await archiveDaily(db, f);
+  const curM = kst(Date.now() / 1000).slice(0, 7), ym = day.slice(0, 7);
+  const parent = ym < curM ? await monthFolder(db, f, ym) : f;
+  return ensureChild(db, parent, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
 }
 const coLabel = t => { const m = String(t || '').trim().match(/^(.*?)\s*\(([A-Z0-9.\-]+)(?:\s+[A-Z]{2})?\)\s*$/); return m ? `${cleanName(m[1]) || m[1]} (${m[2]})` : String(t || '').trim(); };
 
@@ -285,7 +311,8 @@ export async function reclassifyInbox(db, after = '', limit = 3) {
 export async function backfillDaily(db, after = '', limit = 20) {
   const root = await companyRoot(db); if (!root) return { done: true, added: 0, checked: 0 };
   const daily = (await kids(db, root.id)).find(n => (n.title || '').trim() === DAILY_TITLE);
-  const dayIds = daily ? new Set((await kids(db, daily.id)).map(n => n.id)) : new Set();
+  if (daily) await archiveDaily(db, daily.id);
+  const dayIds = daily ? await dailyDayIds(db, daily.id) : new Set();
   const keys = (await db.prepare("SELECT DISTINCT chat_id, msg_id FROM tg_posts WHERE (chat_id || ':' || printf('%012d', msg_id)) > ? ORDER BY chat_id, msg_id LIMIT ?").bind(after, limit).all()).results || [];
   let added = 0, cursor = after;
   for (const k of keys) {
@@ -322,7 +349,7 @@ export async function backfillMarket(db, after = '', limit = 20) {
   const root = await companyRoot(db);
   const inbox = root ? (await kids(db, root.id)).find(n => (n.title || '').trim() === INBOX_TITLE) : null;
   const daily = root ? (await kids(db, root.id)).find(n => (n.title || '').trim() === DAILY_TITLE) : null;
-  const dayIds = daily ? new Set((await kids(db, daily.id)).map(n => n.id)) : new Set();
+  const dayIds = daily ? await dailyDayIds(db, daily.id) : new Set();
   const keys = (await db.prepare("SELECT DISTINCT chat_id, msg_id FROM tg_posts WHERE (chat_id || ':' || printf('%012d', msg_id)) > ? ORDER BY chat_id, msg_id LIMIT ?").bind(after, limit).all()).results || [];
   let moved = 0, cursor = after;
   for (const k of keys) {
