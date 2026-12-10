@@ -898,7 +898,7 @@ async function ntRenderCompanyTable(body, co, mode) {
 const NT_MARKET_TITLE = '📈 Market News';
 function ntMarketNews() {
   const mr = ntMrRoot(), f = mr ? ntKids(mr.id).find(n => (n.title || '').trim() === NT_MARKET_TITLE) : null;
-  const day = f ? ntKids(f.id).slice().sort((a, b) => String(b.title).localeCompare(String(a.title)))[0] : null;
+  const day = f ? ntKids(f.id).flatMap(n => /^\[\d{4}-\d{2}-\d{2}\]$/.test((n.title || '').trim()) ? [n] : ntKids(n.id)).sort((a, b) => String(b.title).localeCompare(String(a.title)))[0] : null;
   if (day) return ntGo(day.id);
   if (f) return ntGo(f.id);
   const box = $('nt-mk-status'); if (box) box.textContent = '아직 Market News가 없습니다 — 텔레그램에 #SPX 또는 #NDX를 단 글이 들어오면 생깁니다';

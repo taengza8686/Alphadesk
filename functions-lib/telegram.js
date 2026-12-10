@@ -103,7 +103,10 @@ async function marketDayPage(db, day) {
   const r = (await kids(db, null)).find(n => MR_ROOT_RE.test(n.title || ''));
   const pid = r ? r.id : null;
   const f = (await kids(db, pid)).find(n => (n.title || '').trim() === MARKET_TITLE)?.id || await createNode(db, pid, MARKET_TITLE, -999999999);
-  return ensureChild(db, f, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
+  await archiveDaily(db, f);                 // 지난달 일자 페이지 → 'YYYY년 MM월' 폴더
+  const curM = kst(Date.now() / 1000).slice(0, 7), ym = day.slice(0, 7);
+  const parent = ym < curM ? await monthFolder(db, f, ym) : f;
+  return ensureChild(db, parent, new RegExp(`^\\[${day}\\]$`), `[${day}]`, -Number(day.replace(/-/g, '')));
 }
 async function removeBlock(db, pageId, chat, msg) {
   const prev = await db.prepare('SELECT block FROM tg_posts WHERE chat_id = ? AND msg_id = ? AND node_id = ?').bind(chat, msg, pageId).first();
@@ -133,15 +136,15 @@ const monthTitle = ym => `${ym.slice(0, 4)}년 ${ym.slice(5, 7)}월`;
 async function monthFolder(db, f, ym) {
   return ensureChild(db, f, new RegExp(`^${ym.slice(0, 4)}년\\s*${ym.slice(5, 7)}월$`), monthTitle(ym), -(Number(ym.replace('-', '')) * 100 + 32));
 }
-let ARCHIVED = '';
+const ARCHIVED = new Set();
 async function archiveDaily(db, f) {
   const curM = kst(Date.now() / 1000).slice(0, 7);
-  if (ARCHIVED === f + curM) return;
+  if (ARCHIVED.has(f + curM)) return;
   for (const n of await kids(db, f)) {
     const d = ((n.title || '').trim().match(/^\[(\d{4}-\d{2})-\d{2}\]$/) || [])[1];
     if (d && d < curM) await db.prepare('UPDATE nodes SET parent_id = ?, updated_at = ? WHERE id = ?').bind(await monthFolder(db, f, d), now(), n.id).run();
   }
-  ARCHIVED = f + curM;
+  ARCHIVED.add(f + curM);
 }
 async function dailyFolder(db, root) {
   const pid = root ? root.id : null;
