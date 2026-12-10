@@ -999,19 +999,27 @@ def ndx100_constituents() -> list[str]:
     p = CACHE / "ndx100.json"
     if p.exists() and time.time() - p.stat().st_mtime < 7 * 86400:
         return json.loads(p.read_text())
-    try:
-        r = requests.get(NDX_WIKI, timeout=30, headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
-        r.raise_for_status()
+    seen = []
+    for url in (NDX_WIKI, "https://en.wikipedia.org/wiki/List_of_Nasdaq-100_companies"):
+      try:
+        r = requests.get(url, timeout=30, headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
+        if r.status_code != 200:
+            seen.append(f"{url.rsplit('/', 1)[-1]} HTTP {r.status_code}")
+            continue
         for tb in pd.read_html(io.StringIO(r.text)):
-            col = next((c for c in tb.columns if str(c).strip().lower() in ("ticker", "symbol")), None)
-            if col is not None and 90 <= len(tb) <= 110:
+            if isinstance(tb.columns, pd.MultiIndex):
+                tb.columns = [" ".join(str(x) for x in c if "Unnamed" not in str(x)) for c in tb.columns]
+            col = next((c for c in tb.columns if re.sub(r"\[.*?\]", "", str(c)).strip().lower() in ("ticker", "symbol", "ticker symbol")), None)
+            if col is not None and 90 <= len(tb) <= 115:
                 rows = [str(x).strip().upper() for x in tb[col] if str(x).strip()]
                 CACHE.mkdir(exist_ok=True)
                 p.write_text(json.dumps(rows))
                 return rows
-        warn("Nasdaq-100 구성종목 표를 찾지 못함")
-    except Exception as ex:  # noqa: BLE001
-        warn(f"Nasdaq-100 구성종목(Wikipedia) 조회 실패: {ex}")
+            if len(tb) > 20:
+                seen.append(f"{len(tb)}행 {list(map(str, tb.columns))[:5]}")
+      except Exception as ex:  # noqa: BLE001
+        seen.append(f"{url.rsplit('/', 1)[-1]} 오류 {str(ex)[:80]}")
+    warn("Nasdaq-100 구성종목 표를 찾지 못함: " + " | ".join(seen)[:500])
     return json.loads(p.read_text()) if p.exists() else []
 
 
