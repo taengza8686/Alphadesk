@@ -39,7 +39,7 @@ async function renderFedWatch() {
         <p class="text-xs text-slate-400 mt-1">30일 연방기금 선물(CBOT ZQ) ${esc(D.asOf)} 종가로 CME FedWatch 공개 방법론을 따라 직접 계산 · CME FedWatch 공식 수치가 아닙니다</p></div>
       <div class="flex gap-2 text-xs">
         <div class="bg-terminal-panel border border-terminal-border rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">현재 목표범위</div><div class="font-mono font-bold text-white text-base">${D.lo.toFixed(2)}–${D.hi.toFixed(2)}%</div></div>
-        <div class="bg-terminal-panel border border-terminal-border rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">실효 연방기금금리 (${esc(D.effrAsOf)})</div><div class="font-mono font-bold text-white text-base">${D.effr.toFixed(2)}%</div></div>
+        <div class="bg-terminal-panel border border-terminal-border rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">실효 연방기금금리 (${esc(D.effrAsOf)}${D.effrEst ? ' · 결정폭 반영 추정' : ''})</div><div class="font-mono font-bold text-white text-base">${D.effr.toFixed(2)}%</div></div>
       </div>
     </div>
     <div class="flex flex-wrap gap-1">${M.map((x, i) => `<button onclick="FW.sel=${i};renderFedWatch()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${i === sel ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'}">${x.date.slice(2).replace(/-/g, '.')}</button>`).join('')}</div>

@@ -16,6 +16,26 @@ import pandas as pd
 FOMC = ["2026-12-09", "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17", "2028-01-26"]
 CODES = "FGHJKMNQUVXZ"
 
+# 발표된 FOMC 결정(결정일 → 새 목표범위 하단·상단). FRED(DFEDTARL/U·EFFR)는 결정 후 1영업일 이상 늦게 반영되므로
+# 결정 다음 날(효력 발생일)부터는 FRED가 아직 갱신되지 않았어도 이 표를 우선 적용한다.
+# 출처: 연준 FOMC 성명 2026-09-16(3.75–4.00%), 2026-12-09(4.00–4.25%, 12-0 만장일치 인상)
+DECISIONS = {"2026-09-16": (3.75, 4.00), "2026-12-09": (4.00, 4.25)}
+
+
+def _apply_decisions(lo_s: pd.Series, hi_s: pd.Series, effr_s: pd.Series, today: dt.date):
+    """FRED가 아직 반영하지 않은 결정을 목표범위·실효금리 시계열 끝에 덧붙인다(실효금리는 범위 변화폭만큼 이동)."""
+    for d, (lo, hi) in sorted(DECISIONS.items()):
+        eff = pd.Timestamp(dt.date.fromisoformat(d) + dt.timedelta(days=1))
+        if eff.date() > today:
+            continue
+        if lo_s.index[-1] < eff or abs(float(lo_s.iloc[-1]) - lo) > 1e-9:
+            if lo_s.index[-1] < eff:
+                lo_s = pd.concat([lo_s, pd.Series([lo], index=[eff])]); hi_s = pd.concat([hi_s, pd.Series([hi], index=[eff])])
+        if effr_s.index[-1] < eff:
+            prev_lo = float(lo_s[lo_s.index < eff].iloc[-1]) if (lo_s.index < eff).any() else lo
+            effr_s = pd.concat([effr_s, pd.Series([float(effr_s.iloc[-1]) + (lo - prev_lo)], index=[eff])])
+    return lo_s, hi_s, effr_s
+
 
 def zq_symbols(today: dt.date, n: int = 16) -> dict[str, str]:
     out = {}
@@ -82,11 +102,14 @@ def fed_watch(prices: dict, fred: dict, today: dt.date | None = None) -> dict | 
     effr_s, lo_s, hi_s = fred.get("EFFR"), fred.get("DFEDTARL"), fred.get("DFEDTARU")
     if effr_s is None or lo_s is None or hi_s is None:
         return None
+    n_effr = len(effr_s)
+    lo_s, hi_s, effr_s = _apply_decisions(lo_s.sort_index(), hi_s.sort_index(), effr_s.sort_index(), today)
+    effr_est = len(effr_s) > n_effr          # 실효금리를 FRED 대신 결정폭으로 추정했는지
     last = max(c.index[-1] for c in closes.values())
     out = {"asOf": str(last.date()), "effr": round(float(effr_s.iloc[-1]), 2), "effrAsOf": str(effr_s.index[-1].date()),
            "lo": round(float(lo_s.iloc[-1]), 2), "hi": round(float(hi_s.iloc[-1]), 2),
            "futures": [{"month": mk, "sym": syms[mk], "px": round(float(c.iloc[-1]), 4), "rate": round(100 - float(c.iloc[-1]), 4)} for mk, c in sorted(closes.items())],
-           "meetings": FOMC, "snap": {}}
+           "meetings": FOMC, "snap": {}, "effrEst": effr_est}
     for tag, back in (("now", 0), ("d1", 1), ("w1", 5), ("m1", 21)):
         rates, ref = {}, None
         for mk, c in closes.items():
