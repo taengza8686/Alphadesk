@@ -175,7 +175,7 @@ jobs:
         env:
           BUCKET: ${{ secrets.GCS_BUCKET }}
         run: |
-          B="gs://$(printf '%s' "$BUCKET" | tr -d '[:space:]' | sed 's#^gs://##')"
+          N="$(printf '%s' "$BUCKET" | tr -d '[:space:]' | sed 's#^gs://##; s#/.*##')"; B="gs://$N"
           D=$(TZ=Asia/Seoul date +%Y/%m/%d); T=$(TZ=Asia/Seoul date +%Y%m%d_%H%M)
           mkdir -p /tmp/arc
           cp -f .cache/gex_hist.json site/data/ 2>/dev/null || true

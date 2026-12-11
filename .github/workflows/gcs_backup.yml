@@ -54,13 +54,17 @@ jobs:
           npx --yes wrangler@4 d1 export alphadesk-notes --remote --output /tmp/arc/db/alphadesk-notes.sql
           # ② 페이지·이미지·회원·포트폴리오를 읽기 쉬운 파일로(기존 백업 스크립트 재사용)
           python tools/backup.py /tmp/arc/db/readable
+          # 페이지·이미지는 ①의 SQL 덤프에 이미 들어 있어 중복 → 회원·포트폴리오(KV)와 목록만 남김(용량 절반 이하로)
+          rm -rf /tmp/arc/db/readable/pages /tmp/arc/db/readable/files
           ls -la /tmp/arc/db; du -sh /tmp/arc/db/*
       - name: Google Cloud에 저장
         if: ${{ env.GCP_ON == 'yes' }}
         env:
           BUCKET: ${{ secrets.GCS_BUCKET }}
         run: |
-          B="gs://$(printf '%s' "$BUCKET" | tr -d '[:space:]' | sed 's#^gs://##')"
+          N="$(printf '%s' "$BUCKET" | tr -d '[:space:]' | sed 's#^gs://##; s#/.*##')"; B="gs://$N"
+          echo "버킷 이름 점검: 길이 ${#N}자 · 'alphadesk-archive-'로 시작: $(case "$N" in alphadesk-archive-*) echo 예;; *) echo 아니오;; esac) · '=' 포함: $(case "$N" in *=*) echo 예;; *) echo 아니오;; esac)"
+          if ! gcloud storage ls "$B" --quiet > /dev/null 2>/tmp/lserr; then echo "버킷에 접근할 수 없음:"; sed 's/gs:[^ ]*/gs:\/\/(버킷)/g' /tmp/lserr | head -3; exit 1; fi
           D=$(TZ=Asia/Seoul date +%Y/%m/%d); T=$(TZ=Asia/Seoul date +%Y%m%d_%H%M)
           tar -czf /tmp/arc/db_${T}.tar.gz -C /tmp/arc db
           gcloud storage cp /tmp/arc/db_${T}.tar.gz "$B/db/$D/" --quiet
