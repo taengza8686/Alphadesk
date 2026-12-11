@@ -2202,6 +2202,21 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"ADR 계산 실패: {str(ex)[:150]}")
 
+    print("⑥-0z Market Gamma (SPX+SPY · QQQ 옵션 딜러 감마 추정)")
+    gamma = None
+    try:
+        import gex as _gex
+        gamma = _gex.market_gamma(warn, CACHE / "gex_hist.json")
+        for k in ("spx", "ndx"):
+            g = gamma.get(k)
+            if g:
+                print(f"   {k}: 순감마 {g['net']:+.2f}$bn/1% (콜 {g['callG']:+.2f} · 풋 {g['putG']:+.2f}) · 전환 {g['flip']} ({g['flipPct']}%) · 콜벽 {g['callWall']} · 풋벽 {g['putWall']} · 만기별 {g['byDte']} · "
+                      + ", ".join(f"{l['sym']} {l['expiries']}만기 {l['contracts']}계약 OI {l['oi']:,} 순 {l['net']:+.2f}" for l in g["legs"]) + f" · 추이 {len(g.get('hist', {}).get('d', []))}일")
+            else:
+                warn(f"감마 {k} 계산 실패")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"감마 계산 실패: {str(ex)[:150]}")
+
     print("⑥-0x Projected CTA Flows (추세추종 포지션·트리거 모델)")
     cta = None
     try:
@@ -2379,7 +2394,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma,
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
