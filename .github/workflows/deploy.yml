@@ -155,6 +155,19 @@ jobs:
             curl -s "https://api.telegram.org/bot${TGT}/getWebhookInfo" | jq -c '{url: .result.url, pending: .result.pending_update_count, last_error: .result.last_error_message}' || true
             curl -s "https://api.telegram.org/bot${TGT}/getMe" | jq -c '{bot: .result.username}' || true
           fi
+      # ── Google Drive 보관(태헌님 Google AI Pro 드라이브 · Apps Script 경유 · 무료): 매 빌드마다 사이트 전체 스냅샷 ──
+      - name: Google Drive 보관 (사이트 전체 스냅샷)
+        continue-on-error: true
+        env:
+          GDRIVE_WEBAPP_URL: ${{ secrets.GDRIVE_WEBAPP_URL }}
+          GDRIVE_SECRET: ${{ secrets.GDRIVE_SECRET }}
+        run: |
+          if [ -z "$GDRIVE_WEBAPP_URL" ] || [ -z "$GDRIVE_SECRET" ]; then echo "Google Drive 설정 없음 → 건너뜀"; exit 0; fi
+          T=$(TZ=Asia/Seoul date +%Y%m%d_%H%M); M=$(TZ=Asia/Seoul date +%Y/%m)
+          cp -f .cache/gex_hist.json site/data/ 2>/dev/null || true
+          tar -czf /tmp/site_${T}.tar.gz site
+          echo "스냅샷 $(du -h /tmp/site_${T}.tar.gz | cut -f1) · 파일 $(find site -type f | wc -l)개"
+          python tools/gdrive_upload.py /tmp/site_${T}.tar.gz "site/$M"
       - uses: actions/configure-pages@v5
       - name: GitHub Pages = pages.dev로 자동 이동(데이터 미포함)
         run: |
