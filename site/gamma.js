@@ -139,7 +139,7 @@
       ${card('① 행사가별 감마 (현재가 ±10%)', `초록 = 콜(+), 빨강 = 풋(−) · 실선 = 현재가, 점선 = 감마 전환 가격 · 행사가 ${o.step}pt 단위로 묶음`, barsChart(o) + tip('gm-bars-tip'), `<div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${EXPS.map(([k, l]) => btn('exp', k, l, k === EXP)).join('')}</div>`)}
       ${card('② 지수가 움직이면 순감마는 어떻게 바뀌나', '지수가 가로축 가격으로 움직였다고 가정하고 다시 계산(변동성·만기는 고정) · 0선을 지나는 곳이 감마 전환 가격', profChart(o) + tip('gm-prof-tip'))}
       ${card('③ 순감마 추이', nH > 1 ? `위: 순감마 막대 · 아래: <span class="text-blue-400">지수</span>와 감마 전환 가격(점선) · 매일 빌드 때 한 점씩 쌓임(${nH}일치) · 차트 위에서 스크롤 ↓ 기간 늘리기 · ↑ 줄이기` : '과거 미결제약정은 무료로 구할 수 없어, 화면을 만든 날부터 매일 한 점씩 쌓입니다.', `<div id="gm-hist-box">${histChart(o)}</div>` + tip('gm-hist-tip'))}
-      <div class="text-[11px] text-slate-500">데이터: Yahoo Finance 옵션 체인(미결제약정·호가) · 감마는 Black-Scholes로 직접 계산(IV는 옵션 가격으로 다시 구함) · ${(o.legs || []).map(l => `${esc(l.sym)} ${l.expiries}개 만기 · ${l.contracts.toLocaleString()}개 행사가 · OI ${l.oi.toLocaleString()}`).join(' / ')} · 추정치이며 투자 판단의 근거로 단독 사용하지 마세요.</div>`;
+      <div class="text-[11px] text-slate-500">데이터: Yahoo Finance 옵션 체인(미결제약정·호가) · 감마는 Black-Scholes로 직접 계산(IV는 옵션 가격으로 다시 구함) · ${(o.legs || []).map(l => `${esc(l.sym)} ${l.expiries}개 만기 · ${l.contracts.toLocaleString()}개 행사가 · OI ${l.oi.toLocaleString()}`).join(' / ')} · 금액 규모는 계산 방식(만기 범위·가정)에 따라 서비스마다 몇 배씩 다르게 나옵니다. <b>부호(+/−)·전환 가격·벽 위치와 이 화면 안에서의 변화</b> 위주로 보세요. 추정치이며 투자 판단의 근거로 단독 사용하지 마세요.</div>`;
     wire(o);
   };
 })();
