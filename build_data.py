@@ -460,6 +460,48 @@ def download_prices(symbols: list[str], years: int, equity: bool = True) -> dict
     return out
 
 
+def fill_missing_close(prices: dict[str, pd.DataFrame], syms: list[str], want: pd.Timestamp) -> int:
+    """Yahoo 일봉의 마지막 거래일 Close가 비어(null) 있을 때 보정 — 같은 날 시가·고가·저가·거래량은 있고
+    종가만 null인 경우가 있음(2026-12-11 빌드: 1,004종목). 차트 API meta.regularMarketPrice(정규장 마감가, 마감 시각 확인)로 채운다."""
+    from concurrent.futures import ThreadPoolExecutor
+    from zoneinfo import ZoneInfo
+    ny = ZoneInfo("America/New_York")
+    hdr = {"User-Agent": "Mozilla/5.0 (AlphaDesk personal dashboard)"}
+
+    def one(s):
+        try:
+            r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}", params={"range": "5d", "interval": "1d"}, headers=hdr, timeout=20)
+            j = r.json()["chart"]["result"][0]
+            m, q = j["meta"], j["indicators"]["quote"][0]
+            px, t = m.get("regularMarketPrice"), m.get("regularMarketTime")
+            if px is None or t is None:
+                return None
+            tt = dt.datetime.fromtimestamp(t, ny)
+            if tt.date() != want.date() or (tt.hour, tt.minute) < (16, 0):
+                return None
+            for i, ts in enumerate(j.get("timestamp") or []):
+                if dt.datetime.fromtimestamp(ts, ny).date() == want.date():
+                    v = lambda k: q.get(k, [None] * (i + 1))[i]  # noqa: E731
+                    return s, {"Open": v("open") or px, "High": v("high") or px, "Low": v("low") or px, "Close": float(px), "Volume": v("volume") or 0}
+            return s, {"Open": px, "High": px, "Low": px, "Close": float(px), "Volume": 0}
+        except Exception:  # noqa: BLE001
+            return None
+
+    n = 0
+    with ThreadPoolExecutor(8) as ex:
+        for res in ex.map(one, syms):
+            if not res:
+                continue
+            s, row = res
+            df = prices.get(s)
+            if df is None or not len(df) or df.index[-1].normalize() >= want:
+                continue
+            add = pd.DataFrame([row], index=[want]).astype({"Close": float})
+            prices[s] = pd.concat([df, add[[c for c in df.columns if c in add.columns]]])
+            n += 1
+    return n
+
+
 def intraday_paths(tick2y: dict[str, str], prices: dict[str, pd.DataFrame], step: int = 15) -> dict | None:
     """마지막으로 끝난 거래일의 장중 흐름(정규장 09:30~16:00 ET, 15분봉) — 전일 종가 대비 누적 수익률(%).
     02 스크리너 '테마별 요약'의 전일 장중 미니 차트용. 점 27개 = 시가 + 15분봉 종가 26개."""
@@ -1992,6 +2034,10 @@ def main() -> None:
                     prices[k] = df
             time.sleep(1)
     st_ = stale()
+    if len(st_) > max(10, len(prices) * 0.02):
+        n_fill = fill_missing_close(prices, st_, want)
+        print(f"   마지막 거래일 종가(null) 보정: {n_fill}/{len(st_)}종목 (Yahoo 정규장 마감가)")
+        st_ = stale()
     if len(st_) > max(10, len(prices) * 0.05):
         # 대부분 종목이 하루 전 데이터면 배포하지 않는다(기존 사이트 데이터 유지 → 다음 예약 실행이 다시 시도)
         raise SystemExit(f"❌ 가격 기준일 미달 {len(st_)}/{len(prices)}종목 (기준 {want.date()}) — Yahoo 데이터 지연으로 배포 중단")
@@ -2140,6 +2186,12 @@ def main() -> None:
         extra = download_prices(need, years) if need else {}
         allp = {**prices, **extra}
         ipx = download_prices(["^GSPC", "^NDX"], years)
+        _w = pd.Timestamp(last_closed_session())
+        for _d in (extra, ipx):
+            _st = [k for k, v in _d.items() if len(v) and v.index[-1].normalize() < _w]
+            if _st:
+                fill_missing_close(_d, _st, _w)
+        allp = {**prices, **extra}
         adr = {"spx": _adr.adr_series(allp, mem["spx"], ipx.get("^GSPC")) if mem["spx"] else None,
                "ndx": _adr.adr_series(allp, mem["ndx"], ipx.get("^NDX")) if mem["ndx"] else None}
         for k, v in adr.items():
