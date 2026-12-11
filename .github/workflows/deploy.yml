@@ -155,19 +155,38 @@ jobs:
             curl -s "https://api.telegram.org/bot${TGT}/getWebhookInfo" | jq -c '{url: .result.url, pending: .result.pending_update_count, last_error: .result.last_error_message}' || true
             curl -s "https://api.telegram.org/bot${TGT}/getMe" | jq -c '{bot: .result.username}' || true
           fi
-      # ── Google Drive 보관(태헌님 Google AI Pro 드라이브 · Apps Script 경유 · 무료): 매 빌드마다 사이트 전체 스냅샷 ──
-      - name: Google Drive 보관 (사이트 전체 스냅샷)
+      # ── 화면 데이터 이력: 비공개 백업 저장소(Alphadesk-backup)의 site-data/ 에 빌드마다 커밋 (git이 바뀐 줄만 저장) ──
+      - name: 화면 데이터 이력 저장 준비
+        id: hist
         continue-on-error: true
         env:
-          GDRIVE_WEBAPP_URL: ${{ secrets.GDRIVE_WEBAPP_URL }}
-          GDRIVE_SECRET: ${{ secrets.GDRIVE_SECRET }}
+          T: ${{ secrets.BACKUP_REPO_TOKEN }}
         run: |
-          if [ -z "$GDRIVE_WEBAPP_URL" ] || [ -z "$GDRIVE_SECRET" ]; then echo "Google Drive 설정 없음 → 건너뜀"; exit 0; fi
-          T=$(TZ=Asia/Seoul date +%Y%m%d_%H%M); M=$(TZ=Asia/Seoul date +%Y/%m)
-          cp -f .cache/gex_hist.json site/data/ 2>/dev/null || true
-          tar -czf /tmp/site_${T}.tar.gz site
-          echo "스냅샷 $(du -h /tmp/site_${T}.tar.gz | cut -f1) · 파일 $(find site -type f | wc -l)개"
-          python tools/gdrive_upload.py /tmp/site_${T}.tar.gz "site/$M"
+          if [ -z "$T" ]; then echo "BACKUP_REPO_TOKEN 없음 → 건너뜀"; echo "on=no" >> $GITHUB_OUTPUT; else echo "on=yes" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: ${{ steps.hist.outputs.on == 'yes' }}
+        continue-on-error: true
+        with:
+          repository: ${{ github.repository_owner }}/Alphadesk-backup
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: _bk
+          fetch-depth: 1
+      - name: 화면 데이터 이력 저장 (바뀐 것만)
+        if: ${{ steps.hist.outputs.on == 'yes' }}
+        continue-on-error: true
+        run: |
+          [ -d _bk/.git ] || { echo "백업 저장소를 열지 못함 → 건너뜀"; exit 0; }
+          mkdir -p _bk/site-data
+          rsync -a --delete --checksum site/data/ _bk/site-data/
+          cp -f .cache/gex_hist.json _bk/site-data/gex_hist.json 2>/dev/null || true
+          cd _bk
+          git config user.name "AlphaDesk Backup"; git config user.email "taengza8686@users.noreply.github.com"
+          git add -A site-data
+          if git diff --cached --quiet; then echo "화면 데이터 변화 없음"; exit 0; fi
+          N=$(git diff --cached --name-only | wc -l); S=$(git diff --cached --shortstat)
+          git commit -q -m "화면 데이터 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST · 파일 ${N}개 변경 · 빌드 ${GITHUB_RUN_ID}"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && { echo "화면 데이터 이력 저장: 파일 ${N}개 · ${S}"; exit 0; }; sleep 5; done
+          echo "푸시 실패(다음 빌드 때 다시 저장됨)"
       - uses: actions/configure-pages@v5
       - name: GitHub Pages = pages.dev로 자동 이동(데이터 미포함)
         run: |
