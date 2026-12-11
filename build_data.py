@@ -2394,7 +2394,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma,
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 
