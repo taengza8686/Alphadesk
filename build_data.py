@@ -1103,7 +1103,7 @@ def ndx100_constituents() -> list[str]:
     return json.loads(p.read_text()) if p.exists() else []
 
 
-def sp500_movers(prices: dict, n: int = 10) -> dict | None:
+def sp500_movers(prices: dict, n: int = 20) -> dict | None:
     cons = sp500_constituents()
     if not cons:
         return None
