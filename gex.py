@@ -76,7 +76,7 @@ def _chain(sym: str, now: dt.datetime, log):
     for e in exps:
         expiry = dt.datetime.combine(dt.date.fromisoformat(e), dt.time(16, 0), NY)
         T = (expiry - now).total_seconds() / (365.25 * 86400)
-        if T <= 0 or T * 365.25 > MAX_DAYS:
+        if T <= 0.5 / 365.25 or T * 365.25 > MAX_DAYS:      # 이미 끝났거나 마감 시점에 만기가 반나절도 안 남은 것 제외
             continue
         T = max(T, 1 / (365.25 * 24))       # 만기 직전 감마 폭주 방지(최소 1시간)
         ch = None
@@ -105,17 +105,19 @@ def _chain(sym: str, now: dt.datetime, log):
     if not rows:
         return None, S
     df = pd.concat(rows, ignore_index=True)
-    # IV 결측: 같은 만기·같은 종류의 정상 IV를 행사가 기준 보간(양끝은 가장 가까운 값)
+    # 만기별 IV 곡선: 외가격(OTM) 옵션(콜 K≥S, 풋 K≤S)의 IV만 써서 행사가 순으로 정렬 → 이동중앙값으로 매끈하게 →
+    # 같은 행사가의 콜·풋에 같은 IV 적용(풋-콜 패리티). 내가격 옵션은 체결이 드물고 마지막 체결가가 오래돼 IV가 크게 틀어짐.
     out = []
-    for (e, c), g in df.groupby(["exp", "call"]):
-        g = g.sort_values("K")
-        good = g["iv"].notna()
-        if good.sum() >= 2:
-            g.loc[~good, "iv"] = np.interp(g.loc[~good, "K"], g.loc[good, "K"], g.loc[good, "iv"])
-            out.append(g)
-        elif good.sum() == 1:
-            g["iv"] = g.loc[good, "iv"].iloc[0]
-            out.append(g)
+    for e, g in df.groupby("exp"):
+        otm = g[((g["call"]) & (g["K"] >= S)) | ((~g["call"]) & (g["K"] <= S))].dropna(subset=["iv"])
+        otm = otm[(otm["iv"] > 0.04) & (otm["iv"] < 2.0)].sort_values("K")
+        if len(otm) < 3:
+            continue
+        sm = otm.groupby("K")["iv"].median()
+        sm = sm.rolling(5, center=True, min_periods=1).median()
+        g = g.copy()
+        g["iv"] = np.interp(g["K"], sm.index.values, sm.values)
+        out.append(g)
     df = pd.concat(out, ignore_index=True) if out else None
     return df, S
 
@@ -200,20 +202,24 @@ def index_gamma(name: str, idx_sym: str, legs: list[str], step: float, log, now:
     }
 
 
+def _last_close(now: dt.datetime) -> dt.datetime:
+    """마지막으로 끝난 정규장 마감 시각(16:00 ET). OI·호가가 그 시점 기준이라 IV·감마도 그 시점으로 계산."""
+    d = now.date() if (now.hour, now.minute) >= (16, 0) and now.weekday() < 5 else now.date() - dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return dt.datetime.combine(d, dt.time(16, 0), NY)
+
+
 def market_gamma(log, hist_path):
     import json
-    now = dt.datetime.now(NY)
+    now = _last_close(dt.datetime.now(NY))
     out = {"asOf": None, "spx": None, "ndx": None}
     for key, name, idx, legs, step in (("spx", "S&P 500", "^GSPC", ["^SPX", "SPY"], 25.0), ("ndx", "Nasdaq-100", "^NDX", ["QQQ"], 100.0)):
         try:
             out[key] = index_gamma(name, idx, legs, step, log, now)
         except Exception as ex:  # noqa: BLE001
             log(f"감마 {name} 실패: {str(ex)[:150]}")
-    # 기준일 = 마지막으로 장이 끝난 거래일(OI는 그날 밤 집계 → 다음 날 아침 공개분)
-    d = now.date() if (now.hour, now.minute) >= (16, 20) and now.weekday() < 5 else now.date() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
-        d -= dt.timedelta(days=1)
-    out["asOf"] = d.isoformat()
+    out["asOf"] = now.date().isoformat()     # 마지막 정규장 마감일
     # 일별 추이(빌드 캐시에 누적)
     hist = {}
     try:

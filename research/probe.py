@@ -1,18 +1,10 @@
-import sys, datetime as dt, numpy as np, pandas as pd
+import sys, datetime as dt, numpy as np, pandas as pd, tempfile, pathlib
 sys.path.insert(0, '.')
 import gex
-now = dt.datetime.now(gex.NY)
-pd.set_option('display.width', 250)
-for sym in ["^SPX", "SPY"]:
-    df, S = gex._chain(sym, now, print)
-    q = gex.DIV[sym]
-    df["G"] = gex._gex(df, S, q, 1) / 1e9
-    df["dte"] = (df["T"] * 365.25).round(1)
-    print(f"\n== {sym} S={S:.2f} rows={len(df)} net={df.G.sum():.2f}bn  call={df[df.call].G.sum():.2f} put={df[~df.call].G.sum():.2f}")
-    print("IV 분포:", df["iv"].describe().round(3).to_dict())
-    print("IV<0.08 비중(OI가중):", round(df.loc[df.iv < 0.08, 'oi'].sum() / df.oi.sum(), 3))
-    print(df.reindex(df.G.abs().sort_values(ascending=False).index).head(20)[["exp", "dte", "K", "call", "oi", "iv", "G"]].to_string())
-    g = df.groupby("exp").agg(oi=("oi", "sum"), G=("G", "sum"), ivmed=("iv", "median")).round(3)
-    print(g.head(15).to_string())
-    # Yahoo 원래 IV로만 계산했을 때와 비교
-    import yfinance as yf
+out = gex.market_gamma(print, pathlib.Path(tempfile.mkdtemp()) / "h.json")
+for k in ("spx", "ndx"):
+    g = out[k]
+    print(f"== {k}: 순감마 {g['net']:+.2f} (콜 {g['callG']:+.2f} · 풋 {g['putG']:+.2f}) 전환 {g['flip']} ({g['flipPct']}%) 콜벽 {g['callWall']} 풋벽 {g['putWall']} 만기별 {g['byDte']} legs {g['legs']}")
+    b = g['bars']['all']; top = sorted(range(len(b['k'])), key=lambda i: -abs(b['c'][i] + b['p'][i]))[:8]
+    print("   큰 행사가:", [(b['k'][i], round(b['c'][i], 2), round(b['p'][i], 2)) for i in top])
+    pr = g['profile']; print("   곡선(−10/−5/0/+5/+10%):", [pr['y'][i] for i in (0, 10, 20, 30, 40)])
