@@ -1,0 +1,18 @@
+name: telegram-poll
+# 공개 채널 미리보기(t.me/s)를 10분마다 확인 — 다른 봇(Muse 등)이 올린 글은 텔레그램이 웹훅으로 보내주지 않아서 보완
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+concurrency: { group: tgpoll, cancel-in-progress: false }
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: 공개 채널 확인
+        env: { TG_TOKEN: '${{ secrets.TELEGRAM_BOT_TOKEN }}' }
+        run: |
+          [ -z "$TG_TOKEN" ] && { echo "TELEGRAM_BOT_TOKEN 없음"; exit 0; }
+          SEC=$(printf '%s' "$TG_TOKEN" | tr -d '[:space:]' | sha256sum | cut -c1-64)
+          curl -s -m 100 -X POST -H "X-Telegram-Bot-Api-Secret-Token: $SEC" https://alphadesk-6cv.pages.dev/api/telegram/poll | jq -c '{channel, checked, filed, error, skipped, items: [.items[]? | {id, how, tickers, error}]}' || true

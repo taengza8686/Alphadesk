@@ -1,9 +1,10 @@
 // 모든 요청을 로그인 세션으로 검사 (로그인·가입·관리자 화면과 해당 API만 예외)
 import { verifyToken, getCookie, json, markSeen } from '../functions-lib/auth.js';
+import { pollPublic } from '../functions-lib/tgpoll.js';
 
 const PUBLIC = new Set(['/login', '/login.html', '/admin', '/admin.html', '/api/auth/signup', '/api/auth/login', '/api/auth/logout',
   '/api/admin/users', '/favicon.ico', '/robots.txt',
-  '/api/telegram']);   // 텔레그램 웹훅(비밀 헤더로 자체 검증) — /api/telegram/import 는 로그인 필요
+  '/api/telegram', '/api/telegram/poll']);   // 텔레그램 웹훅(비밀 헤더로 자체 검증) — /api/telegram/import 는 로그인 필요
 
 export async function onRequest(ctx) {
   const { request, env, next, data } = ctx;
@@ -19,7 +20,7 @@ export async function onRequest(ctx) {
   if (u) {
     data.user = u;
     const accept0 = request.headers.get('Accept') || '';
-    if (request.method === 'GET' && (accept0.includes('text/html') || url.pathname === '/')) ctx.waitUntil(markSeen(env, u.id));
+    if (request.method === 'GET' && (accept0.includes('text/html') || url.pathname === '/')) { ctx.waitUntil(markSeen(env, u.id)); ctx.waitUntil(pollPublic(env).catch(() => null)); }   // 화면을 열 때도 4분 간격으로 공개 채널 확인
     const r = await next();
     const h = new Response(r.body, r);
     if (!url.pathname.startsWith('/api/notes/file')) h.headers.set('Cache-Control', url.pathname.startsWith('/data/') ? 'private, max-age=300' : 'private, no-cache');
