@@ -40,8 +40,6 @@ jobs:
           if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> $GITHUB_OUTPUT; echo "오늘 데이터는 이미 갱신됨 → 건너뜀"; else echo "skip=false" >> $GITHUB_OUTPUT; fi
   build:
     needs: guard
-    env:
-      GCP_ON: ${{ secrets.GCP_WIF_PROVIDER != '' && secrets.GCP_SA_EMAIL != '' && secrets.GCS_BUCKET != '' && 'yes' || 'no' }}
     if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -157,33 +155,6 @@ jobs:
             curl -s "https://api.telegram.org/bot${TGT}/getWebhookInfo" | jq -c '{url: .result.url, pending: .result.pending_update_count, last_error: .result.last_error_message}' || true
             curl -s "https://api.telegram.org/bot${TGT}/getMe" | jq -c '{bot: .result.username}' || true
           fi
-      # ── Google Cloud 보관: 매 빌드마다 사이트 전체(화면 코드 + 그날 데이터)를 날짜별로 비공개 버킷에 쌓음 ──
-      - name: Google Cloud 로그인(키 없이 GitHub 신원 연동)
-        id: gcp
-        if: ${{ env.GCP_ON == 'yes' }}
-        continue-on-error: true
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SA_EMAIL }}
-      - uses: google-github-actions/setup-gcloud@v2
-        if: ${{ env.GCP_ON == 'yes' && steps.gcp.outcome == 'success' }}
-        continue-on-error: true
-      - name: Google Cloud 보관 (사이트 전체 스냅샷)
-        if: ${{ env.GCP_ON == 'yes' && steps.gcp.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          BUCKET: ${{ secrets.GCS_BUCKET }}
-        run: |
-          N="$(printf '%s' "$BUCKET" | tr -d '[:space:]' | sed 's#^gs://##; s#/.*##')"; B="gs://$N"
-          D=$(TZ=Asia/Seoul date +%Y/%m/%d); T=$(TZ=Asia/Seoul date +%Y%m%d_%H%M)
-          mkdir -p /tmp/arc
-          cp -f .cache/gex_hist.json site/data/ 2>/dev/null || true
-          tar -czf /tmp/arc/site_${T}.tar.gz site
-          ( cd site && find . -type f | sort | xargs sha256sum ) > /tmp/arc/manifest_${T}.txt
-          echo "{\"time\":\"$T\",\"commit\":\"$GITHUB_SHA\",\"run\":\"$GITHUB_RUN_ID\",\"files\":$(wc -l < /tmp/arc/manifest_${T}.txt),\"bytes\":$(stat -c %s /tmp/arc/site_${T}.tar.gz)}" > /tmp/arc/info_${T}.json
-          gcloud storage cp /tmp/arc/site_${T}.tar.gz /tmp/arc/manifest_${T}.txt /tmp/arc/info_${T}.json "$B/site/$D/" --quiet
-          echo "Google Cloud 보관 완료: $B/site/$D/site_${T}.tar.gz ($(du -h /tmp/arc/site_${T}.tar.gz | cut -f1), 파일 $(wc -l < /tmp/arc/manifest_${T}.txt)개)"
       - uses: actions/configure-pages@v5
       - name: GitHub Pages = pages.dev로 자동 이동(데이터 미포함)
         run: |
