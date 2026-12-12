@@ -1187,8 +1187,11 @@
     $('main-nav').innerHTML = NAV.map(n => {
       const act = n.id === currentTab;
       const open = navOpen.has(n.id);
-      const subs = '';   // 하위 화면은 페이지 위쪽 탭에서 이동 (사이드바에는 상위 화면만)
-      const caret = '';
+      const subs = !open ? '' : (n.subs || []).map(([k, l], i) => {
+        const sa = act && currentSub[n.id] === k;
+        return `<button onclick="switchTab('${n.id}','${k}')" class="w-full text-left pl-12 pr-4 py-1.5 text-[11px] leading-snug flex gap-2 ${sa ? 'text-blue-300 font-semibold' : 'text-slate-500 hover:text-slate-200'}"><span class="font-mono opacity-70 shrink-0">${n.no}-${i}</span><span>${esc(l)}</span></button>`;
+      }).join('');
+      const caret = n.subs ? `<span class="ml-auto text-[10px] opacity-60 transition-transform ${open ? 'rotate-90' : ''}">▶</span>` : '';
       return `<div><button onclick="onNavMain('${n.id}')" id="nav-${n.id}" title="${n.subs ? (open ? '하위 화면 접기' : '하위 화면 펼치기') : ''}" class="w-full text-left px-5 py-2.5 text-xs font-medium flex items-center gap-3 transition-all ${act ? 'sidebar-item-active' : 'sidebar-item-inactive'}"><span class="font-mono text-[11px] opacity-80">${n.no}</span><span>${esc(n.title)}</span>${caret}</button>${subs ? `<div class="pb-1">${subs}</div>` : ''}</div>`;
     }).join('');
   }
