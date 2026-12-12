@@ -2202,6 +2202,57 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"ADR 계산 실패: {str(ex)[:150]}")
 
+    print("⑥-0v 분산 위험 프리미엄 · 점프 모델 레짐 · 공매도 잔고 · 경기침체 확률")
+    vrp = jumpr = shortint = recession = None
+    lpx = {}
+    try:
+        lpx = download_prices(["^GSPC", "^VIX", "^SP500TR", "^IRX"], 39)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"장기 지수 데이터 실패: {str(ex)[:120]}")
+    try:
+        import vrp as _vrp
+        vrp = _vrp.vrp_model(lpx)
+        if vrp:
+            print(f"   VRP {vrp['asOf']}: {vrp['vrp']} (VIX² {vrp['iv']} − 실현 {vrp['rv']}) · 백분위 {vrp['pct']} · {vrp['bucket']}분위 · 상관 {vrp['stats']} · 표본외 {vrp['oos']} · 2009~ {vrp['post2009']} · {vrp['since']}~")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"VRP 계산 실패: {str(ex)[:150]}")
+    try:
+        import jumpmodel as _jm
+        jumpr = _jm.jump_regime(lpx)
+        if jumpr:
+            print(f"   점프 모델 {jumpr['asOf']}: {jumpr['label']} {jumpr['runDays']}일째 · λ={jumpr['lambda']} {jumpr['lambdaScores']} · 표본외({jumpr['oosFrom']}~) 모델 {jumpr['perf']['model']} vs 보유 {jumpr['perf']['buyhold']} · 전환 {jumpr['nSwitchesOOS']}회 · 약세 비중 {jumpr['bearShareOOS']}%")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"점프 모델 계산 실패: {str(ex)[:150]}")
+    try:
+        import shortint as _si
+        sp_syms = [c["ticker"] for c in (sp500_constituents() or [])]
+        by_t = {s_["ticker"]: s_ for s_ in stocks}
+        shares = {t: (by_t[t]["mktCap"] / by_t[t]["price"]) for t in sp_syms if t in by_t and by_t[t].get("mktCap") and by_t[t].get("price")}
+        caps = {t: by_t[t]["mktCap"] for t in shares}
+        names = {t: by_t[t].get("name", "") for t in shares}
+        si_hist = _si.load_history(CACHE / "si", sorted(shares), print)
+        spx_c = lpx.get("^GSPC")
+        shortint = _si.short_interest(si_hist, shares, caps, spx_c["Close"] if spx_c is not None and len(spx_c) else None, names)
+        if shortint:
+            print(f"   공매도 {shortint['asOf']}: 동일가중 {shortint['ew']}% · 시총가중 {shortint['cw']}% · DTC {shortint['dtc']}일 · z {shortint['z']} · 백분위 {shortint['pct']} · {shortint['nStocks']}종목 · {shortint['since']}~ {shortint['nDates']}회 · 이후수익 {shortint['fwd']}")
+        else:
+            warn("공매도 잔고: 계산할 데이터가 없습니다(FINRA 조회 결과 없음)")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"공매도 잔고 계산 실패: {str(ex)[:150]}")
+    try:
+        import recession as _rc
+        recession = _rc.recession_model(_fred_api(["GS10", "TB3MS", "USREC", "SAHMREALTIME", "DGS10", "DTB3"], 70))
+        if recession:
+            print(f"   침체확률 {recession['asOf']}{'(월중)' if recession['partial'] else ''}: 금리차 {recession['spread']} → 뉴욕연준식 {recession['pNY']}% ({recession['target']}) · 재추정 {recession['pRe']}% {recession['coefRe']} · AUC {recession['aucNY']}/표본외 {recession['aucOOS']} · 30% 신호 {recession['hit30']}/{recession['nSig30']} · 삼 {recession['sahm']} ({recession['sahmAsOf']})")
+            try:
+                ny = recession["hist"]
+                if "2026-10" in ny["d"]:
+                    print(f"   검증: 2026-10 금리차 {ny['spread'][ny['d'].index('2026-10')]} (뉴욕연준 공개 0.98128)")
+            except Exception:  # noqa: BLE001
+                pass
+    except Exception as ex:  # noqa: BLE001
+        warn(f"경기침체 확률 계산 실패: {str(ex)[:150]}")
+
     print("⑥-0z Market Gamma (SPX+SPY · QQQ 옵션 딜러 감마 추정)")
     gamma = None
     try:
@@ -2394,7 +2445,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "ndx100Members": ndx100_constituents(),
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

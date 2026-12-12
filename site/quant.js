@@ -1,0 +1,199 @@
+// 00-8 VRP · 00-9 공매도 잔고 · 00-3-2 점프 모델 레짐 · 01-8 경기침체 확률 — 공용 시계열 차트(휠 줌·마우스 정보) 포함
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isNum = v => typeof v === 'number' && isFinite(v);
+  const D = () => (typeof DATA !== 'undefined' && DATA) || {};
+  const sgn = (v, d = 1) => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(d)}` : '-';
+  const fx = (v, d = 1) => isNum(v) ? v.toFixed(d) : '-';
+  const pctCls = v => !isNum(v) ? 'text-slate-400' : v > 0 ? 'text-lime-300' : v < 0 ? 'text-rose-300' : 'text-slate-300';
+  const meth = k => (typeof methBtn === 'function' ? methBtn(k) : '');
+  const card = (title, sub, body, right = '') => `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-sm font-bold text-white">${title}</div>${sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${sub}</div>` : ''}</div>${right}</div><div class="mt-3 relative">${body}</div></div>`;
+  const kpi = (l, v, sub, cls = 'text-white') => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${l}</div><div class="font-mono text-2xl font-bold mt-0.5 ${cls}">${v}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub || ''}</div></div>`;
+  const head = (title, key, asOf, extra = '') => `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">${title}</h3>${meth(key)}</div><span class="text-[11px] text-slate-500">${esc(asOf || '')}${extra}</span></div>`;
+  const howto = items => `<details class="mt-3 text-[12px] text-slate-400"><summary class="cursor-pointer text-slate-300">이 화면 읽는 법</summary><div class="mt-2 space-y-1.5 leading-relaxed">${items.map(x => `<div>${x}</div>`).join('')}</div></details>`;
+  const empty = (root, msg) => { const r = $(root); if (r) r.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 text-slate-400 text-sm">${msg}</div>`; };
+
+  // ---------------------------------------------------------------- 공용 시계열 차트
+  // o = { id, d:[날짜], series:[{v, color, w, dash, label, fmt, axis:'L'|'R', area}], shade:[0/1…] (1=칠함), shadeColor, shadeLabel,
+  //       hlines:[{y, label, color, dash}], H, yFmt, rFmt, n(처음 보일 개수), minN }
+  const CH = {};
+  function tsChart(o) {
+    const st = CH[o.id] || (CH[o.id] = { n: o.n || o.d.length });
+    const N = o.d.length, n = Math.max(o.minN || 10, Math.min(N, Math.round(st.n))), off = N - n;
+    const W = 900, H = o.H || 240, pl = 56, pr = o.series.some(s => s.axis === 'R') ? 56 : 14, pt = 12, pb = 24;
+    const sl = a => a.slice(off);
+    const L = o.series.filter(s => s.axis !== 'R'), R = o.series.filter(s => s.axis === 'R');
+    const rng = ss => { const v = ss.flatMap(s => sl(s.v)).concat((o.hlines || []).filter(h => (h.axis || 'L') === (ss === R ? 'R' : 'L')).map(h => h.y)).filter(isNum); if (!v.length) return [0, 1]; let lo = Math.min(...v), hi = Math.max(...v); if (lo === hi) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.06; return [lo - pad, hi + pad]; };
+    let [l0, l1] = rng(L); const [r0, r1] = R.length ? rng(R) : [0, 1];
+    if (isNum(o.yMin)) l0 = Math.max(l0, o.yMin);
+    const x = i => pl + (n <= 1 ? 0 : i / (n - 1)) * (W - pl - pr);
+    const yL = v => pt + (l1 - v) / (l1 - l0) * (H - pt - pb), yR = v => pt + (r1 - v) / (r1 - r0) * (H - pt - pb);
+    let s = '';
+    if (o.shade) { const sh = sl(o.shade); let i0 = null; for (let i = 0; i <= n; i++) { const on = i < n && sh[i] === 1; if (on && i0 === null) i0 = i; if (!on && i0 !== null) { s += `<rect x="${x(i0)}" y="${pt}" width="${Math.max(1, x(i - 1) - x(i0) + (W - pl - pr) / n)}" height="${H - pt - pb}" fill="${o.shadeColor || 'rgba(244,63,94,0.14)'}"/>`; i0 = null; } } }
+    for (let k = 0; k <= 4; k++) { const v = l0 + (l1 - l0) * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${yL(v)}" y2="${yL(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${yL(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${(o.yFmt || (z => z.toFixed(1)))(v)}</text>`;
+      if (R.length) { const w = r0 + (r1 - r0) * k / 4; s += `<text x="${W - pr + 6}" y="${yR(w) + 3}" font-size="10" fill="#64748b">${(o.rFmt || (z => z.toFixed(0)))(w)}</text>`; } }
+    (o.hlines || []).forEach(h => { const yy = (h.axis === 'R' ? yR : yL)(h.y); if (yy < pt || yy > H - pb) return; s += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="${h.color || '#94a3b8'}" stroke-width="1.2" ${h.dash === false ? '' : 'stroke-dasharray="6 4"'}/>${h.label ? `<text x="${W - pr - 4}" y="${yy - 4}" text-anchor="end" font-size="10" fill="${h.color || '#94a3b8'}">${h.label}</text>` : ''}`; });
+    o.series.forEach(se => { const y = se.axis === 'R' ? yR : yL, v = sl(se.v); let seg = [], out = '';
+      for (let i = 0; i <= n; i++) { if (i < n && isNum(v[i])) seg.push(`${x(i).toFixed(1)},${y(v[i]).toFixed(1)}`); else if (seg.length) { out += `<polyline points="${seg.join(' ')}" fill="none" stroke="${se.color}" stroke-width="${se.w || 1.8}" stroke-linejoin="round" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>`; seg = []; } }
+      s += out; });
+    const dd = sl(o.d), span = dd.length > 1 ? (new Date(dd[dd.length - 1]) - new Date(dd[0])) / 864e5 : 0, yearly = span > 600;
+    const keys = dd.map(d => yearly ? d.slice(0, 4) : d.slice(0, 7)), nk = new Set(keys).size, step = Math.max(1, Math.ceil(nk / 10));
+    let lk = '', cnt = 0;
+    keys.forEach((k, i) => { if (k !== lk) { if (cnt++ % step === 0) s += `<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${yearly ? k : k.slice(2).replace('-', '.')}</text>`; } lk = k; });
+    st.view = { off, n, x, W, pl, pr, H, pt, pb };
+    return `<div class="relative"><svg id="${o.id}" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair" style="touch-action:pan-y">${s}<line id="${o.id}-x" y1="${pt}" y2="${H - pb}" stroke="#e2e8f0" stroke-dasharray="2 3" visibility="hidden"/></svg><div id="${o.id}-tip" class="hidden absolute top-1 pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 whitespace-nowrap z-10"></div></div>`;
+  }
+  function tsWire(o, box) {
+    const svg = $(o.id), tip = $(o.id + '-tip'), st = CH[o.id]; if (!svg) return;
+    svg.onmousemove = e => { const v = st.view, r = svg.getBoundingClientRect(), fxp = (e.clientX - r.left) / r.width * v.W;
+      const i = Math.max(0, Math.min(v.n - 1, Math.round((fxp - v.pl) / (v.W - v.pl - v.pr) * (v.n - 1)))), j = v.off + i, X = v.x(i);
+      const ln = $(o.id + '-x'); ln.setAttribute('x1', X); ln.setAttribute('x2', X); ln.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b class="text-white">${esc(o.d[j])}</b>` + o.series.map(se => ` · <span style="color:${se.color}">${se.label}</span> ${isNum(se.v[j]) ? (se.fmt || (z => z.toFixed(1)))(se.v[j]) : '-'}`).join('') + (o.shade && o.shadeLabel ? (o.shade[j] === 1 ? ` · <span class="text-rose-300">${o.shadeLabel}</span>` : '') : '') + (o.tipExtra ? o.tipExtra(j) : '');
+      tip.classList.remove('hidden'); tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(0, X / v.W * r.width + 12)) + 'px'; };
+    svg.onmouseleave = () => { tip.classList.add('hidden'); $(o.id + '-x')?.setAttribute('visibility', 'hidden'); };
+    let raf = 0;
+    svg.onwheel = e => { e.preventDefault(); st.n = Math.max(o.minN || 10, Math.min(o.d.length, st.n * Math.pow(1.0015, Math.max(-300, Math.min(300, e.deltaY)))));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; box.innerHTML = tsChart(o); tsWire(o, box); }); };
+  }
+  function mount(boxId, o) { const box = $(boxId); if (!box) return; box.innerHTML = tsChart(o); tsWire(o, box); }
+  const wheelNote = '차트 위에서 스크롤 ↓ 기간 늘리기 · ↑ 줄이기';
+
+  // ---------------------------------------------------------------- 00-8 분산 위험 프리미엄
+  window.renderVRP = function () {
+    const V = D().vrp; if (!V) return empty('vrp-root', 'VRP 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const B = V.buckets || [], cur = B.find(b => b.bin === V.bucket) || {}, top = B[B.length - 1] || {}, avg3 = B.length ? B.reduce((a, b) => a + (b.f3 || 0) * b.n, 0) / B.reduce((a, b) => a + b.n, 0) : null;
+    const neg = V.vrp < 0;
+    const read = neg
+      ? `지금은 <b class="text-rose-300">실현 변동성이 VIX가 예상한 수준보다 큰 상태</b>(VRP ${fx(V.vrp)} · 1990년 이후 백분위 ${fx(V.pct, 0)}%)입니다. 급락 직후에 흔히 나타나는 모습으로, 옵션 시장이 아직 실제 흔들림만큼 공포를 가격에 넣지 않았다는 뜻입니다.`
+      : `VRP ${fx(V.vrp)}로 1990년 이후 백분위 ${fx(V.pct, 0)}% 수준입니다. ${V.pct >= 80 ? '옵션 시장이 실제 흔들림보다 훨씬 큰 공포를 가격에 넣고 있어, 과거에는 이후 수익률이 높았던 구간입니다.' : V.pct <= 20 ? '공포에 대한 보상이 작은 구간입니다.' : '평균적인 수준입니다.'}`;
+    const rows = B.map(b => `<tr class="border-t border-slate-800/70 ${b.bin === V.bucket ? 'bg-blue-900/30' : ''}"><td class="py-1.5 pr-2">${b.bin}분위${b.bin === V.bucket ? ' <span class="text-[10px] text-blue-300">← 지금</span>' : ''}</td><td class="px-2 text-right font-mono text-slate-400">${fx(b.lo, 0)} ~ ${fx(b.hi, 0)}</td><td class="px-2 text-right font-mono">${b.n}</td>${[1, 3, 6].map(h => `<td class="px-2 text-right font-mono ${pctCls(b['f' + h])}">${sgn(b['f' + h], 2)}%</td><td class="px-2 text-right font-mono text-slate-400">${fx(b['hit' + h], 0)}%</td>`).join('')}</tr>`).join('');
+    const o = V.oos || {}, ps = V.post2009 || {};
+    $('vrp-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Variance Risk Premium (분산 위험 프리미엄)', 'vrp', `${V.asOf} 종가 · ${V.since}~`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">${read}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('VRP (VIX² − 실현분산)', fx(V.vrp), `백분위 ${fx(V.pct, 0)}% · 중앙값 ${fx(V.median, 0)}`, neg ? 'text-rose-300' : V.pct >= 80 ? 'text-lime-300' : 'text-white')}
+          ${kpi('VIX²(내재분산)', fx(V.iv, 0), `VIX ${fx(V.vix, 2)}`)}
+          ${kpi('실현분산(21일)', fx(V.rv, 0), `실현 변동성 ${fx(V.rvVol, 1)}%`)}
+          ${kpi('변화', sgn(V.chg1w), `1주 · 1개월 ${sgn(V.chg1m)}`)}
+          ${kpi('과거 같은 분위의 3개월 뒤', `${sgn(cur.f3, 1)}%`, `${V.bucket}분위 · 상승 확률 ${fx(cur.hit3, 0)}% (전체 평균 ${sgn(avg3, 1)}%)`, pctCls(cur.f3))}
+        </div>
+        ${howto(['<b class="text-slate-200">VRP</b> = 옵션 시장이 예상하는 앞으로 30일 분산(VIX²) − 최근 21거래일 실제 분산. 단위는 연율 %² (예: VIX 20 → 400).', '<b class="text-slate-200">+</b>: 투자자가 실제 흔들림보다 큰 공포를 보험료로 내는 상태 → 그 보험을 파는 쪽(주식 보유자)의 기대수익이 높음. Bollerslev·Tauchen·Zhou(2009)는 이 값이 높을수록 이후 2~4개월 수익률이 높았다고 보고했습니다.', '<b class="text-slate-200">−</b>: 급락으로 실제 변동성이 VIX보다 커진 상태. 보통 급락 직후 잠깐 나타납니다.', '원 논문은 5분 단위 고빈도 수익률로 실제 분산을 쟀습니다. 여기서는 일간 종가로 근사해 효과가 약하게 나올 수 있습니다.'])}
+      </div>
+      ${card('VRP 추이', `파란선 = VRP · 점선 = 전체 기간 중앙값 · ${wheelNote}`, '<div id="vrp-ch1"></div>')}
+      ${card('내재 변동성(VIX) vs 실현 변동성', '둘 다 연율 % · 파란선이 위면 VRP +, 주황선이 위면 VRP −', '<div id="vrp-ch2"></div>')}
+      ${card('VRP 5분위별 이후 S&P 500 총수익률 (월말 기준, 1990~)', '각 월말 VRP를 5구간으로 나눠 그 뒤 1·3·6개월 수익률 평균과 상승 확률', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">구간</th><th class="text-right px-2">VRP 범위</th><th class="text-right px-2">개월</th><th class="text-right px-2">1개월</th><th class="text-right px-2">상승</th><th class="text-right px-2">3개월</th><th class="text-right px-2">상승</th><th class="text-right px-2">6개월</th><th class="text-right px-2">상승</th></tr></thead><tbody>${rows}</tbody></table></div>`)}
+      ${card('이 데이터로 다시 검증한 결과', '원 논문 결과가 일간 데이터·최근 기간에도 유지되는지', `<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[12px]">
+          <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">상위 20% vs 하위 20% (2009년 이후)</div><div class="mt-1 font-mono text-lg ${isNum(ps.top) && ps.top > ps.bottom ? 'text-lime-300' : 'text-slate-300'}">${sgn(ps.top, 2)}% vs ${sgn(ps.bottom, 2)}%</div><div class="text-[11px] text-slate-500">3개월 뒤 평균 · 전체 ${sgn(ps.all, 2)}% · ${ps.n || '-'}개월</div></div>
+          <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">선형 상관(전 기간, 월말)</div><div class="mt-1 font-mono text-lg">${fx(V.stats?.f3?.corr, 3)}</div><div class="text-[11px] text-slate-500">3개월 뒤 수익률과 · 설명력 ${fx(V.stats?.f3?.r2, 2)}%</div></div>
+          <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">표본 외 예측(2000~, 직선 회귀)</div><div class="mt-1 font-mono text-lg ${(o.f3?.r2 || 0) > 0 ? 'text-lime-300' : 'text-rose-300'}">${sgn(o.f3?.r2, 1)}%</div><div class="text-[11px] text-slate-500">과거 평균 대비 오차 감소율(3개월) · 1개월 ${sgn(o.f1?.r2, 1)}%</div></div></div>
+        <div class="text-[11px] text-slate-500 mt-2 leading-relaxed">해석: 상위 구간(공포 보상이 매우 큰 달) 뒤 수익률이 높았던 경향은 이 데이터에서도 보이지만, VRP를 그대로 넣은 <b>직선 회귀 예측은 과거 평균보다 못했습니다</b>(음수). 2008·2020년처럼 VRP가 극단적으로 음수가 되는 달이 직선을 크게 휘게 하기 때문입니다. 숫자 하나로 수익률을 맞히기보다 "지금이 어느 구간인가"를 보는 용도로 쓰세요.</div>`)}`;
+    const H = V.hist;
+    mount('vrp-ch1', { id: 'vrp1', d: H.d, n: Math.min(H.d.length, 760), series: [{ v: H.vrp, color: '#60a5fa', label: 'VRP', fmt: z => z.toFixed(0) }], hlines: [{ y: 0, color: '#475569', dash: false }, { y: V.median, label: `중앙값 ${fx(V.median, 0)}`, color: '#94a3b8' }], yFmt: z => z.toFixed(0), minN: 30 });
+    mount('vrp-ch2', { id: 'vrp2', d: H.d, n: Math.min(H.d.length, 760), series: [{ v: H.iv.map(z => Math.sqrt(Math.max(z, 0))), color: '#60a5fa', label: 'VIX', fmt: z => z.toFixed(1) + '%' }, { v: H.rv.map(z => Math.sqrt(Math.max(z, 0))), color: '#fb923c', label: '실현', fmt: z => z.toFixed(1) + '%' }], yFmt: z => z.toFixed(0) + '%', minN: 30 });
+  };
+
+  // ---------------------------------------------------------------- 00-9 공매도 잔고
+  window.renderShortInt = function () {
+    const S = D().shortInt; if (!S) return empty('si-root', '공매도 잔고 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다(FINRA 첫 조회는 몇 분 걸립니다).');
+    const f1 = S.fwd?.f1, f3 = S.fwd?.f3;
+    const lvl = S.pct >= 80 ? '<b class="text-rose-300">이 기간 중 높은 편</b>' : S.pct <= 20 ? '<b class="text-lime-300">이 기간 중 낮은 편</b>' : '이 기간의 중간 수준';
+    const tr = (r, i) => `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 text-slate-500">${i + 1}</td><td class="pr-2 font-mono text-white">${esc(r.t)}</td><td class="pr-2 text-slate-400 truncate max-w-[160px]">${esc(r.name)}</td><td class="px-2 text-right font-mono">${fx(r.sir, 2)}%</td><td class="px-2 text-right font-mono ${pctCls(r.chg)}">${sgn(r.chg, 2)}%p</td><td class="px-2 text-right font-mono text-slate-400">${fx(r.dtc, 1)}</td></tr>`;
+    const thead = `<thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">#</th><th class="text-left">티커</th><th class="text-left">이름</th><th class="text-right px-2">공매도/상장주식</th><th class="text-right px-2">직전 대비</th><th class="text-right px-2">커버 일수</th></tr></thead>`;
+    $('si-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Short Interest (시장 전체 공매도 잔고)', 'shortint', `결산일 ${S.asOf} · FINRA · S&P 500 ${S.nStocks}종목`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">S&P 500 종목들의 평균 공매도 비율은 <b class="text-white">${fx(S.ew, 2)}%</b>로, 데이터가 있는 ${esc(S.since)} 이후 ${S.nDates}번의 결산일 중 ${lvl}입니다(백분위 ${fx(S.pct, 0)}% · z ${sgn(S.z, 2)}). 연구에서는 시장 전체 공매도 잔고가 높을수록 이후 시장 수익률이 낮았습니다.</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('평균 공매도 비율(동일가중)', `${fx(S.ew, 2)}%`, `직전 결산 대비 ${sgn(S.chgPrev, 3)}%p`, S.pct >= 80 ? 'text-rose-300' : S.pct <= 20 ? 'text-lime-300' : 'text-white')}
+          ${kpi('시가총액 가중', `${fx(S.cw, 2)}%`, '대형주 비중 반영')}
+          ${kpi('커버 일수(전체)', fx(S.dtc, 2), '합계 공매도 ÷ 합계 일평균 거래량')}
+          ${kpi('1년 전 대비', `${sgn(S.chg1y, 3)}%p`, '동일가중 기준')}
+          ${kpi('이 기간 내 위치', `${fx(S.pct, 0)}%`, `z점수 ${sgn(S.z, 2)} · ${S.nDates}회`)}
+        </div>
+        ${howto(['<b class="text-slate-200">공매도 비율</b> = 종목별 공매도 잔고 ÷ 상장주식 수. 화면 값은 S&P 500 종목들의 단순평균(동일가중)으로, Rapach·Ringgenberg·Zhou(2016)가 쓴 방식입니다.', '이 논문은 1973~2014년 데이터로 시장 전체 공매도 잔고를 "가장 강력한 시장 수익률 예측 변수 중 하나"로 보고했습니다(높을수록 이후 수익률 낮음).', 'FINRA는 매달 두 번(15일 무렵·말일 무렵) 결산일 기준 잔고를 약 8영업일 뒤 공개합니다. 그래서 화면 값은 늘 2~3주 전 기준입니다.', '여기서는 2021년 6월 이후 데이터만 무료로 받을 수 있어, 논문처럼 장기 추세를 제거하지 않고 이 기간 안에서의 상대적 위치만 보여줍니다.'])}
+      </div>
+      ${card('평균 공매도 비율 추이', `파란선 = 동일가중 · 주황선 = 시가총액 가중(오른쪽 축) · ${wheelNote}`, '<div id="si-ch1"></div>')}
+      ${card('커버 일수(Days to Cover) 추이', '지금 공매도 물량을 평소 거래량으로 다 되사는 데 걸리는 날 수', '<div id="si-ch2"></div>')}
+      ${card('이 기간 데이터로 본 관계', '결산일 공개 무렵부터 측정한 S&P 500 수익률 · 표본이 짧아 참고용', `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
+          ${[['1개월 뒤', f1], ['3개월 뒤', f3]].map(([l, f]) => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">${l} S&P 500 수익률</div>${f ? `<div class="mt-1 font-mono">공매도 높았던 때 <b class="${pctCls(f.high)}">${sgn(f.high, 2)}%</b> · 낮았던 때 <b class="${pctCls(f.low)}">${sgn(f.low, 2)}%</b></div><div class="text-[11px] text-slate-500 mt-0.5">상관 ${fx(f.corr, 3)} · ${f.n}회 (중앙값 기준으로 나눔)</div>` : '<div class="text-slate-500 mt-1">표본 부족</div>'}</div>`).join('')}</div>
+        <div class="text-[11px] text-slate-500 mt-2">약 5년(결산일 ${S.nDates}회, 겹치는 구간 포함)이라 통계적으로 의미 있는 결론을 내기에는 짧습니다. 논문 결과(1973~2014)를 대신 검증하는 것이 아니라, 지금 수준을 최근 몇 년과 비교하는 용도입니다.</div>`)}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('공매도 비율 상위 20 (S&P 500)', `결산일 ${esc(S.asOf)}`, `<div class="overflow-x-auto"><table class="w-full text-xs">${thead}<tbody>${(S.top || []).map(tr).join('')}</tbody></table></div>`)}
+        ${card('직전 결산 대비 변화가 큰 종목', '공매도 비율 변화(%p) 절대값 기준', `<div class="overflow-x-auto"><table class="w-full text-xs">${thead}<tbody>${(S.movers || []).map(tr).join('')}</tbody></table></div>`)}
+      </div>`;
+    const H = S.hist;
+    mount('si-ch1', { id: 'si1', d: H.d, series: [{ v: H.ew, color: '#60a5fa', label: '동일가중', fmt: z => z.toFixed(2) + '%' }, { v: H.cw, color: '#fb923c', label: '시총가중', axis: 'R', fmt: z => z.toFixed(2) + '%' }], yFmt: z => z.toFixed(2) + '%', rFmt: z => z.toFixed(2) + '%', minN: 8, H: 220 });
+    mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, H: 180 });
+  };
+
+  // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
+  let RG_SUB = 'v1';
+  window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); };
+  window.renderRegimeBar = function () {
+    const bar = $('rg-subbar'); if (!bar) return;
+    const b = (k, l) => `<button onclick="rgSub('${k}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${RG_SUB === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`;
+    bar.innerHTML = `<div class="flex flex-wrap items-center gap-2"><div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${b('v1', '00-3-1 Risk Regime (위험 체감도)')}${b('jm', '00-3-2 통계적 점프 모델 레짐')}</div></div>`;
+    $('rg-root')?.classList.toggle('hidden', RG_SUB !== 'v1');
+    $('jm-root')?.classList.toggle('hidden', RG_SUB !== 'jm');
+    if (RG_SUB === 'jm') window.renderJump();
+  };
+  window.renderJump = function () {
+    const J = D().jumpRegime; if (!J) return empty('jm-root', '점프 모델 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const bull = J.state === 0, pm = J.perf?.model || {}, pb = J.perf?.buyhold || {}, rm = J.perfRecent?.model || {}, rb = J.perfRecent?.buyhold || {};
+    const prow = (l, a, b, d = 2, suf = '%', better = 'hi') => { const good = isNum(a) && isNum(b) && (better === 'hi' ? a > b : a < b); return `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2 text-slate-300">${l}</td><td class="px-2 text-right font-mono ${good ? 'text-lime-300' : 'text-slate-200'}">${fx(a, d)}${suf}</td><td class="px-2 text-right font-mono text-slate-400">${fx(b, d)}${suf}</td></tr>`; };
+    const ptab = (m, b, title) => `<div><div class="text-[11px] text-slate-400 mb-1">${title}</div><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">지표</th><th class="text-right px-2">모델</th><th class="text-right px-2">계속 보유</th></tr></thead><tbody>${prow('연평균 수익률', m.cagr, b.cagr)}${prow('변동성', m.vol, b.vol, 2, '%', 'lo')}${prow('샤프비율', m.sharpe, b.sharpe, 2, '')}${prow('최대 낙폭', m.mdd, b.mdd, 1, '%', 'hi')}</tbody></table></div>`;
+    const FL = { ret5: '5일 평균수익', dd5: '5일 하방편차', sor5: '5일 소르티노', ret21: '21일 평균수익', dd21: '21일 하방편차', sor21: '21일 소르티노', ret63: '63일 평균수익', dd63: '63일 하방편차', sor63: '63일 소르티노' };
+    const frows = Object.entries(J.features || {}).map(([k, f]) => { const nearBear = Math.abs(f.now - f.bear) < Math.abs(f.now - f.bull); return `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 text-slate-300">${FL[k] || k}</td><td class="px-2 text-right font-mono ${nearBear ? 'text-rose-300' : 'text-lime-300'}">${sgn(f.now, 2)}</td><td class="px-2 text-right font-mono text-slate-400">${sgn(f.bull, 2)}</td><td class="px-2 text-right font-mono text-slate-400">${sgn(f.bear, 2)}</td></tr>`; }).join('');
+    const st = (J.stats || []).map(s => `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2 ${s.k === 0 ? 'text-lime-300' : 'text-rose-300'}">${s.name}</td><td class="px-2 text-right font-mono">${fx(s.share, 0)}%</td><td class="px-2 text-right font-mono ${pctCls(s.annRet)}">${sgn(s.annRet, 1)}%</td><td class="px-2 text-right font-mono">${fx(s.annVol, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${fx(s.avgDays, 0)}일</td></tr>`).join('');
+    $('jm-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('통계적 점프 모델 레짐 (Statistical Jump Model)', 'jump', `${J.asOf} 종가 · 표본 외 ${J.oosFrom}~`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">현재 국면은 <b class="${bull ? 'text-lime-300' : 'text-rose-300'}">${esc(J.label)}</b>이고, ${J.runDays}거래일째 이어지고 있습니다. 판단 강도(두 국면 간 거리 차이)는 과거 대비 ${fx(J.marginPct, 0)}% 수준입니다. 모델대로라면 ${bull ? '주식을 보유' : '주식 대신 단기국채로 피신'}하는 구간입니다.</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
+          ${kpi('현재 국면', bull ? '강세' : '약세', `${J.runDays}거래일째`, bull ? 'text-lime-300' : 'text-rose-300')}
+          ${kpi('판단 강도', `${fx(J.marginPct, 0)}%`, '높을수록 다른 국면과 뚜렷이 구분')}
+          ${kpi('표본 외 최대 낙폭', `${fx(pm.mdd, 1)}%`, `계속 보유 ${fx(pb.mdd, 1)}%`, 'text-lime-300')}
+          ${kpi('표본 외 샤프비율', fx(pm.sharpe, 2), `계속 보유 ${fx(pb.sharpe, 2)} · 연수익 ${fx(pm.cagr, 1)}% vs ${fx(pb.cagr, 1)}%`)}
+        </div>
+        ${howto(['<b class="text-slate-200">무엇을 하나</b>: S&P 500의 최근 수익률·하락 변동성 패턴(5·21·63일)을 보고 매일 "강세"와 "약세" 두 국면 중 하나로 분류합니다.', '<b class="text-slate-200">점프 벌점</b>: 국면이 바뀔 때마다 벌점(λ)을 줘서 하루이틀 흔들림에 국면이 뒤집히지 않게 합니다. 기존 은닉 마르코프 모델(HMM)보다 국면이 덜 자주 바뀌고 해석이 쉽다는 것이 Nystrup 외(2020)·Shu·Yu·Mulvey(2024)의 결과입니다.', '<b class="text-slate-200">미래 정보 없음</b>: 2005년부터는 매년 그 전까지의 데이터로만 다시 학습하고, 매일 그날까지의 데이터로만 국면을 정했습니다. 아래 성과는 그렇게 실제로 운용했다면의 결과입니다(다음 날부터 적용, 매매비용 반영).', '<b class="text-slate-200">00-3-1과 차이</b>: 00-3-1은 여러 자산 지표로 "위험 체감 온도"를 재고, 이 화면은 S&P 500 가격 움직임 자체에서 숨은 국면을 통계적으로 찾습니다.'])}
+      </div>
+      ${card('국면 이력 (빨간 배경 = 약세 국면)', `S&P 500 지수 · 2005년 이후는 실제 표본 외 판단 · ${wheelNote}`, '<div id="jm-ch1"></div>')}
+      ${card('표본 외 누적 성과 (2005~)', '초록 = 모델(강세면 S&P 500 총수익지수, 약세면 단기국채) · 회색 = 계속 보유 · 로그 아님', '<div id="jm-ch2"></div>')}
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        ${card('성과 비교', `점프 벌점 λ = ${J.lambda} (1990–2004 데이터만으로 선택)`, `<div class="space-y-4">${ptab(pm, pb, `표본 외 ${J.oosFrom.slice(0, 4)}년~ · 국면 전환 ${J.nSwitchesOOS}회 · 약세 비중 ${fx(J.bearShareOOS, 0)}%`)}${ptab(rm, rb, '2020년 이후만')}</div>`)}
+        ${card('국면별 특징 (전체 기간)', '그 국면에 있던 날들의 S&P 500 성과', `<table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">국면</th><th class="text-right px-2">기간 비중</th><th class="text-right px-2">연환산 수익</th><th class="text-right px-2">연환산 변동성</th><th class="text-right px-2">평균 지속</th></tr></thead><tbody>${st}</tbody></table>
+          <div class="text-[11px] text-slate-400 mt-3">최근 국면 전환</div><div class="flex flex-wrap gap-1.5 mt-1">${(J.switches || []).slice().reverse().map(x => `<span class="text-[11px] px-2 py-0.5 rounded border ${x.to === '강세' ? 'border-lime-700 text-lime-300' : 'border-rose-700 text-rose-300'}">${esc(x.d)} → ${x.to}</span>`).join('')}</div>`)}
+        ${card('지금 특성값 vs 국면 중심', '표준화 점수(학습 기간 평균 0, 표준편차 1) · 색 = 더 가까운 국면', `<table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">특성</th><th class="text-right px-2">지금</th><th class="text-right px-2">강세 중심</th><th class="text-right px-2">약세 중심</th></tr></thead><tbody>${frows}</tbody></table>`)}
+      </div>`;
+    const H = J.hist, E = J.equity;
+    mount('jm-ch1', { id: 'jm1', d: H.d, n: Math.min(H.d.length, 1000), series: [{ v: H.px, color: '#60a5fa', label: 'S&P 500', fmt: z => z.toLocaleString('en-US', { maximumFractionDigits: 0 }) }], shade: H.s, shadeLabel: '약세 국면', yFmt: z => z.toLocaleString('en-US', { maximumFractionDigits: 0 }), minN: 40 });
+    mount('jm-ch2', { id: 'jm2', d: E.d, series: [{ v: E.m, color: '#22c55e', label: '모델', fmt: z => z.toFixed(2) + '배' }, { v: E.b, color: '#94a3b8', label: '계속 보유', fmt: z => z.toFixed(2) + '배' }], yFmt: z => z.toFixed(1) + '배', minN: 20, H: 220 });
+  };
+
+  // ---------------------------------------------------------------- 01-8 경기침체 확률
+  window.renderRecession = function () {
+    const R = D().recession; if (!R) return empty('rec-root', '경기침체 확률 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const p = R.pNY, lvl = p >= 50 ? 'text-rose-300' : p >= 30 ? 'text-amber-300' : 'text-lime-300';
+    const sig = (R.signals || []).map(s => `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 font-mono">${esc(s.d)}</td><td class="px-2 font-mono">${esc(s.rec || '— (없음)')}</td><td class="px-2 text-right font-mono">${s.lead != null ? s.lead + '개월' : '-'}</td><td class="px-2 ${s.hit ? 'text-lime-300' : 'text-slate-500'}">${s.hit ? '18개월 안 침체' : s.rec ? '18개월 넘어 침체' : '아직 침체 없음'}</td></tr>`).join('');
+    $('rec-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Recession Probability (경기침체 확률)', 'recession', `${R.asOf}${R.partial ? ' 월중 평균(일간 금리로 계산)' : ''} 금리 기준`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">뉴욕연준 방식으로 계산한 <b>${esc(R.target)}</b> 시점의 경기침체 확률은 <b class="${lvl}">${fx(p, 1)}%</b>입니다(10년−3개월 금리차 ${sgn(R.spread, 2)}%p). 삼의 법칙 지표는 ${fx(R.sahm, 2)}%p로 ${isNum(R.sahm) && R.sahm >= 0.5 ? '<b class="text-rose-300">침체 신호 기준(0.5)을 넘었습니다</b>' : '침체 신호 기준(0.5) 아래입니다'}.</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
+          ${kpi(`12개월 뒤(${esc(R.target)}) 침체 확률`, `${fx(p, 1)}%`, `뉴욕연준 계수 · 직전 달 ${fx(R.pNYPrev, 1)}%`, lvl)}
+          ${kpi('10년 − 3개월 금리차', `${sgn(R.spread, 2)}%p`, `직전 달 ${sgn(R.spreadPrev, 2)}%p · 마이너스 = 장단기 역전`, R.spread < 0 ? 'text-rose-300' : 'text-white')}
+          ${kpi('재추정 모델 확률', `${fx(R.pRe, 1)}%`, `${esc(R.reSample)} 데이터로 다시 추정`)}
+          ${kpi('삼의 법칙(실시간)', `${sgn(R.sahm, 2)}%p`, `${esc(R.sahmAsOf || '')} · 최근 12개월 최고 ${fx(R.sahmMax12, 2)} · 기준 0.5`, isNum(R.sahm) && R.sahm >= 0.5 ? 'text-rose-300' : 'text-white')}
+        </div>
+        ${howto(['<b class="text-slate-200">원리</b>: 장기금리(10년)가 단기금리(3개월)보다 낮아지는 "장단기 역전"은 시장이 앞으로 금리 인하(경기 둔화)를 예상한다는 뜻으로, 1960년대 이후 미국 경기침체 대부분에 앞서 나타났습니다.', '<b class="text-slate-200">확률 계산</b>: 뉴욕연준이 공개한 식 P = Φ(−0.5333 − 0.6330 × 금리차)를 그대로 씁니다(1959~2009년 추정). 금리차는 10년 국채와 3개월 국채(채권등가수익률로 환산)의 월평균 차이입니다.', '<b class="text-slate-200">재추정</b>: 같은 식을 최신 데이터까지 넣어 다시 추정한 값입니다. 최근 장단기 역전(2022~2024) 뒤 침체가 오지 않아, 다시 추정하면 금리차의 영향이 약해집니다.', '<b class="text-slate-200">삼의 법칙</b>: 실업률 3개월 평균이 지난 12개월 최저치보다 0.5%p 이상 오르면 침체가 이미 시작됐을 가능성이 높다는 신호(연준 Claudia Sahm). 금리차가 "예고"라면 삼의 법칙은 "확인"입니다.'])}
+      </div>
+      ${card('12개월 뒤 경기침체 확률', `빨간 배경 = NBER 공식 침체 기간 · 점선 = 30% · 회색 점선 = 재추정 모델 · ${wheelNote}`, '<div id="rec-ch1"></div>')}
+      ${card('10년 − 3개월 금리차', '0 아래 = 장단기 역전', '<div id="rec-ch2"></div>')}
+      ${card('삼의 법칙 지표 (실시간)', '0.5%p 위 = 침체 시작 신호', '<div id="rec-ch3"></div>')}
+      ${card('과거 신호 점검: 확률이 30%를 처음 넘은 시점', `${R.nSig30}번 중 ${R.hit30}번 18개월 안에 침체가 시작 · 정확도(AUC): 뉴욕연준 계수 ${fx(R.aucNY, 2)} · 표본 외(1990~) ${fx(R.aucOOS, 2)}`, `<table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">30% 첫 돌파</th><th class="text-left px-2">다음 침체 시작</th><th class="text-right px-2">시차</th><th class="text-left px-2">결과</th></tr></thead><tbody>${sig}</tbody></table>
+        <div class="text-[11px] text-slate-500 mt-2">AUC: 침체가 온 달과 오지 않은 달을 확률로 얼마나 잘 구분하는지(0.5 = 동전 던지기, 1 = 완벽). 표본 외는 1990년부터 매달 그때까지 결과가 확정된 데이터로만 다시 추정해 예측한 값입니다.</div>`)}`;
+    const H = R.hist;
+    mount('rec-ch1', { id: 'rec1', d: H.d, series: [{ v: H.p, color: '#f59e0b', label: '침체 확률', fmt: z => z.toFixed(1) + '%' }, { v: H.pRe, color: '#94a3b8', label: '재추정', dash: '3 3', w: 1.2, fmt: z => z.toFixed(1) + '%' }], shade: H.rec, shadeLabel: 'NBER 침체', hlines: [{ y: 30, label: '30%', color: '#f87171' }], yFmt: z => z.toFixed(0) + '%', minN: 24, yMin: 0 });
+    mount('rec-ch2', { id: 'rec2', d: H.d, series: [{ v: H.spread, color: '#60a5fa', label: '금리차', fmt: z => z.toFixed(2) + '%p' }], shade: H.rec, shadeLabel: 'NBER 침체', hlines: [{ y: 0, color: '#f87171', dash: false }], yFmt: z => z.toFixed(1), minN: 24, H: 200 });
+    mount('rec-ch3', { id: 'rec3', d: H.d, series: [{ v: H.sahm, color: '#a78bfa', label: '삼의 법칙', fmt: z => z.toFixed(2) + '%p' }], shade: H.rec, shadeLabel: 'NBER 침체', hlines: [{ y: 0.5, label: '0.5 기준', color: '#f87171' }], yFmt: z => z.toFixed(1), minN: 24, H: 180 });
+  };
+})();

@@ -63,6 +63,7 @@ jobs:
             .cache/tr_ko.json
             .cache/twrev
             .cache/gex_hist.json
+            .cache/si
           key: alphadesk-${{ github.run_id }}
           restore-keys: alphadesk-
       - name: Build data (Russell 1000)

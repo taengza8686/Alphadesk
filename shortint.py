@@ -90,6 +90,8 @@ def _fetch_date(d: dt.date, symbols: list[str]):
 def load_history(cache_dir, symbols: list[str], log, start=dt.date(2021, 6, 1)):
     """결산일별 캐시(과거 날짜는 바뀌지 않음) + 새 날짜만 받기. 반환 {date_iso: {sym: [short, adv]}}"""
     cache_dir.mkdir(exist_ok=True, parents=True)
+    qmap = {x.replace(".", "").replace("-", "").replace("/", ""): x for x in symbols}   # FINRA 표기: BRK.B → BRKB
+    qsyms = sorted(qmap)
     idx_p = cache_dir / "_dates.json"
     meta = json.loads(idx_p.read_text()) if idx_p.exists() else {"dates": [], "missing": [], "symbols": 0}
     found = set(meta["dates"])
@@ -104,9 +106,10 @@ def load_history(cache_dir, symbols: list[str], log, start=dt.date(2021, 6, 1)):
             ci = c.isoformat()
             if ci in miss:
                 continue
-            data = _fetch_date(c, symbols)
+            data = _fetch_date(c, qsyms)
             calls += 1
             if data:
+                data = {qmap.get(k, k): v for k, v in data.items()}
                 (cache_dir / f"{ci}.json").write_text(json.dumps(data))
                 found.add(ci)
                 break
