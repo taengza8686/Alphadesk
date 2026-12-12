@@ -251,7 +251,7 @@
       <div data-sub="index" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white tracking-tight">미국 증시 시장 펄스 & 4대 주요 지수 흐름</h2>
+          <h2 class="text-lg font-bold text-white tracking-tight">미국 주요 지수 Chart</h2>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">지수 카드: 실제 지수 종가(Yahoo) · 차트: TradingView 실시간, 지수 추종 ETF(SPY·QQQ·DIA·IWM)</p>
         </div>
         <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border">
@@ -1167,7 +1167,7 @@
   // ---------------------------------------------------------------- navigation
   const NAV = [
     { id: 'tabH', no: '00', title: 'Market Analysis', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime'], ['timing', 'Trading Signal'], ['cta', 'Projected CTA Flows'], ['adr', 'ADR'], ['gamma', 'Market Gamma'], ['vrp', 'Variance Risk Premium'], ['shortint', 'Short Interest']] },
-    { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 증시 시장 펄스 & 4대 주요 지수 흐름'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
+    { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
     { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마 로테이션', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
     { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '커스텀 모델 포트폴리오 시뮬레이터'], ['optimal', '최적 포트폴리오 탐색']] },
@@ -1199,7 +1199,7 @@
     tabH: [['', ['overview']], ['심리·국면', ['fg', 'regime', 'vrp', 'timing']], ['수급·포지셔닝', ['cta', 'gamma', 'shortint']], ['시장 폭', ['heatmap', 'adr']]],
     tab0: [['', ['overview']], ['시장', ['index', 'sector', 'movers', 'news']], ['매크로', ['macro', 'macroind', 'fedwatch', 'recession']]],
   };
-  const SUBSHORT = { movers: 'Top20/Bottom20', news: '뉴스 헤드라인', index: '시장 펄스 & 4대 지수', heatmap: 'S&P 500 히트맵', fg: '공포 & 탐욕', vrp: 'VRP', cta: 'CTA Flows', shortint: '공매도 잔고', custom: '커스텀 시뮬레이터', optimal: '최적 포트폴리오', table: '섹터별 실적 요약' };
+  const SUBSHORT = { movers: 'Top20/Bottom20', news: '뉴스 헤드라인', heatmap: 'S&P 500 히트맵', fg: '공포 & 탐욕', vrp: 'VRP', cta: 'CTA Flows', shortint: '공매도 잔고', custom: '커스텀 시뮬레이터', optimal: '최적 포트폴리오', table: '섹터별 실적 요약' };
   function renderPageHead(tabId) {
     const n = NAV.find(x => x.id === tabId); const box = $('page-head-' + tabId);
     if (!n || !box) return;
