@@ -2,7 +2,7 @@
 import { verifyToken, getCookie, json, markSeen } from '../functions-lib/auth.js';
 import { pollPublic } from '../functions-lib/tgpoll.js';
 
-const PUBLIC = new Set(['/login', '/login.html', '/admin', '/admin.html', '/api/auth/signup', '/api/auth/login', '/api/auth/logout',
+const PUBLIC = new Set(['/logo.svg', '/apple-touch-icon.png', '/login', '/login.html', '/admin', '/admin.html', '/api/auth/signup', '/api/auth/login', '/api/auth/logout',
   '/api/admin/users', '/favicon.ico', '/robots.txt',
   '/api/telegram', '/api/telegram/poll']);   // 텔레그램 웹훅(비밀 헤더로 자체 검증) — /api/telegram/import 는 로그인 필요
 
