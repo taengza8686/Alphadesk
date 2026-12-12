@@ -2310,6 +2310,17 @@ def main() -> None:
             dump(out / "rotation.json", rot)
     except Exception as ex:  # noqa: BLE001
         warn(f"테마 로테이션 계산 실패: {str(ex)[:120]}")
+    try:
+        import rotation as _rot
+        _spx = download_prices([e for e, _, _ in _rot.SECTORS] + ["^GSPC"], 3)
+        srot = _rot.sector_rotation(_spx, sp500_constituents() or [], {s_["ticker"]: s_ for s_ in stocks}, prices, yahoo_symbol)
+        if srot:
+            dump(out / "rotation_sector.json", srot)
+            print("   섹터: " + " · ".join(f"{t['theme']} n={t['n']} 50일선위 {t['breadth']}%" for t in srot["themes"][:11]))
+        else:
+            warn("섹터 로테이션: 섹터 ETF 가격 부족")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"섹터 로테이션 계산 실패: {str(ex)[:120]}")
 
     print("⑥-0b 실적 캘린더 (07 Earnings Calendar)")
     if fh_key:

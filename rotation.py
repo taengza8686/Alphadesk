@@ -82,7 +82,11 @@ def theme_rotation(prices: dict, stocks: list, ysym, themes_csv: Path, bench_sym
         info[th] = {"theme": th, "group": g, "n": len(ts), "cap": round(sum(x.get("mktCap") or 0 for x in sub) / 1e9, 1),
                     "breadth": None if ok.sum() == 0 else round(float((last[ok] > ma50[ok]).mean() * 100), 0),
                     "top": [x["ticker"] for x in sorted(sub, key=lambda x: -(x.get("mktCap") or 0))[:4]]}
-    T = pd.DataFrame(tidx)
+    return _rotation_core(pd.DataFrame(tidx), benches, info, "테마")
+
+
+def _rotation_core(T: pd.DataFrame, benches: dict, info: dict, label: str) -> dict:
+    """일별 지수 수준 T(열 = 테마/섹터)와 벤치마크들 → 주간 RRG식 좌표·수익률 사분면 좌표·꼬리."""
     wk = T.resample("W-FRI").last().dropna(how="all")
     # 마지막 주가 아직 안 끝났으면(금요일 전) 마지막 거래일 값을 그 주의 점으로 씀 — resample이 이미 그렇게 처리
     wlab = [str(d.date()) for d in wk.index[-TAIL:]]
@@ -114,5 +118,53 @@ def theme_rotation(prices: dict, stocks: list, ysym, themes_csv: Path, bench_sym
         if any(p[0] is not None for p in d["rrg_spx"]):
             out["themes"].append(d)
     out["med3M"] = rnd(med3.iloc[-1])
-    print(f"   테마 로테이션: 테마 {len(out['themes'])}개 · 주간 {len(tail_ix)}점 · 기준 {out['asOf']}")
+    print(f"   {label} 로테이션: {len(out['themes'])}개 · 주간 {len(tail_ix)}점 · 기준 {out['asOf']}")
     return out
+
+
+# GICS 1단계 11개 섹터 ↔ SPDR Select Sector ETF (S&P 500 섹터 지수를 추종)
+SECTORS = [("XLK", "정보기술", "Information Technology"), ("XLC", "커뮤니케이션", "Communication Services"),
+           ("XLY", "경기소비재", "Consumer Discretionary"), ("XLF", "금융", "Financials"), ("XLV", "헬스케어", "Health Care"),
+           ("XLI", "산업재", "Industrials"), ("XLP", "필수소비재", "Consumer Staples"), ("XLE", "에너지", "Energy"),
+           ("XLB", "소재", "Materials"), ("XLU", "유틸리티", "Utilities"), ("XLRE", "부동산", "Real Estate")]
+
+
+def sector_rotation(etf_px: dict, members: list, stock_by_t: dict, prices: dict, ysym, bench_sym: str = "^GSPC") -> dict | None:
+    """02-2 섹터 로테이션: 11개 섹터 ETF 종가 · 벤치마크 S&P 500 또는 11개 섹터 동일가중.
+    members = S&P 500 구성종목 [{ticker, sector(GICS 영문)}] → 섹터별 종목 수·시총·50일선 위 비율·대표 종목."""
+    if bench_sym not in etf_px:
+        return None
+    bench = etf_px[bench_sym]["Close"].astype(float)
+    bench = bench[~bench.index.duplicated(keep="last")]
+    idx = bench.index[bench.index >= bench.index[-1] - pd.DateOffset(years=2)]
+    cols = {}
+    for etf, ko, en in SECTORS:
+        df = etf_px.get(etf)
+        if df is None or not len(df):
+            continue
+        c = df["Close"].astype(float)
+        cols[f"{ko} ({etf})"] = c[~c.index.duplicated(keep="last")].reindex(idx).ffill()
+    if len(cols) < 8:
+        return None
+    T = pd.DataFrame(cols)
+    benches = {"spx": bench.reindex(idx).ffill(), "ew": _ew_index(T)}
+    info = {}
+    for etf, ko, en in SECTORS:
+        name = f"{ko} ({etf})"
+        if name not in T:
+            continue
+        ts = [m["ticker"] for m in members if (m.get("sector") or "") == en]
+        st = [stock_by_t[t] for t in ts if t in stock_by_t]
+        above = []
+        for t in ts:
+            df = prices.get(ysym(t))
+            if df is None or len(df) < 50:
+                continue
+            cl = df["Close"].astype(float).dropna()
+            if len(cl) >= 50:
+                above.append(float(cl.iloc[-1]) > float(cl.iloc[-50:].mean()))
+        info[name] = {"theme": name, "group": "GICS 섹터", "sector": en, "etf": etf, "n": len(ts),
+                      "cap": round(sum(x.get("mktCap") or 0 for x in st) / 1e9, 1),
+                      "breadth": round(sum(above) / len(above) * 100) if above else None,
+                      "top": [x["ticker"] for x in sorted(st, key=lambda x: -(x.get("mktCap") or 0))[:4]]}
+    return _rotation_core(T, benches, info, "섹터")
