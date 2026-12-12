@@ -124,15 +124,17 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
           ${kpi('순감마 (지수 1% 움직임당)', bn(o.net, 1), `콜 ${bn(o.callG, 1)} · 풋 ${bn(o.putG, 1)}`, pos ? 'text-green-400' : 'text-red-400')}
           ${kpi('감마 전환 가격', num(o.flip), isNum(o.flipPct) ? `현재가 대비 ${pct(o.flipPct)}` : '±10% 안에서 전환 없음')}
-          ${kpi('콜 벽', num(o.callWall), `${pct(o.callWallPct)} · 콜 감마가 가장 큰 행사가`)}
-          ${kpi('풋 벽', num(o.putWall), `${pct(o.putWallPct)} · 풋 감마가 가장 큰 행사가`)}
+          ${kpi('콜 벽', num(o.callWall), `${pct(o.callWallPct)} · 현재가 위 콜 감마 최대`)}
+          ${kpi('풋 벽', num(o.putWall), `${pct(o.putWallPct)} · 현재가 아래 풋 감마 최대`)}
         </div>
+        ${o.topStrike ? `<div class="text-[12px] text-slate-400 mt-2">최대 집중 행사가 <b class="text-white font-mono">${num(o.topStrike.k)}</b> (${pct(o.topStrike.pct)}) · ±10% 안 감마의 ${Math.round(o.topStrike.share)}% · 콜 ${bn(o.topStrike.c, 1)} / 풋 ${bn(o.topStrike.p, 1)}${o.topStrike.exp ? ` · 그중 <b class="text-slate-200">${esc(o.topStrike.exp)} 만기</b>가 ${Math.round(o.topStrike.expShare)}%${o.topStrike.expShare >= 50 ? ' <span class="text-amber-300">(만기 지나면 크게 줄어듦)</span>' : ''}` : ''}</div>` : ''}
         <div class="text-[11px] text-slate-500 mt-2">만기별 비중(감마 절대값 기준): 0~1일 ${share('d1')} · 2~7일 ${share('d7')} · 8~30일 ${share('d30')} · 30일 초과 ${share('rest')}</div>
         <details class="mt-3 text-[12px] text-slate-400"><summary class="cursor-pointer text-slate-300">이 화면 읽는 법</summary>
           <div class="mt-2 space-y-1.5 leading-relaxed">
             <div><b class="text-slate-200">순감마</b>: 지수가 1% 움직일 때 옵션 딜러가 헤지를 위해 사고팔아야 하는 것으로 추정되는 금액입니다. <span class="text-green-400">+</span>면 오를 때 팔고 내릴 때 사서 움직임을 줄이는 쪽, <span class="text-red-400">−</span>면 같은 방향으로 따라가서 움직임을 키우는 쪽입니다.</div>
             <div><b class="text-slate-200">감마 전환 가격</b>: 지수가 그 가격으로 움직이면 순감마가 0이 되는 지점입니다. 그 아래에서는 변동성이 커지기 쉬운 구간으로 봅니다.</div>
-            <div><b class="text-slate-200">콜 벽 · 풋 벽</b>: 감마가 가장 많이 쌓인 행사가로, 흔히 저항·지지 후보나 만기 무렵 가격이 붙는 자리로 봅니다.</div>
+            <div><b class="text-slate-200">콜 벽 · 풋 벽</b>: 현재가 <b>위</b>에서 콜 감마가 가장 큰 행사가(저항 후보), 현재가 <b>아래</b>에서 풋 감마가 가장 큰 행사가(지지 후보)입니다. 만기 무렵 가격이 붙는 자리로도 봅니다.</div>
+            <div><b class="text-slate-200">최대 집중 행사가</b>: 위·아래와 관계없이 콜+풋 감마가 가장 많이 쌓인 행사가입니다. 한 만기에 몰려 있으면 그 만기가 지난 뒤 지형이 크게 바뀝니다. 박스 스프레드처럼 감마가 서로 상쇄되는 거래가 섞이면 실제보다 크게 계산될 수 있습니다.</div>
             <div><b class="text-slate-200">가정</b>: 딜러가 콜은 사고 풋은 판 상태라고 가정합니다(SqueezeMetrics 방식). 실제 포지션은 공개되지 않아 틀릴 수 있고, 미결제약정은 전날 기준이라 장중 0DTE 흐름은 반영되지 않습니다.</div>
           </div></details>
       </div>

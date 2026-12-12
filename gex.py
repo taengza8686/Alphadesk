@@ -175,9 +175,22 @@ def index_gamma(name: str, idx_sym: str, legs: list[str], step: float, log, now:
     b_all = bars(allc["dte"] >= 0)
     b_30 = bars(allc["dte"] <= 30)
     b_0 = bars(allc["dte"] <= 1.5)
-    # 벽: 현재가 ±10% 안에서 콜 GEX 최대 행사가 / 풋 GEX(음수) 절대값 최대 행사가
-    cw = b_all["k"][int(np.argmax(b_all["c"]))] if b_all["k"] else None
-    pw = b_all["k"][int(np.argmin(b_all["p"]))] if b_all["k"] else None
+    # 벽(Unusual Whales 등과 같은 정의): 콜 벽 = 현재가 위에서 콜 GEX 최대 행사가,
+    # 풋 벽 = 현재가 아래에서 풋 GEX(음수) 절대값 최대 행사가. 위치와 무관한 최대 집중 행사가는 따로.
+    K_, C_, P_ = (np.array(b_all[x], dtype=float) for x in ("k", "c", "p"))
+    up, dn = K_ > spot, K_ < spot
+    cw = float(K_[up][int(np.argmax(C_[up]))]) if up.any() else None
+    pw = float(K_[dn][int(np.argmin(P_[dn]))]) if dn.any() else None
+    top = None
+    if len(K_):
+        tot = np.abs(C_) + np.abs(P_)
+        i = int(np.argmax(tot))
+        tk = float(K_[i])
+        rows = allc[((allc["Kx"] / step).round() * step == tk)]
+        by = rows.groupby("exp")["G"].apply(lambda g: float(np.abs(g).sum()))
+        top = {"k": tk, "pct": round((tk / spot - 1) * 100, 2), "share": round(float(tot[i] / tot.sum() * 100), 1),
+               "c": round(float(C_[i]), 2), "p": round(float(P_[i]), 2),
+               "exp": str(by.idxmax()) if len(by) else None, "expShare": round(float(by.max() / by.sum() * 100), 1) if len(by) and by.sum() > 0 else None}
     grid = np.round(np.arange(0.90, 1.1001, 0.005), 4)
     prof = _profile(parts, spot, grid)
     flip = None
@@ -193,7 +206,7 @@ def index_gamma(name: str, idx_sym: str, legs: list[str], step: float, log, now:
         "name": name, "spot": round(spot, 2), "net": round(net, 2),
         "callG": round(float(allc[allc["call"]]["G"].sum()) / 1e9, 2), "putG": round(float(allc[~allc["call"]]["G"].sum()) / 1e9, 2),
         "flip": flip, "flipPct": round((flip / spot - 1) * 100, 2) if flip else None,
-        "callWall": cw, "putWall": pw,
+        "callWall": cw, "putWall": pw, "topStrike": top,
         "callWallPct": round((cw / spot - 1) * 100, 2) if cw else None, "putWallPct": round((pw / spot - 1) * 100, 2) if pw else None,
         "byDte": {"d1": round(near(-1, 1.5), 2), "d7": round(near(1.5, 7), 2), "d30": round(near(7, 30), 2), "rest": round(near(30, 1e9), 2)},
         "bars": {"all": b_all, "m1": b_30, "d0": b_0}, "step": step,
