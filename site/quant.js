@@ -37,10 +37,10 @@
     o.series.forEach(se => { const y = se.axis === 'R' ? yR : yL, v = sl(se.v); let seg = [], out = '';
       for (let i = 0; i <= n; i++) { if (i < n && isNum(v[i])) seg.push(`${x(i).toFixed(1)},${y(v[i]).toFixed(1)}`); else if (seg.length) { out += `<polyline points="${seg.join(' ')}" fill="none" stroke="${se.color}" stroke-width="${se.w || 1.8}" stroke-linejoin="round" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>`; seg = []; } }
       s += out; });
-    const dd = sl(o.d), span = dd.length > 1 ? (new Date(dd[dd.length - 1]) - new Date(dd[0])) / 864e5 : 0, yearly = span > 600;
+    const dd = sl(o.d), span = dd.length > 1 ? (new Date(dd[dd.length - 1]) - new Date(dd[0])) / 864e5 : 0, yearly = span > 1100;
     const keys = dd.map(d => yearly ? d.slice(0, 4) : d.slice(0, 7)), nk = new Set(keys).size, step = Math.max(1, Math.ceil(nk / 10));
-    let lk = '', cnt = 0;
-    keys.forEach((k, i) => { if (k !== lk) { if (cnt++ % step === 0) s += `<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${yearly ? k : k.slice(2).replace('-', '.')}</text>`; } lk = k; });
+    let lk = '', cnt = 0, lx = -1e9;
+    keys.forEach((k, i) => { if (k !== lk) { if (cnt++ % step === 0 && x(i) - lx >= 44) { lx = x(i); s += `<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${yearly ? k : k.slice(2).replace('-', '.')}</text>`; } } lk = k; });
     st.view = { off, n, x, W, pl, pr, H, pt, pb };
     return `<div class="relative"><svg id="${o.id}" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair" style="touch-action:pan-y">${s}<line id="${o.id}-x" y1="${pt}" y2="${H - pb}" stroke="#e2e8f0" stroke-dasharray="2 3" visibility="hidden"/></svg><div id="${o.id}-tip" class="hidden absolute top-1 pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 whitespace-nowrap z-10"></div></div>`;
   }
@@ -128,15 +128,93 @@
   };
 
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
-  let RG_SUB = 'v1';
-  window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); };
+  let RG_SUB = 'sum';
+  window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); window.scrollTo({ top: 0 }); };
   window.renderRegimeBar = function () {
     const bar = $('rg-subbar'); if (!bar) return;
     const b = (k, l) => `<button onclick="rgSub('${k}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${RG_SUB === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`;
-    bar.innerHTML = `<div class="flex flex-wrap items-center gap-2"><div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${b('v1', '00-3-1 Risk Regime (위험 체감도)')}${b('jm', '00-3-2 통계적 점프 모델 레짐')}</div></div>`;
+    bar.innerHTML = `<div class="flex flex-wrap items-center gap-2"><div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${b('sum', '00-3 요약')}${b('v1', '00-3-1 위험 체감도')}${b('jm', '00-3-2 통계적 점프 모델')}</div></div>`;
+    $('rg-sum')?.classList.toggle('hidden', RG_SUB !== 'sum');
     $('rg-root')?.classList.toggle('hidden', RG_SUB !== 'v1');
     $('jm-root')?.classList.toggle('hidden', RG_SUB !== 'jm');
+    if (RG_SUB === 'sum') window.renderRegimeSummary();
     if (RG_SUB === 'jm') window.renderJump();
+  };
+
+  // ---------------------------------------------------------------- 00-3 요약 (위험 체감도 + 점프 모델)
+  window.renderRegimeSummary = function () {
+    const R = D().riskRegime, J = D().jumpRegime;
+    if (!R && !J) return empty('rg-sum', 'Risk Regime 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const PH = (typeof RG_PHASE !== 'undefined' && RG_PHASE) || {};
+    const lvl = r => (typeof rkLevel === 'function' ? rkLevel(r) : ['-', '#94a3b8']);
+    const rOn = R && isNum(R.score) ? R.score >= 50 : null, jOn = J ? J.state === 0 : null;
+    // 종합 판단: 두 지표의 방향 조합
+    let v;
+    if (rOn === null || jOn === null) v = { t: '판단 보류', c: '#94a3b8', d: '한쪽 지표 데이터가 없어 하나만 보여줍니다.' };
+    else if (rOn && jOn) v = { t: '위험 선호', c: '#22c55e', d: '시장 심리(위험 체감도)와 가격 추세(점프 모델)가 모두 위험 선호 쪽입니다. 두 지표가 같은 방향이라 신호가 비교적 뚜렷합니다.' };
+    else if (!rOn && !jOn) v = { t: '위험 회피', c: '#ef4444', d: '시장 심리(위험 체감도)와 가격 추세(점프 모델)가 모두 위험 회피 쪽입니다. 두 지표가 같은 방향이라 신호가 비교적 뚜렷합니다.' };
+    else if (!rOn && jOn) v = { t: '혼조 — 심리 악화, 추세는 아직 강세', c: '#fb923c', d: '교차자산 심리 지표는 위험 회피로 돌아섰지만, 주가 수익률 패턴은 아직 강세 국면으로 분류됩니다. 심리가 가격보다 먼저 움직이는 초기 경고일 수도, 일시적 흔들림일 수도 있습니다.' };
+    else v = { t: '혼조 — 심리 회복, 추세는 아직 약세', c: '#facc15', d: '교차자산 심리 지표는 위험 선호로 회복했지만, 주가 수익률 패턴은 아직 약세 국면입니다. 점프 모델은 국면 전환에 벌점을 줘 일부러 늦게 바뀌므로, 회복 초기에는 이런 조합이 자주 나타납니다.' };
+    const K = R?.risk?.targets || {}, d1 = K.dd1m, d3 = K.dd3m;
+    const [pc, pdsc] = R ? (PH[R.phase] || ['#94a3b8', '']) : ['#94a3b8', ''];
+    const lastSw = J?.switches?.length ? J.switches[J.switches.length - 1] : null;
+
+    // 최근 2년: 두 지표 조합별 비중과 이후 1개월(21거래일) S&P 500 수익률
+    let combo = '', chart = null;
+    if (R?.history?.d && J?.hist?.d) {
+      const jm = {}; J.hist.d.forEach((d, i) => { jm[d] = J.hist.s[i]; });
+      const H = R.history, n = H.d.length, js = H.d.map(d => (d in jm ? jm[d] : null));
+      const G = { onB: [], onR: [], offB: [], offR: [] };
+      for (let i = 0; i < n; i++) {
+        if (!isNum(H.score[i]) || js[i] === null) continue;
+        const k = (H.score[i] >= 50 ? 'on' : 'off') + (js[i] === 0 ? 'B' : 'R');
+        const f = i + 21 < n && isNum(H.spx[i]) && isNum(H.spx[i + 21]) ? (H.spx[i + 21] / H.spx[i] - 1) * 100 : null;
+        G[k].push(f);
+      }
+      const tot = Object.values(G).reduce((a, x) => a + x.length, 0) || 1;
+      const nowK = rOn === null || jOn === null ? '' : (rOn ? 'on' : 'off') + (jOn ? 'B' : 'R');
+      const row = (k, l, c) => { const a = G[k], f = a.filter(isNum), avg = f.length ? f.reduce((x, y) => x + y, 0) / f.length : null, up = f.length ? f.filter(x => x > 0).length / f.length * 100 : null;
+        return `<tr class="border-t border-slate-800/70 ${k === nowK ? 'bg-blue-500/10' : ''}"><td class="py-1.5 pr-2" style="color:${c}">${l}${k === nowK ? ' <span class="text-[10px] text-blue-300">← 지금</span>' : ''}</td><td class="px-2 text-right font-mono">${fx(a.length / tot * 100, 0)}%</td><td class="px-2 text-right font-mono ${pctCls(avg)}">${sgn(avg, 2)}%</td><td class="px-2 text-right font-mono">${fx(up, 0)}%</td><td class="px-2 text-right font-mono text-slate-500">${f.length}</td></tr>`; };
+      combo = `<table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">조합 (체감도 / 점프 모델)</th><th class="text-right px-2">기간 비중</th><th class="text-right px-2">이후 1개월 평균</th><th class="text-right px-2">상승 확률</th><th class="text-right px-2">표본(일)</th></tr></thead><tbody>
+        ${row('onB', '위험 선호 / 강세', '#22c55e')}${row('offB', '위험 회피 / 강세', '#fb923c')}${row('onR', '위험 선호 / 약세', '#facc15')}${row('offR', '위험 회피 / 약세', '#ef4444')}</tbody></table>
+        <div class="text-[11px] text-slate-500 mt-2">위험 체감도 50 이상 = 위험 선호. 기간은 위험 체감도 이력이 있는 최근 약 2년(${esc(H.d[0])}~)뿐이고 날짜끼리 겹치는 1개월 수익률이라, 통계적 결론이 아니라 참고용입니다.</div>`;
+      chart = { d: H.d, spx: H.spx, score: H.score, shade: js.map(x => (x === 1 ? 1 : 0)) };
+    }
+
+    const sideCard = (no, title, sub, body, k) => `<button onclick="rgSub('${k}')" class="h-full w-full text-left bg-terminal-panel border border-terminal-border hover:border-blue-500/60 rounded-2xl p-5 transition">
+      <div class="flex items-center justify-between gap-2"><div><div class="text-[11px] text-blue-300 font-bold">${no}</div><div class="text-sm font-bold text-white">${title}</div><div class="text-[11px] text-slate-500">${sub}</div></div><span class="text-[11px] text-slate-400 shrink-0">자세히 보기 →</span></div>${body}</button>`;
+    const rBody = R ? `<div class="flex items-baseline gap-3 mt-3"><span class="font-mono text-4xl font-bold" style="color:${pc}">${Math.round(R.score)}</span><span class="text-base font-bold" style="color:${pc}">${esc(R.phase || '-')}</span></div>
+        <div class="text-xs text-slate-400 mt-1">${esc(pdsc)} · 1주 ${sgn(R.chg5)} · 1개월 ${sgn(R.chg20)}</div>
+        <div class="grid grid-cols-5 gap-1.5 mt-3">${(R.buckets || []).map(bk => `<div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full" style="width:${bk.score || 0}%;background:${PH ? (bk.score >= 50 ? '#22c55e' : bk.score >= 30 ? '#fb923c' : '#ef4444') : '#94a3b8'}"></div></div><div class="text-[10px] text-slate-500 mt-1 truncate">${esc(bk.name)} <span class="font-mono text-slate-300">${isNum(bk.score) ? Math.round(bk.score) : '-'}</span></div></div>`).join('')}</div>
+        ${d1 ? `<div class="grid grid-cols-2 gap-2 mt-3">${[d1, d3].filter(Boolean).map(t => { const [lv, lc] = lvl(t.ratio); return `<div class="bg-slate-900/50 rounded-lg p-2"><div class="text-[10px] text-slate-500">${esc(t.name)} 확률</div><div class="font-mono text-lg font-bold text-white">${fx(t.p, 1)}% <span class="text-[11px]" style="color:${lc}">${lv}</span></div><div class="text-[10px] text-slate-500">평소 ${fx(t.base, 1)}%</div></div>`; }).join('')}</div>` : ''}`
+      : '<div class="text-sm text-slate-400 mt-3">데이터 없음</div>';
+    const jBody = J ? `<div class="flex items-baseline gap-3 mt-3"><span class="font-mono text-4xl font-bold ${jOn ? 'text-lime-300' : 'text-rose-300'}">${jOn ? '강세' : '약세'}</span><span class="text-base font-bold text-slate-300">${J.runDays}거래일째</span></div>
+        <div class="text-xs text-slate-400 mt-1">${esc(J.label)} · ${lastSw ? `${esc(lastSw.d)}에 ${esc(lastSw.to)} 전환` : ''}</div>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <div class="bg-slate-900/50 rounded-lg p-2"><div class="text-[10px] text-slate-500">판단 강도</div><div class="font-mono text-lg font-bold text-white">${fx(J.marginPct, 0)}%</div><div class="text-[10px] text-slate-500">과거 대비 · 높을수록 뚜렷</div></div>
+          <div class="bg-slate-900/50 rounded-lg p-2"><div class="text-[10px] text-slate-500">모델 주식 비중</div><div class="font-mono text-lg font-bold ${jOn ? 'text-lime-300' : 'text-rose-300'}">${fx((J.exposure ?? (jOn ? 1 : 0)) * 100, 0)}%</div><div class="text-[10px] text-slate-500">강세 100% · 약세 0%(단기국채)</div></div></div>
+        <div class="text-[11px] text-slate-500 mt-2">표본 외(${esc((J.oosFrom || '').slice(0, 4))}~) 샤프 ${fx(J.perf?.model?.sharpe, 2)} vs 보유 ${fx(J.perf?.buyhold?.sharpe, 2)} · 최대 낙폭 ${fx(J.perf?.model?.mdd, 1)}% vs ${fx(J.perf?.buyhold?.mdd, 1)}%</div>`
+      : '<div class="text-sm text-slate-400 mt-3">데이터 없음</div>';
+
+    $('rg-sum').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('리스크 환경 요약', 'regime', `${esc(R?.asOf || J?.asOf || '')} 종가`)}
+        <div class="flex flex-wrap items-baseline gap-3 mt-3"><span class="text-[11px] text-slate-400">종합 판단</span><span class="text-2xl font-bold" style="color:${v.c}">${v.t}</span></div>
+        <div class="text-[13px] text-slate-300 mt-2 leading-relaxed">${v.d}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
+          ${kpi('위험 체감도 (00-3-1)', R ? Math.round(R.score) : '-', R ? esc(R.phase) : '', R ? (rOn ? 'text-lime-300' : 'text-rose-300') : '')}
+          ${kpi('점프 모델 국면 (00-3-2)', J ? (jOn ? '강세' : '약세') : '-', J ? `${J.runDays}거래일째` : '', J ? (jOn ? 'text-lime-300' : 'text-rose-300') : '')}
+          ${kpi('1개월 안 −5% 하락 확률', d1 ? `${fx(d1.p, 1)}%` : '-', d1 ? `평소 ${fx(d1.base, 1)}% · ${fx(d1.ratio, 2)}배` : '')}
+          ${kpi('두 지표 방향', rOn === null || jOn === null ? '-' : rOn === jOn ? '일치' : '엇갈림', rOn === jOn ? '신호가 같은 쪽' : '해석에 주의', rOn === null || jOn === null ? '' : rOn === jOn ? 'text-white' : 'text-amber-300')}
+        </div>
+        ${howto(['<b class="text-slate-200">00-3-1 위험 체감도</b>: 변동성·신용·금리·달러·위험선호·시장 내부 지표 17개를 최근 3년 중 위치로 점수화한 <b>교차자산 심리</b> 지표입니다. 빠르게 반응합니다.', '<b class="text-slate-200">00-3-2 통계적 점프 모델</b>: S&P 500 자체의 수익률·하락 변동성 패턴으로 강세/약세를 나누는 <b>가격 추세</b> 지표입니다. 국면 전환에 벌점을 줘 잘 바뀌지 않습니다.', '<b class="text-slate-200">종합 판단</b>: 두 지표가 같은 방향이면 그 방향, 엇갈리면 "혼조"로 표시합니다. 별도로 학습한 모델이 아니라 두 결과를 나란히 놓은 규칙입니다.', '각 카드를 누르면 해당 화면으로 이동합니다.'])}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${sideCard('00-3-1', '위험 체감도', '교차자산 심리 · 0(위험 회피)~100(위험 선호)', rBody, 'v1')}
+        ${sideCard('00-3-2', '통계적 점프 모델', 'S&P 500 수익률 패턴 · 강세/약세 2국면', jBody, 'jm')}
+      </div>
+      ${chart ? card('S&P 500 · 위험 체감도 · 점프 모델 약세 구간 (최근 2년)', `파랑 = S&P 500(왼쪽) · 주황 = 위험 체감도(오른쪽, 50 기준선) · 빨간 배경 = 점프 모델 약세 · ${'마우스 휠로 기간 조절'}`, '<div id="rgs-ch1"></div>') : ''}
+      ${combo ? card('두 지표 조합별 이후 S&P 500 성과 (최근 2년)', '같은 조합이었던 날들의 21거래일 뒤 수익률', combo) : ''}`;
+    if (chart) mount('rgs-ch1', { id: 'rgs1', d: chart.d, series: [{ v: chart.spx, color: '#60a5fa', label: 'S&P 500', fmt: z => z.toLocaleString('en-US', { maximumFractionDigits: 0 }) }, { v: chart.score, color: '#fb923c', label: '위험 체감도', axis: 'R', w: 1.3, fmt: z => z.toFixed(0) }], shade: chart.shade, shadeLabel: '점프 모델 약세', hlines: [{ y: 50, axis: 'R', label: '체감도 50', color: '#fb923c' }], yFmt: z => z.toLocaleString('en-US', { maximumFractionDigits: 0 }), rFmt: z => z.toFixed(0), minN: 40, H: 260 });
   };
   window.renderJump = function () {
     const J = D().jumpRegime; if (!J) return empty('jm-root', '점프 모델 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
