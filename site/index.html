@@ -1183,21 +1183,34 @@
     $('main-nav').innerHTML = NAV.map(n => {
       const act = n.id === currentTab;
       const open = navOpen.has(n.id);
-      const subs = !open ? '' : (n.subs || []).map(([k, l], i) => {
-        const sa = act && currentSub[n.id] === k;
-        return `<button onclick="switchTab('${n.id}','${k}')" class="w-full text-left pl-12 pr-4 py-1.5 text-[11px] leading-snug flex gap-2 ${sa ? 'text-blue-300 font-semibold' : 'text-slate-500 hover:text-slate-200'}"><span class="font-mono opacity-70 shrink-0">${n.no}-${i}</span><span>${esc(l)}</span></button>`;
-      }).join('');
-      const caret = n.subs ? `<span class="ml-auto text-[10px] opacity-60 transition-transform ${open ? 'rotate-90' : ''}">▶</span>` : '';
+      const subs = '';   // 하위 화면은 페이지 위쪽 탭에서 이동 (사이드바에는 상위 화면만)
+      const caret = '';
       return `<div><button onclick="onNavMain('${n.id}')" id="nav-${n.id}" title="${n.subs ? (open ? '하위 화면 접기' : '하위 화면 펼치기') : ''}" class="w-full text-left px-5 py-2.5 text-xs font-medium flex items-center gap-3 transition-all ${act ? 'sidebar-item-active' : 'sidebar-item-inactive'}"><span class="font-mono text-[11px] opacity-80">${n.no}</span><span>${esc(n.title)}</span>${caret}</button>${subs ? `<div class="pb-1">${subs}</div>` : ''}</div>`;
     }).join('');
   }
+  const SUBGROUP = {
+    tabH: [['', ['overview']], ['심리·국면', ['fg', 'regime', 'vrp', 'timing']], ['수급·포지셔닝', ['cta', 'gamma', 'shortint']], ['시장 폭', ['heatmap', 'adr']]],
+    tab0: [['', ['overview']], ['시장', ['index', 'sector', 'movers', 'news']], ['매크로', ['macro', 'macroind', 'fedwatch', 'recession']]],
+  };
+  const SUBSHORT = { movers: 'Top20/Bottom20', news: '뉴스 헤드라인', index: '시장 펄스 & 4대 지수', heatmap: 'S&P 500 히트맵', fg: '공포 & 탐욕', vrp: 'VRP', cta: 'CTA Flows', shortint: '공매도 잔고', custom: '커스텀 시뮬레이터', optimal: '최적 포트폴리오', table: '섹터별 실적 요약' };
   function renderPageHead(tabId) {
     const n = NAV.find(x => x.id === tabId); const box = $('page-head-' + tabId);
     if (!n || !box) return;
-    box.innerHTML = `<div class="flex flex-col gap-3 pb-1">
-      <div><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight"><span class="font-mono text-blue-400 mr-2">${n.no}</span>${esc(n.title)}</h1>${n.desc ? `<p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(n.desc)}</p>` : ''}</div>
-      <div class="flex flex-wrap gap-1.5">${n.subs.map(([k, l], i) => `<button onclick="switchTab('${tabId}','${k}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${currentSub[tabId] === k ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'}"><span class="font-mono opacity-70 mr-1">${n.no}-${i}</span>${esc(l)}</button>`).join('')}</div></div>`;
+    const idx = Object.fromEntries(n.subs.map(([k, l], i) => [k, [l, i]]));
+    const cur = currentSub[tabId], [curL, curI] = idx[cur] || ['', 0];
+    const tab = k => { const [l, i] = idx[k]; const on = k === cur;
+      return `<button onclick="switchTab('${tabId}','${k}')" title="${n.no}-${i} ${esc(l)}" class="relative shrink-0 py-2.5 text-[13px] whitespace-nowrap transition-colors ${on ? 'text-white font-semibold' : 'text-slate-400 hover:text-slate-200'}">${esc(SUBSHORT[k] || l)}${on ? '<span class="absolute left-0 right-0 bottom-0 h-0.5 rounded-full bg-blue-500"></span>' : ''}</button>`; };
+    const groups = SUBGROUP[tabId] || [['', n.subs.map(x => x[0])]];
+    const row = groups.map(([g, ks], gi) => `${gi ? '<span class="shrink-0 w-px h-4 bg-slate-700 mx-1"></span>' : ''}${g ? `<span class="shrink-0 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">${esc(g)}</span>` : ''}${ks.filter(k => idx[k]).map(tab).join('')}`).join('');
+    box.innerHTML = `<div class="flex flex-col gap-2">
+      <div><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">${esc(n.title)}</h1><span class="text-xs text-slate-500"><span class="font-mono">${n.no}-${curI}</span> · ${esc(curL)}</span></div>${n.desc ? `<p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(n.desc)}</p>` : ''}</div>
+      <div class="relative"><div id="subrow-${tabId}" class="flex items-center gap-5 overflow-x-auto border-b border-slate-800 pr-10" style="scrollbar-width:none" onscroll="subFade('${tabId}')">${row}</div>
+        <button id="subfade-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:240,behavior:'smooth'})" class="hidden absolute right-0 top-0 bottom-px w-12 flex items-center justify-end text-slate-300 hover:text-white" style="background:linear-gradient(90deg,rgba(9,13,22,0),#090d16 60%)" title="더 보기">›</button>
+        <button id="subfadeL-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:-240,behavior:'smooth'})" class="hidden absolute left-0 top-0 bottom-px w-12 flex items-center justify-start text-slate-300 hover:text-white" style="background:linear-gradient(270deg,rgba(9,13,22,0),#090d16 60%)" title="앞쪽 보기">‹</button></div></div>`;
+    requestAnimationFrame(() => { const r = $('subrow-' + tabId); const a = r?.querySelector('.font-semibold.text-white'); if (a && a.offsetLeft + a.offsetWidth > r.clientWidth - 40) r.scrollLeft = a.offsetLeft - 40; subFade(tabId); });
   }
+  function subFade(tabId) { const r = $('subrow-' + tabId), f = $('subfade-' + tabId); if (!r || !f) return; f.classList.toggle('hidden', r.scrollLeft + r.clientWidth >= r.scrollWidth - 4); $('subfadeL-' + tabId)?.classList.toggle('hidden', r.scrollLeft < 4); }
+
   function switchTab(tabId, sub) {
     currentTab = tabId;
     setTimeout(clearAutofill, 50);
