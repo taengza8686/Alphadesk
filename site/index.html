@@ -601,16 +601,13 @@
       <div data-sub="custom" class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white tracking-tight">커스텀 모델 포트폴리오 시뮬레이터</h2>
+          <h2 class="text-lg font-bold text-white tracking-tight">모델 포트폴리오</h2>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">기간 시작일에 비중대로 매수 후 보유(리밸런싱 없음) 가정 · 실제 일별 종가로 누적 수익률 계산 · 배당 미반영</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <select id="port-benchmark" onchange="pfBenchChanged()" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none"></select>
           <select id="port-period" onchange="renderPortfolioSection()" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
             <option value="r1D">비교 기간: 1D</option><option value="r1W">비교 기간: 1W</option><option value="r1M">비교 기간: 1M</option><option value="r3M">비교 기간: 3M</option><option value="r6M">비교 기간: 6M</option><option value="r1Y" selected>비교 기간: 1Y</option><option value="rYTD">비교 기간: YTD</option><option value="r3Y">비교 기간: 3Y</option>
-          </select>
-          <select id="pf-opt-cash" onchange="setPfOpt()" title="비중 합계가 100% 미만일 때 나머지 비중을 어떻게 볼지" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
-            <option value="cash">합산: SUMPRODUCT(비중, 수익률) · 나머지 비중 = 현금 0%</option><option value="scale">합산: SUMPRODUCT ÷ 비중 합계 (투자 종목만으로 환산)</option>
           </select>
           <select id="pf-opt-missing" onchange="setPfOpt()" title="기간 시작 후 상장 등으로 가격이 없는 종목 처리" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
             <option value="zero">데이터 없는 종목: 0%로 간주 (Bloomberg 시트 방식)</option><option value="drop">데이터 없는 종목: 제외 후 재배분</option>
@@ -1171,7 +1168,7 @@
     { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
     { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마·섹터 로테이션', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션'], ['secrot', '섹터 로테이션']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
-    { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '커스텀 모델 포트폴리오 시뮬레이터'], ['optimal', '최적 포트폴리오 탐색']] },
+    { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '모델 포트폴리오'], ['optimal', '최적 포트폴리오 탐색']] },
     { id: 'tab4', no: '05', title: '종목별 재무제표 및 뉴스' },
     { id: 'tab5', no: '06', title: 'Chart' },
     { id: 'tab6', no: '07', title: '시황 및 기업펀더멘털 분석', desc: '매일 시황 기록과 기업별 개요·분기 실적 노트', subs: [['overview', '통합'], ['market', 'Market Review'], ['company', '기업 분석'], ['table', '섹터별 실적 요약표'], ['earnings', 'Earnings Calendar']] },
@@ -1200,7 +1197,7 @@
     tabH: [['', ['overview']], ['심리·국면', ['fg', 'regime', 'vrp', 'timing']], ['수급·포지셔닝', ['cta', 'gamma', 'shortint']], ['시장 폭', ['heatmap', 'adr']]],
     tab0: [['', ['overview']], ['시장', ['index', 'sector', 'movers', 'news']], ['매크로', ['macro', 'macroind', 'fedwatch', 'recession']]],
   };
-  const SUBSHORT = { movers: 'Top20/Bottom20', news: '뉴스 헤드라인', heatmap: 'S&P 500 히트맵', fg: '공포 & 탐욕', vrp: 'VRP', cta: 'CTA Flows', shortint: '공매도 잔고', custom: '커스텀 시뮬레이터', optimal: '최적 포트폴리오', table: '섹터별 실적 요약' };
+  const SUBSHORT = { movers: 'Top20/Bottom20', news: '뉴스 헤드라인', heatmap: 'S&P 500 히트맵', fg: '공포 & 탐욕', vrp: 'VRP', cta: 'CTA Flows', shortint: '공매도 잔고', optimal: '최적 포트폴리오', table: '섹터별 실적 요약' };
   function renderPageHead(tabId) {
     const n = NAV.find(x => x.id === tabId); const box = $('page-head-' + tabId);
     if (!n || !box) return;
@@ -2767,10 +2764,11 @@
       || '<div class="p-4 text-center text-xs text-slate-500">추가 가능한 종목이 없습니다 (유니버스는 config.json에서 관리)</div>';
   }
   const PF_OPT_KEY = 'alphadesk_pf_opts_v2';   // v2: 기본값 = SUMPRODUCT(비중, 수익률)
-  let pfOpt = (() => { try { return { cash: 'cash', missing: 'zero', ...JSON.parse(localStorage.getItem(PF_OPT_KEY) || '{}') }; } catch (e) { return { cash: 'cash', missing: 'zero' }; } })();
-  function syncPfOptUI() { if ($('pf-opt-cash')) { $('pf-opt-cash').value = pfOpt.cash; $('pf-opt-missing').value = pfOpt.missing; } }
+  // 합산은 항상 SUMPRODUCT(비중, 수익률) · 100%에서 모자란 비중 = 현금(수익률 0%) — 선택 항목 없앰
+  let pfOpt = (() => { try { return { missing: 'zero', ...JSON.parse(localStorage.getItem(PF_OPT_KEY) || '{}'), cash: 'cash' }; } catch (e) { return { cash: 'cash', missing: 'zero' }; } })();
+  function syncPfOptUI() { if ($('pf-opt-missing')) $('pf-opt-missing').value = pfOpt.missing; }
   function setPfOpt() {
-    pfOpt = { cash: $('pf-opt-cash').value, missing: $('pf-opt-missing').value };
+    pfOpt = { cash: 'cash', missing: $('pf-opt-missing').value };
     try { localStorage.setItem(PF_OPT_KEY, JSON.stringify(pfOpt)); } catch (e) {}
     renderPortfolioSection();
   }
@@ -2876,19 +2874,28 @@
     const h = HIST[t]; if (!h?.d?.length) return null;
     const i = idxOnOrBefore(h.d, iso); return i >= 0 ? h.c[i] : null;
   }
+  const PF_BM_SYM = { SP500: '^GSPC', NDX: '^NDX', DJI: '^DJI', RUT: '^RUT', SOX: '^SOX' };
+  const pftBmKey = () => { const k = PFM?.list?.[0]?.benchmark; return PF_BM_SYM[k] && benchmarkData[k]?.history?.d?.length ? k : 'SP500'; };   // 기본(★) 포트폴리오의 저장된 BM
+  const pftBmName = () => benchmarkData[pftBmKey()]?.name || 'S&P 500';
   const kstOf = at => new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   function pftCompute(doc) {
     const evs = (doc?.events || []).filter(e => e.fill?.done);
     if (!evs.length) return null;
     const need = [...new Set(evs.flatMap(e => e.holdings.map(h => h.ticker)))].filter(t => HIST[t] === undefined && findStock(t));
     if (need.length) { Promise.all(need.map(loadHist)).then(() => { if (currentTab === 'tab3') renderPft(); }); return { loadingHist: true }; }
-    let shares = {}, cash = 0, prevW = {}, bmBase = null;
+    const bmKey = pftBmKey(), bmSym = PF_BM_SYM[bmKey];
+    let shares = {}, cash = 0, prevW = {}, bmBase = null, bmApprox = false;
     const snaps = [], trades = [];
     evs.forEach((e, k) => {
       const P = e.fill.prices || {};
       const px = t => isNum(P[t]) ? P[t] : (() => { const d = new Date(Date.parse(e.exec.date) - 86400000).toISOString().slice(0, 10); return pftClose(t, d); })();
       let V;
-      if (k === 0) { V = 100; cash = 100; bmBase = P['^GSPC']; }
+      if (k === 0) { V = 100; cash = 100; bmBase = P[bmSym];
+        if (!isNum(bmBase)) {   // 첫 체결 때 이 지수 가격을 안 남긴 경우(옛 기록): S&P 500 체결가 ÷ 전일 종가 비율을 같은 날 이 지수 전일 종가에 곱해 근사
+          const sp = benchmarkData.SP500?.history, h = benchmarkData[bmKey]?.history, pd = new Date(Date.parse(e.exec.date) - 86400000).toISOString().slice(0, 10);
+          const si = sp ? idxOnOrBefore(sp.d, pd) : -1, hi = h ? idxOnOrBefore(h.d, pd) : -1;
+          if (isNum(P['^GSPC']) && si >= 0 && hi >= 0) { bmBase = h.c[hi] * (bmKey === 'SP500' ? P['^GSPC'] / sp.c[si] : 1); bmApprox = bmKey !== 'SP500'; }
+        } }
       else V = cash + Object.entries(shares).reduce((a, [t, n]) => a + n * (px(t) || 0), 0);
       const W = Object.fromEntries(e.holdings.map(h => [h.ticker, +h.weight]));
       const names = [...new Set([...Object.keys(prevW), ...Object.keys(W)])];
@@ -2908,8 +2915,8 @@
       prevW = W;
       snaps.push({ date: e.exec.date, shares: { ...shares }, cash, V, scale });
     });
-    // 일별 기준가: S&P 500 거래일 기준, 체결일 종가부터
-    const bm = benchmarkData.SP500?.history; if (!bm?.d?.length) return null;
+    // 일별 기준가: 선택한 벤치마크 거래일 기준, 체결일 종가부터
+    const bm = benchmarkData[bmKey]?.history; if (!bm?.d?.length) return null;
     const start = evs[0].exec.date;
     const dates = bm.d.filter(d => d >= start);
     const nav = [], bmn = [];
@@ -2922,7 +2929,7 @@
     const last = snaps[snaps.length - 1], dl = dates[dates.length - 1];
     const vNow = nav[nav.length - 1];
     const cur = Object.entries(last.shares).map(([t, n]) => ({ t, w: n * (pftClose(t, dl) || 0) / vNow * 100, target: prevW[t] || 0 })).sort((a, b) => b.w - a.w);
-    return { start, startAt: evs[0].exec.at, dates, nav, bmn, trades, cur, cashW: last.cash / vNow * 100, vNow, bNow: bmn[bmn.length - 1], asOf: dl };
+    return { start, startAt: evs[0].exec.at, dates, nav, bmn, trades, cur, cashW: last.cash / vNow * 100, vNow, bNow: bmn[bmn.length - 1], asOf: dl, bmName: benchmarkData[bmKey]?.name || bmKey, bmApprox };
   }
   function pftChart(r) {
     const W = 900, H = 200, pl = 40, pr = 12, pt = 10, pb = 22;
@@ -2932,9 +2939,9 @@
     const line = (arr, col, w) => `<polyline points="${arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : '').filter(Boolean).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
     const ticks = [lo, 100, hi].filter((v, i, s) => s.indexOf(v) === i).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="${v === 100 ? '4 3' : '0'}"/><text x="${pl - 5}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v.toFixed(1)}</text>`).join('');
     const lab = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, s) => s.indexOf(v) === i).map(i => `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="#64748b" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${d[i] === '시작' ? '시작(10:00 ET)' : d[i].slice(5)}</text>`).join('');
-    const hit = d.map((dd, i) => `<circle cx="${x(i)}" cy="${y(a[i])}" r="5" fill="transparent"><title>${dd} · 기준가 ${a[i].toFixed(2)} · S&P 500 ${isNum(b[i]) ? b[i].toFixed(2) : '-'}</title></circle>`).join('');
+    const hit = d.map((dd, i) => `<circle cx="${x(i)}" cy="${y(a[i])}" r="5" fill="transparent"><title>${dd} · 기준가 ${a[i].toFixed(2)} · ${esc(r.bmName)} ${isNum(b[i]) ? b[i].toFixed(2) : '-'}</title></circle>`).join('');
     return `<svg viewBox="0 0 ${W} ${H}" class="w-full">${ticks}${line(b, '#94a3b8', 1.3)}${line(a, '#34d399', 2)}${lab}${hit}</svg>
-      <div class="flex gap-4 text-[11px] text-slate-500"><span style="color:#34d399">━ 내 포트폴리오 기준가</span><span>━ S&P 500 (같은 시점 10:00 ET 매수 가정)</span></div>`;
+      <div class="flex gap-4 text-[11px] text-slate-500"><span style="color:#34d399">━ 내 포트폴리오 기준가</span><span>━ ${esc(r.bmName)} (같은 시점 10:00 ET 매수 가정${r.bmApprox ? ' · 시작가는 전일 종가로 근사' : ''})</span></div>`;
   }
   function renderPft() {
     const box = $('pft-box'); if (!box) return;
@@ -2967,7 +2974,7 @@
         ${kpi('운용 시작', esc(r.start), '첫 매수 10:00 ET')}
         ${kpi('기준가 (시작 100)', r.vNow.toFixed(2), esc(r.asOf) + ' 종가')}
         ${kpi('누적 수익률', fmtPctHtml(ret), '배당·수수료 제외')}
-        ${kpi('S&P 500 대비', isNum(bret) ? fmtPctHtml(ret - bret) : '-', isNum(bret) ? `S&P 500 ${bret >= 0 ? '+' : ''}${bret.toFixed(2)}%` : '')}
+        ${kpi(`${esc(r.bmName)} 대비`, isNum(bret) ? fmtPctHtml(ret - bret) : '-', isNum(bret) ? `${esc(r.bmName)} ${bret >= 0 ? '+' : ''}${bret.toFixed(2)}%` : '')}
         ${kpi('현금 비중', r.cashW.toFixed(1) + '%', '이자 0% 가정')}
       </div>
       ${pendHtml}

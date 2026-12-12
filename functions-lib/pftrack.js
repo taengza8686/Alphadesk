@@ -2,6 +2,8 @@
 // KV 키: pftrack:<user id> = { startedAt, events: [{ id, savedAt, holdings, exec: { date, at }, fill: { prices, src, filledAt } | null }] }
 export const TRACK_KEY = id => 'pftrack:' + id;
 const BENCH = '^GSPC';
+// 포트폴리오별 벤치마크(04-1에서 선택)의 체결 시각 가격도 함께 기록 → 실제 운용 성과를 선택한 BM 대비로 비교
+const BM_SYMS = ['^GSPC', '^NDX', '^DJI', '^RUT', '^SOX'];
 
 // ---- 뉴욕 시간 계산 (서머타임 자동)
 function nyParts(ms) {
@@ -51,7 +53,7 @@ export async function recordSave(env, uid, holdings, savedAt) {
 }
 
 // ---- Yahoo 5분봉에서 10:00 ET 가격
-const ySym = t => t === BENCH ? t : t.replace('.', '-');
+const ySym = t => t.startsWith('^') ? t : t.replace('.', '-');
 async function priceAt10(t, exec) {
   const at = Date.parse(exec.at) / 1000;
   const old = Date.now() / 1000 - at > 55 * 86400;                    // 5분봉은 약 60일까지만 제공 → 그 이전은 1시간봉
@@ -84,12 +86,24 @@ export async function fillPending(env, uid, MAX = 40) {
   if (!doc) return { doc: null, more: false };
   let budget = MAX, changed = false, more = false;
   const now = Date.now();
+  // 이미 체결된 첫 주문(기준가 시작점)에 지수 가격이 없으면 보충 — 예전 기록은 S&P 500만 남겼음
+  const ev0 = doc.events[0];
+  if (ev0?.fill?.done) {
+    for (const t of BM_SYMS) {
+      if (ev0.fill.prices[t] != null || ev0.fill.missing.includes(t)) continue;
+      if (budget <= 0) { more = true; break; }
+      budget--;
+      const r = await priceAt10(t, ev0.exec);
+      if (r.p != null) { ev0.fill.prices[t] = r.p; ev0.fill.src[t] = r.src; changed = true; }
+      else if (r.none || r.err === 'not_found') { ev0.fill.missing.push(t); changed = true; }
+    }
+  }
   for (let k = 0; k < doc.events.length; k++) {
     const ev = doc.events[k];
     if (ev.fill?.done) continue;
     if (Date.parse(ev.exec.at) + 5 * 60000 > now) break;                 // 아직 체결 시각 전
     const prevHold = k > 0 ? doc.events[k - 1].holdings : [];
-    const need = [...new Set([BENCH, ...prevHold.map(x => x.ticker), ...ev.holdings.map(x => x.ticker)])];
+    const need = [...new Set([...BM_SYMS, ...prevHold.map(x => x.ticker), ...ev.holdings.map(x => x.ticker)])];
     ev.fill = ev.fill || { prices: {}, missing: [], src: {} };
     // 휴장일 확인: 기준 지수 데이터가 그날 아예 없으면 다음 평일로
     if (ev.fill.prices[BENCH] == null) {
@@ -120,4 +134,4 @@ export async function fillPending(env, uid, MAX = 40) {
   if (changed) await env.PF_KV.put(key, JSON.stringify(doc));
   return { doc, more };
 }
-export { BENCH };
+export { BENCH, BM_SYMS };
