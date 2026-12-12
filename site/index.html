@@ -2963,6 +2963,12 @@
     if (!r) { box.innerHTML = head + `<div class="text-xs text-slate-400 mt-2">운용 시작: 첫 매수가 체결되면 기준가 100에서 시작합니다.</div>` + pendHtml; return; }
     if (r.loadingHist) { box.innerHTML = head + '<div class="text-xs text-slate-500 mt-2">종목별 가격 불러오는 중…</div>' + pendHtml; return; }
     const ret = r.vNow - 100, bret = isNum(r.bNow) ? r.bNow - 100 : null;
+    // MDD: 시작 100 + 일별 종가 기준가의 고점 대비 최대 하락률 (BM도 같은 방식)
+    const ddOf = (arr, dates) => { let pk = -Infinity, pkD = null, mdd = 0, from = null, to = null;
+      arr.forEach((v, i) => { if (!isNum(v)) return; if (v > pk) { pk = v; pkD = dates[i]; } const dd = (v / pk - 1) * 100; if (dd < mdd) { mdd = dd; from = pkD; to = dates[i]; } });
+      const lastV = [...arr].reverse().find(isNum); return { mdd, from, to, cur: isNum(lastV) && pk > 0 ? (lastV / pk - 1) * 100 : null }; };
+    const dds = ['시작', ...r.dates], pDD = ddOf([100, ...r.nav], dds), bDD = ddOf([100, ...r.bmn], dds);
+    const dLab = x => x === '시작' ? '시작' : x.slice(5).replace('-', '/');
     const kpi = (l, v, sub, col) => `<div class="bg-slate-900/50 rounded-xl p-3"><div class="text-[10px] text-slate-500">${l}</div><div class="font-mono text-lg font-bold ${col || 'text-white'}">${v}</div><div class="text-[10px] text-slate-500">${sub || ''}</div></div>`;
     const actCol = { '매수': 'text-emerald-300', '비중확대': 'text-lime-300', '비중축소': 'text-amber-300', '매도': 'text-rose-300', '가격 없음': 'text-slate-500' };
     const tr = [...r.trades].reverse().slice(0, 60).map(x => `<tr class="border-t border-slate-800"><td class="py-1 pr-2 font-mono text-slate-400">${esc(x.date.slice(2))}</td><td class="font-mono font-semibold text-white">${esc(x.t)}</td>
@@ -2970,11 +2976,12 @@
       <td class="text-right font-mono text-slate-300">${isNum(x.p) ? '$' + x.p.toFixed(2) : '-'}${x.src === '1h' ? '<span class="text-[9px] text-slate-500"> ≈</span>' : ''}</td></tr>`).join('');
     const cur = r.cur.map(c => `<tr class="border-t border-slate-800"><td class="py-1 font-mono text-white">${esc(c.t)}</td><td class="text-right font-mono">${c.w.toFixed(1)}%</td><td class="text-right font-mono text-slate-500">${c.target.toFixed(1)}%</td></tr>`).join('');
     box.innerHTML = head + `
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3">
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 mt-3">
         ${kpi('운용 시작', esc(r.start), '첫 매수 10:00 ET')}
         ${kpi('기준가 (시작 100)', r.vNow.toFixed(2), esc(r.asOf) + ' 종가')}
         ${kpi('누적 수익률', fmtPctHtml(ret), '배당·수수료 제외')}
         ${kpi(`${esc(r.bmName)} 대비`, isNum(bret) ? fmtPctHtml(ret - bret) : '-', isNum(bret) ? `${esc(r.bmName)} ${bret >= 0 ? '+' : ''}${bret.toFixed(2)}%` : '')}
+        ${kpi('MDD (최대 낙폭)', pDD.mdd < 0 ? fmtPctHtml(pDD.mdd) : '0.00%', `${pDD.mdd < 0 ? `${dLab(pDD.from)}→${dLab(pDD.to)} · ` : ''}${esc(r.bmName)} ${bDD.mdd.toFixed(2)}%${isNum(pDD.cur) && pDD.cur < 0 ? ` · 현재 고점 대비 ${pDD.cur.toFixed(2)}%` : ''}`)}
         ${kpi('현금 비중', r.cashW.toFixed(1) + '%', '이자 0% 가정')}
       </div>
       ${pendHtml}
