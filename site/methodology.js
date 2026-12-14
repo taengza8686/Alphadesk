@@ -481,7 +481,7 @@ M.cta = { title: 'Projected CTA Flows — 추세추종 자금 포지션·트리�
         <button onclick="closeMethod()" class="shrink-0 w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">×</button>
       </div>
       <div class="overflow-y-auto px-5 py-4 space-y-4 text-[12.5px] leading-relaxed text-slate-300">
-        ${m.sections.map(([h, b]) => `<div><div class="text-[12px] font-bold text-white mb-1 flex items-center gap-2"><span class="w-1 h-3.5 rounded bg-blue-500"></span>${h}</div><div>${b}</div></div>`).join('')}
+        ${(m.sections || m.body || []).map(([h, b]) => `<div><div class="text-[12px] font-bold text-white mb-1 flex items-center gap-2"><span class="w-1 h-3.5 rounded bg-blue-500"></span>${h}</div><div>${b}</div></div>`).join('')}
         <div class="pt-3 border-t border-slate-800 text-[10.5px] text-slate-500">모든 수치는 공개 데이터로 AlphaMining이 직접 계산한 값이며 투자 권유가 아닙니다. 계산 코드: GitHub taengza8686/Alphadesk</div>
       </div></div>`;
     ov.classList.remove('hidden'); document.body.style.overflow = 'hidden';
