@@ -33,6 +33,11 @@
     @media (min-width: 640px) { [id^="page-head-"] { margin: -1.5rem -1.5rem 0; padding: 1.5rem 1.5rem 0; } }
     @media (min-width: 1024px) { [id^="page-head-"] { top: 0; margin: -2rem -2rem 0; padding: 2rem 2rem 0; } }
     [id^="page-head-"]:empty { display: none; }
+    /* 스크롤하면 설명 한 줄을 숨기고 제목을 줄여 고정 영역을 낮춤 */
+    [id^="page-head-"] h1, [id^="page-head-"] .ph-desc { transition: font-size .15s, opacity .15s; }
+    html.ph-compact [id^="page-head-"] { padding-top: .6rem; }
+    html.ph-compact [id^="page-head-"] .ph-desc { display: none; }
+    html.ph-compact [id^="page-head-"] h1 { font-size: 1.1rem; line-height: 1.5rem; }
     body { background-color: #090d16; color: #e2e8f0; font-family: 'Inter', sans-serif; }
     .font-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -1213,7 +1218,7 @@
     const groups = SUBGROUP[tabId] || [['', n.subs.map(x => x[0])]];
     const row = groups.map(([g, ks], gi) => `${gi ? '<span class="shrink-0 w-px h-4 bg-slate-700 mx-1"></span>' : ''}${g ? `<span class="shrink-0 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">${esc(g)}</span>` : ''}${ks.filter(k => idx[k]).map(tab).join('')}`).join('');
     box.innerHTML = `<div class="flex flex-col gap-2">
-      <div><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">${esc(n.title)}</h1><span class="text-xs text-slate-500"><span class="font-mono">${n.no}-${curI}</span> · ${esc(curL)}</span></div>${n.desc ? `<p class="text-xs sm:text-sm text-slate-400 mt-1">${esc(n.desc)}</p>` : ''}</div>
+      <div><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">${esc(n.title)}</h1><span class="text-xs text-slate-500"><span class="font-mono">${n.no}-${curI}</span> · ${esc(curL)}</span></div>${n.desc ? `<p class="ph-desc text-xs sm:text-sm text-slate-400 mt-1">${esc(n.desc)}</p>` : ''}</div>
       <div class="relative"><div id="subrow-${tabId}" class="flex items-center gap-5 overflow-x-auto border-b border-slate-800 pr-10" style="scrollbar-width:none" onscroll="subFade('${tabId}')">${row}</div>
         <button id="subfade-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:240,behavior:'smooth'})" class="hidden absolute right-0 top-0 bottom-px w-12 flex items-center justify-end text-slate-300 hover:text-white" style="background:linear-gradient(90deg,rgba(9,13,22,0),#090d16 60%)" title="더 보기">›</button>
         <button id="subfadeL-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:-240,behavior:'smooth'})" class="hidden absolute left-0 top-0 bottom-px w-12 flex items-center justify-start text-slate-300 hover:text-white" style="background:linear-gradient(270deg,rgba(9,13,22,0),#090d16 60%)" title="앞쪽 보기">‹</button></div></div>`;
@@ -3796,7 +3801,10 @@
   <script src="notes.js"></script>
 <script>
   (function () { const set = () => { const h = document.querySelector('body > header'); document.documentElement.style.setProperty('--mh', (h && getComputedStyle(h).display !== 'none' ? h.offsetHeight : 0) + 'px'); };
-    set(); window.addEventListener('resize', set); })();
+    set(); window.addEventListener('resize', set);
+    // 조금이라도 내리면 압축 모드, 맨 위 근처로 돌아오면 원래대로 (경계에서 깜빡이지 않게 간격을 둠)
+    let on = false; const chk = () => { const y = window.scrollY; if (!on && y > 80) { on = true; document.documentElement.classList.add('ph-compact'); } else if (on && y < 20) { on = false; document.documentElement.classList.remove('ph-compact'); } };
+    window.addEventListener('scroll', chk, { passive: true }); chk(); })();
 </script>
 </body>
 </html>
