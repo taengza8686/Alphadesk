@@ -14,7 +14,7 @@
   function lineChart(series, opt = {}) {
     const W = 900, H = opt.h || 220, pl = 54, pr = 14, pt = 10, pb = 22, d = series[0].d, n = d.length;
     const all = series.flatMap(s => s.v.filter(isNum)); if (!all.length) return '';
-    let lo = Math.min(...all), hi = Math.max(...all); if (opt.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); } const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    let lo = Math.min(...all), hi = Math.max(...all); if (opt.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); } const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (isNum(opt.lo)) lo = opt.lo; if (isNum(opt.hi)) hi = opt.hi;
     const x = i => pl + i * (W - pl - pr) / Math.max(1, n - 1), y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
     const grid = [0, 0.5, 1].map(f => { const v = lo + f * (hi - lo); return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${opt.fmt ? opt.fmt(v) : v.toFixed(0)}</text>`; }).join('');
     const zero = opt.zero ? `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#475569" stroke-dasharray="3 3"/>` : '';
@@ -122,7 +122,7 @@
         <td class="px-2 text-right text-slate-300">${NOML[a.nom.top.h]} ${(a.nom.top.w * 100).toFixed(0)}%</td>
         <td class="px-2 text-center">${Math.sign(a.S) === Math.sign(a.nom.S) || Math.abs(a.S) < 0.1 ? '<span class="text-slate-500">같음</span>' : '<span class="text-amber-300 font-bold">반대</span>'}</td></tr>`).join('');
     const T = D.total, H = N.spx;
-    const cmp = H ? lineChart([{ name: '노무라식(근사) 신호', v: H.S.slice(-252).map(v => v * 100), c: '#fbbf24', w: 1.8 }, { name: '기본 모델 신호', v: H.base.slice(-252).map(v => v * 100), c: '#60a5fa', w: 1.4 }].map(x => ({ ...x, d: H.d.slice(-252) })), { zero: 1, fmt: v => v.toFixed(0) + '%', h: 200 }) : '';
+    const cmp = H ? lineChart([{ name: '노무라식(근사) 신호', v: H.S.slice(-252).map(v => v * 100), c: '#fbbf24', w: 1.8 }, { name: '기본 모델 신호', v: H.base.slice(-252).map(v => v * 100), c: '#60a5fa', w: 1.4 }].map(x => ({ ...x, d: H.d.slice(-252) })), { zero: 1, lo: -105, hi: 105, fmt: v => v.toFixed(0) + '%', h: 200 }) : '';
     return card(`<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">노무라식 5개 기간 모델 <span class="text-amber-300">(근사)</span> · 기본 모델과 비교</h3>${typeof methBtn === 'function' ? methBtn('ctanom') : ''}</div>
         <span class="text-[11px] text-slate-500">Nomura QIS 공개 설명으로 재구성 · 노무라 공식 수치 아님</span></div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
