@@ -3182,7 +3182,7 @@
       res?.cashW > 0.001 ? `현금(0%) ${res.cashW.toFixed(1)}% 포함 · 분모 ${res.den.toFixed(1)}%` : ''].filter(Boolean).join(' · ');
 
     const retMap = Object.fromEntries((res?.used || []).map(u => [u.h.ticker, u]));
-    $('portfolio-holdings-list').innerHTML = modelPortfolio.map(h => {
+    $('portfolio-holdings-list').innerHTML = [...modelPortfolio].sort((a, b) => a.ticker.localeCompare(b.ticker, 'en')).map(h => {   // 비중 조절 목록은 항상 알파벳 순
       const s = findStock(h.ticker), u = retMap[h.ticker];
       return `<div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2">
         <div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="font-mono font-bold text-white text-xs">${esc(h.ticker)}</span><span class="text-[11px] text-slate-400 truncate max-w-[130px]">${esc(s?.name || '')}</span></div>
