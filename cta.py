@@ -91,8 +91,84 @@ def _scenarios(c: pd.Series, w: float, n_now: float, vol_now: float) -> dict:
     return out
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 노무라식(근사) 5개 기간 모델 — McElligott(Nomura QIS) 공개 발언만으로 재구성. 노무라 공식 모델이 아님.
+#   · 기간 5개: 2주·1·3·6·12개월 (10·21·63·126·252거래일)
+#   · 기간별 신호는 ±1(롱/숏) — "+100% Max Long → +65%", "100% → −23%(1년 창 62% 반전)" 같은 공개 숫자가
+#     '가중치 × 이진 신호'의 합과 맞음 (1 − 2×0.62 ≈ −0.23)
+#   · 기간별 비중은 고정이 아니라 매일 바뀜(공개 사례: 3개월 57.8%, 1년 ~62%). 방법은 비공개라
+#     각 기간 신호 전략의 최근 1년 샤프(음수는 0) + 바닥값 0.1 에 비례하도록 근사
+#   · 크기는 기본 모델과 같은 역변동성(변동성 타깃)
+NOM_H = (10, 21, 63, 126, 252)
+NOM_LAB = {10: "2주", 21: "1개월", 63: "3개월", 126: "6개월", 252: "12개월"}
+NOM_SR_WIN, NOM_FLOOR = 252, 0.1
+
+
+def _nom_series(c: pd.Series) -> pd.DataFrame:
+    """일별 기간 신호(±1)·비중·합산 신호 이력."""
+    lr = np.log(c / c.shift(1))
+    out = pd.DataFrame(index=c.index)
+    raw = {}
+    for h in NOM_H:
+        sig = np.sign(c / c.shift(h) - 1).replace(0, 1.0)
+        out[f"g{h}"] = sig
+        strat = sig.shift(1) * lr                                   # 전일 신호로 오늘 수익
+        sr = strat.rolling(NOM_SR_WIN).mean() / strat.rolling(NOM_SR_WIN).std() * math.sqrt(252)
+        raw[h] = sr.clip(lower=0).fillna(0) + NOM_FLOOR
+    tot = sum(raw.values())
+    for h in NOM_H:
+        out[f"w{h}"] = raw[h] / tot
+    out["S"] = sum(out[f"w{h}"] * out[f"g{h}"] for h in NOM_H)
+    out["vol"] = (lr.rolling(VOL_WIN).std() * math.sqrt(252)).clip(lower=VOL_FLOOR)
+    return out
+
+
+def _nom_state(c: pd.Series, path: list[float], wts: dict) -> tuple[float, float, dict]:
+    """경로를 이어 붙였을 때 마지막 날 신호(비중은 지금 값 고정)·변동성."""
+    if path:
+        idx = pd.bdate_range(c.index[-1] + pd.Timedelta(days=1), periods=len(path))
+        c = pd.concat([c, pd.Series(path, index=idx)])
+    tail = c.iloc[-(max(NOM_H) + VOL_WIN + 5):]
+    sd = float(np.log(tail / tail.shift(1)).iloc[-VOL_WIN:].std())
+    vol = max(VOL_FLOOR, sd * math.sqrt(252))
+    g = {h: (1.0 if tail.iloc[-1] >= tail.iloc[-1 - h] else -1.0) for h in NOM_H}
+    return sum(wts[h] * g[h] for h in NOM_H), vol, g
+
+
+def _nom_asset(c: pd.Series, w: float) -> tuple[dict, pd.Series, pd.DataFrame]:
+    ns = _nom_series(c)
+    last = float(c.iloc[-1])
+    wts = {h: float(ns[f"w{h}"].iloc[-1]) for h in NOM_H}
+    S, vol, g = _nom_state(c, [], wts)
+    n_now = _notional(S, vol, w)
+    # 트리거: 내일 종가가 h거래일 전 종가(= 내일 기준 h일 수익률의 분모)를 넘거나 밑돌면 그 기간 신호가 바뀜
+    trig = {str(h): round(float(c.iloc[-h]), 2) for h in NOM_H}
+    flows = {}
+    for lab, n in (("w1", 5), ("m1", 21)):
+        sg = vol * math.sqrt(n / 252)
+        row = {}
+        for name, k in (("flat", 0.0), ("up1", 1.0), ("dn1", -1.0), ("up2", 2.0), ("dn2", -2.0)):
+            pth = list(last * np.exp(np.linspace(0, k * sg, n + 1)[1:]))
+            S2, v2, _ = _nom_state(c, pth, wts)
+            row[name] = round(_notional(S2, v2, w) - n_now, 2)
+        flows[lab] = row
+    curve = []
+    for pct in range(-10, 11):
+        S2, v2, _ = _nom_state(c, [last * (1 + pct / 100)], wts)
+        curve.append([pct, round(_notional(S2, v2, w), 2)])
+    hist_n = (AUM * DIVERS * EQ_RISK * w * (TGT_VOL / ns["vol"]) * ns["S"]).dropna()
+    big = max(wts, key=wts.get)
+    out = {"S": round(S, 3), "pct": round(S * 100), "notional": round(n_now, 2), "max": round(_notional(1.0, vol, w), 2),
+           "w": {str(h): round(wts[h], 3) for h in NOM_H}, "g": {str(h): int(g[h]) for h in NOM_H},
+           "trig": trig, "dist": {k: round((last / v - 1) * 100, 2) for k, v in trig.items()},
+           "top": {"h": str(big), "w": round(wts[big], 3)}, "flows": flows, "curve": curve,
+           "chg1w": round(float(n_now - hist_n.iloc[-6]), 2) if len(hist_n) > 6 else None}
+    return out, hist_n, ns
+
+
 def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
     rows, cross, hist_parts, spx_hist = [], [], {}, None
+    nom_parts, nom_hist = {}, None
     for sym, name, region, w in EQUITY:
         c = _close(px, sym)
         if c is None:
@@ -147,6 +223,18 @@ def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
         r["inReach"] = [k for k, v in r["pivots"].items() if lo5 <= v <= hi5]
         nk = min(r["dist"], key=lambda k: abs(r["dist"][k]))
         r["nearest"] = {"k": nk, "px": r["pivots"][nk], "dist": r["dist"][nk]}
+        try:
+            r["nom"], nh, ns = _nom_asset(c, w)
+            nom_parts[sym] = nh
+        except Exception as ex:  # noqa: BLE001
+            print(f"   ⚠ 노무라식 모델 실패 {sym}: {str(ex)[:80]}")
+            ns = None
+        if sym == "^GSPC" and ns is not None:
+            nn = ns.dropna().iloc[-504:]
+            nom_hist = {"d": [d.strftime("%Y-%m-%d") for d in nn.index], "S": [round(float(x), 3) for x in nn["S"]],
+                        "base": [round(float(x), 3) for x in sg["S"].reindex(nn.index)],
+                        **{f"w{h}": [round(float(x), 3) for x in nn[f"w{h}"]] for h in NOM_H},
+                        "n": [round(float(x), 2) for x in nom_parts[sym].reindex(nn.index)]}
         if sym == "^GSPC":
             hh = sg.dropna().iloc[-504:]
             spd = {h: AUM * DIVERS * EQ_RISK * w * (TGT_VOL / sg["vol"]) * sg[f"s{h}"] for h in H}
@@ -202,8 +290,19 @@ def cta_flows(px: dict, cot: dict | None = None) -> dict | None:
                     m["corrAmChg"] = round(float(j["m"].diff().corr(j["a"].diff())), 2)
                 m["corrN"] = int(len(j))
             m["modelNow"] = round(float(hist_parts[sym].iloc[-1]), 1)
+    nom_tot = None
+    if nom_parts:
+        NG = pd.concat(nom_parts, axis=1).ffill(limit=3).sum(axis=1, min_count=max(1, len(nom_parts) - 2)).dropna()
+        nr = [r for r in rows if "nom" in r]
+        nom_tot = {"global": round(sum(r["nom"]["notional"] for r in nr), 1), "us": round(sum(r["nom"]["notional"] for r in nr if r["region"] == "미국"), 1),
+                   "globalMax": round(sum(r["nom"]["max"] for r in nr), 1),
+                   "chg1w": round(float(NG.iloc[-1] - NG.iloc[-6]), 1) if len(NG) > 6 else None,
+                   "w1": {k: round(sum(r["nom"]["flows"]["w1"][k] for r in nr), 1) for k in ("flat", "up1", "dn1", "up2", "dn2")},
+                   "m1": {k: round(sum(r["nom"]["flows"]["m1"][k] for r in nr), 1) for k in ("flat", "up1", "dn1", "up2", "dn2")},
+                   "hist": {"d": [d.strftime("%Y-%m-%d") for d in NG.iloc[-504:].index], "n": [round(float(x), 1) for x in NG.iloc[-504:]]},
+                   "horizons": list(NOM_H), "labels": {str(h): v for h, v in NOM_LAB.items()}, "srWin": NOM_SR_WIN, "floor": NOM_FLOOR, "spx": nom_hist}
     gh = gsum.iloc[-504:]
-    return {"asOf": max(r["asOf"] for r in rows), "assets": rows, "cross": cross, "total": tot, "agg": agg,
+    return {"nom": nom_tot, "asOf": max(r["asOf"] for r in rows), "assets": rows, "cross": cross, "total": tot, "agg": agg,
             "hist": {"spx": spx_hist,
                      "global": {"d": [d.strftime("%Y-%m-%d") for d in gh.index], "n": [round(float(x), 1) for x in gh],
                                 "us": [round(float(x), 1) for x in us.reindex(gh.index)]}},

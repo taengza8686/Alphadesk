@@ -89,6 +89,58 @@
       <div class="flex flex-wrap gap-4 text-[11px] text-slate-500"><span style="color:#e2e8f0">━ 종가</span><span style="color:#fb7185">┅ 약세 경로(하위 2.5%)</span><span style="color:#93c5fd">┅ 중간</span><span style="color:#a3e635">┅ 강세 경로(상위 2.5%)</span><span>◀ = 이번 주 닿을 수 있는 트리거</span></div>`;
   }
 
+
+  // ── 노무라식(근사) 5개 기간 모델: 기본 모델과 나란히 비교
+  function stackChart(N) {   // 기간별 비중 이력(누적 영역)
+    const d = N.d.slice(-252), n = d.length, W = 900, H = 170, pl = 40, pr = 14, pt = 8, pb = 22, hs = ['10', '21', '63', '126', '252'];
+    const C = { '10': '#f472b6', '21': '#fb923c', '63': '#facc15', '126': '#4ade80', '252': '#60a5fa' };
+    const x = i => pl + i * (W - pl - pr) / Math.max(1, n - 1), y = v => pt + (1 - v) * (H - pt - pb);
+    let base = new Array(n).fill(0), areas = '';
+    hs.forEach(h => { const w = N['w' + h].slice(-252), top = base.map((b, i) => b + (w[i] || 0));
+      areas += `<polygon points="${top.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} ${base.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).reverse().join(' ')}" fill="${C[h]}" fill-opacity=".55"/>`; base = top; });
+    const grid = [0, 0.5, 1].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v * 100}%</text>`).join('');
+    const mons = []; let lm = ''; d.forEach((dd, i) => { const m = dd.slice(0, 7); if (m !== lm && +dd.slice(5, 7) % 3 === 1) mons.push(`<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${dd.slice(2, 7).replace('-', '.')}</text>`); lm = m; });
+    const hov = d.map((dd, i) => i % 3 ? '' : `<rect x="${x(i) - 2}" y="${pt}" width="${Math.max(3, (W - pl - pr) / n * 3)}" height="${H - pt - pb}" fill="transparent"><title>${dd}\n${hs.map(h => `${NOML[h]}: ${((N['w' + h][N.d.length - n + i] || 0) * 100).toFixed(0)}%`).join('\n')}</title></rect>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="w-full">${grid}${areas}${mons.join('')}${hov}</svg><div class="flex flex-wrap gap-4 text-[11px]">${hs.map(h => `<span style="color:${C[h]}">■ ${NOML[h]}</span>`).join('')}</div>`;
+  }
+  const NOML = { '10': '2주', '21': '1개월', '63': '3개월', '126': '6개월', '252': '12개월' };
+  const pctTxt = v => !isNum(v) ? '-' : `${v > 0 ? '+' : ''}${Math.round(v)}% ${v >= 95 ? 'Max Long' : v <= -95 ? 'Max Short' : v > 0 ? 'Long' : v < 0 ? 'Short' : ''}`;
+  function nomCard(D) {
+    const N = D.nom; if (!N) return '';
+    const spx = D.assets.find(a => a.sym === '^GSPC'), sn = spx?.nom;
+    const hsIds = (N.horizons || [10, 21, 63, 126, 252]).map(String);
+    const winRows = sn ? hsIds.map(h => { const w = sn.w[h], g = sn.g[h], t = sn.trig[h], ds = sn.dist[h], big = sn.top.h === h;
+      return `<tr class="border-t border-slate-800/70 ${big ? 'bg-amber-500/5' : ''}"><td class="py-1.5 pr-2 text-slate-200">${NOML[h]} <span class="text-[10px] text-slate-500">(${h}일)</span>${big ? ' <span class="text-[10px] text-amber-300">← 가장 큰 비중</span>' : ''}</td>
+        <td class="px-2"><div class="flex items-center gap-2"><div class="w-24 h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full bg-amber-400" style="width:${(w * 100).toFixed(0)}%"></div></div><span class="font-mono">${(w * 100).toFixed(0)}%</span></div></td>
+        <td class="px-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${g > 0 ? 'bg-lime-500/15 text-lime-300' : 'bg-rose-500/15 text-rose-300'}">${g > 0 ? '롱' : '숏'}</span></td>
+        <td class="px-2 text-right font-mono">${fmtPx(t)}</td><td class="px-2 text-right font-mono ${Math.abs(ds) < 2 ? 'text-amber-300 font-bold' : 'text-slate-400'}">${ds > 0 ? '−' : '+'}${Math.abs(ds).toFixed(1)}%</td>
+        <td class="px-2 text-right font-mono text-slate-400">${g > 0 ? '−' : '+'}${(2 * w * 100).toFixed(0)}%p</td></tr>`; }).join('') : '';
+    const rowsAll = D.assets.filter(a => a.nom).map(a => `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2 text-slate-200">${esc(a.name)}</td>
+        <td class="px-2 text-right font-mono ${col(a.S)}">${pctTxt(a.S * 100)}</td><td class="px-2 text-right font-mono ${col(a.nom.S)}">${pctTxt(a.nom.pct)}</td>
+        <td class="px-2 text-right font-mono ${col(a.notional)}">${bnPlain(a.notional)}</td><td class="px-2 text-right font-mono ${col(a.nom.notional)}">${bnPlain(a.nom.notional)}</td>
+        <td class="px-2 text-right font-mono ${col(a.nom.flows.w1.flat)}">${bn(a.nom.flows.w1.flat)}</td>
+        <td class="px-2 text-right text-slate-300">${NOML[a.nom.top.h]} ${(a.nom.top.w * 100).toFixed(0)}%</td>
+        <td class="px-2 text-center">${Math.sign(a.S) === Math.sign(a.nom.S) || Math.abs(a.S) < 0.1 ? '<span class="text-slate-500">같음</span>' : '<span class="text-amber-300 font-bold">반대</span>'}</td></tr>`).join('');
+    const T = D.total, H = N.spx;
+    const cmp = H ? lineChart([{ name: '노무라식(근사) 신호', v: H.S.slice(-252).map(v => v * 100), c: '#fbbf24', w: 1.8 }, { name: '기본 모델 신호', v: H.base.slice(-252).map(v => v * 100), c: '#60a5fa', w: 1.4 }].map(x => ({ ...x, d: H.d.slice(-252) })), { zero: 1, fmt: v => v.toFixed(0) + '%', h: 200 }) : '';
+    return card(`<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">노무라식 5개 기간 모델 <span class="text-amber-300">(근사)</span> · 기본 모델과 비교</h3>${typeof methBtn === 'function' ? methBtn('ctanom') : ''}</div>
+        <span class="text-[11px] text-slate-500">Nomura QIS 공개 설명으로 재구성 · 노무라 공식 수치 아님</span></div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
+        ${[['S&P 500 신호', pctTxt(sn?.pct), `기본 모델 ${pctTxt(spx ? spx.S * 100 : null)}`, col(sn?.S)],
+           ['글로벌 주식 포지션', bnPlain(N.global), `기본 모델 ${bnPlain(T.global)}`, col(N.global)],
+           ['가장 큰 비중 기간 (S&P)', sn ? `${NOML[sn.top.h]} ${(sn.top.w * 100).toFixed(0)}%` : '-', '이 기간 신호가 뒤집히면 포지션이 가장 크게 바뀜', 'text-amber-300'],
+           ['가격 그대로면 1주 (글로벌)', bn(N.w1.flat), `±1σ: ${bn(N.w1.up1)} / ${bn(N.w1.dn1)}`, col(N.w1.flat)]].map(([l, v, sub, c]) => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${l}</div><div class="font-mono text-xl font-bold mt-1 ${c || ''}">${v}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>`).join('')}
+      </div>
+      ${sn ? `<div class="mt-4 text-[12px] font-bold text-slate-200">S&P 500 · 기간별 신호·비중·트리거</div><div class="overflow-x-auto"><table class="w-full text-xs mt-1"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">기간</th><th class="text-left font-normal px-2">비중</th><th class="text-center font-normal px-2">신호</th><th class="text-right font-normal px-2">트리거(내일 종가 기준)</th><th class="text-right font-normal px-2">트리거까지</th><th class="text-right font-normal px-2">뒤집히면 신호 변화</th></tr></thead><tbody>${winRows}</tbody></table></div>
+        <div class="text-[10px] text-slate-500 mt-1">트리거 = 내일 종가가 이 값(h거래일 전 종가)을 넘거나 밑돌면 그 기간 신호가 바뀝니다. 노란 글씨 = 2% 안. "뒤집히면 신호 변화" = 그 기간이 반대로 바뀔 때 전체 신호(−100~+100%)가 움직이는 폭(비중 × 2).</div>` : ''}
+      ${cmp ? `<div class="mt-4 text-[12px] font-bold text-slate-200">S&P 500 신호 비교 (최근 1년, −100% ~ +100%)</div>${cmp}` : ''}
+      ${H ? `<div class="mt-4 text-[12px] font-bold text-slate-200">S&P 500 · 기간별 비중 변화 (최근 1년)</div><div class="text-[11px] text-slate-500 mb-1">최근 1년 동안 잘 맞은 기간일수록 비중이 커집니다 — 노무라가 말한 "3개월 창 57.8%", "1년 창 약 62%" 같은 쏠림을 흉내 낸 것</div>${stackChart(H)}` : ''}
+      <div class="mt-4 text-[12px] font-bold text-slate-200">지수별 비교</div><div class="overflow-x-auto"><table class="w-full text-xs mt-1"><thead><tr class="text-[10px] text-slate-500"><th class="text-left font-normal">지수</th><th class="text-right font-normal px-2">기본 신호</th><th class="text-right font-normal px-2">노무라식 신호</th><th class="text-right font-normal px-2">기본 포지션</th><th class="text-right font-normal px-2">노무라식 포지션</th><th class="text-right font-normal px-2">노무라식 보합 1주</th><th class="text-right font-normal px-2">가장 큰 비중</th><th class="text-center font-normal px-2">방향</th></tr></thead><tbody>${rowsAll}</tbody></table></div>
+      <details class="mt-3 text-[12px] text-slate-300 bg-slate-900/40 border border-slate-800 rounded-xl px-4 py-2"><summary class="cursor-pointer text-slate-400">두 모델은 무엇이 다른가</summary>
+        <ul class="list-disc ml-5 mt-2 space-y-1"><li><b>기본 모델</b>: 20·120·250일 세 기간, 같은 비중, 이동평균 대비 거리에 따라 부드럽게 변하는 신호(−1~+1).</li>
+        <li><b>노무라식(근사)</b>: 2주·1·3·6·12개월 다섯 기간, 기간마다 <b>롱(+1)/숏(−1)</b>, 기간별 비중은 최근 1년 성과에 따라 매일 바뀜. 그래서 비중이 큰 기간 하나가 뒤집히면 신호가 계단식으로 크게 움직입니다(예: 12개월 비중 62%가 뒤집히면 +100% → −24%).</li>
+        <li>둘 다 크기는 변동성에 반비례(변동성 타깃)하고 같은 AUM 가정을 씁니다. 두 모델이 같은 방향이면 신호의 신뢰도가 높고, "반대"면 기간 구성에 따라 해석이 갈리는 구간입니다.</li></ul></details>`);
+  }
   window.renderCTA = function () {
     const root = $('cta-root'); if (!root) return;
     const D = (typeof DATA !== 'undefined' && DATA) ? DATA.cta : null;
@@ -181,7 +233,7 @@
       <tr><td class="text-slate-200">UBS Q-Series</td><td>신호 × 1/변동성 × 자산비중 × 포트폴리오 변동성 스케일 · 예상 흐름을 신호·변동성 부분으로 분해 · '모멘텀 동행' 신호 선호</td><td>→ 포지션 계산 · 보합 시 흐름 분해 · 판정</td></tr>
       <tr><td class="text-slate-200">SG Cross Asset Quant</td><td>1·3·6·12개월 여러 기간 신호를 거의 같은 비중으로 합침(위험 균등)</td><td>→ 세 속도 단순평균</td></tr>
       </tbody></table><div class="mt-1 text-slate-500">손절(stop-loss) 모델(BofA 12개 조합)과 거래량 대비 비율(UBS %ADV)은 무료 데이터로 재현하기 어려워 아직 넣지 않았습니다.</div></details>`;
-    root.innerHTML = `${top}${scen}${tmap}${tbl}${spdChart}${curve}${gl}${cross}${cotPanel}${broker}
+    root.innerHTML = `${top}${nomCard(D)}${scen}${tmap}${tbl}${spdChart}${curve}${gl}${cross}${cotPanel}${broker}
       <div class="text-[11px] text-slate-500">가정: 추세추종 운용자산 $${D.assume.aum}bn · 분산 배수 ${D.assume.divers} · 주식 위험비중 ${Math.round(D.assume.eqRisk * 100)}% · 목표변동성 ${Math.round(D.assume.tgtVol * 100)}% · 변동성 ${D.assume.volWin}일. 금액은 가정에 비례하므로 <b>방향·트리거 위치·상대 크기</b> 위주로 보세요. 데이터: Yahoo Finance 지수·선물 종가.</div>`;
   };
   window.ctaPick = function (sym) { CTA_SEL = sym; window.renderCTA(); };
