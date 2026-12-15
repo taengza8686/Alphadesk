@@ -3315,7 +3315,8 @@
     const pts = yv0.map((v, j) => isNum(v) ? [pl + j * cw + cw / 2, ly(v)] : null);
     let path = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } path += `${pen ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; pen = true; });
     if (path) g += `<path d="${path}" fill="none" stroke="#60a5fa" stroke-width="${k > 24 ? 1.6 : 2.2}"/>`;
-    if (k <= 24) pts.forEach(p => { if (p) g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#0f1623" stroke="#60a5fa" stroke-width="2"/>`; });
+    const mr = k <= 16 ? 4 : k <= 28 ? 3.3 : 2.7;   // 분기마다 동그란 표식(기간이 길면 조금 작게)
+    pts.forEach((p, j) => { if (p) g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${j === pts.length - 1 ? mr + 1 : mr}" fill="${j === pts.length - 1 ? '#60a5fa' : '#0f1623'}" stroke="#60a5fa" stroke-width="${k > 28 ? 1.6 : 2}"/>`; });
     yv0.forEach((v, j) => { if (isNum(v) && (k <= 12 || j === k - 1)) g += `<text x="${(pl + j * cw + cw / 2).toFixed(1)}" y="${(ly(v) - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#bfdbfe">${v >= 0 ? '+' : ''}${v.toFixed(1)}</text>`; });
     sv.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full">${g}</svg><div id="fin-tip" class="absolute pointer-events-none hidden bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-200 shadow-xl" style="display:none"></div>`;
     sv._geo = { W, pl, pr, cw, off, k };
