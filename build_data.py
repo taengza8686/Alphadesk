@@ -242,6 +242,7 @@ IS_ROWS = [
     ("epsDiluted", "희석 주당순이익 (Diluted EPS $)", False),
 ]
 BS_ROWS = [
+    ("cash", "기말 현금 및 현금성자산 (Cash & Equivalents)", False),
     ("cashAndSti", "현금 및 단기투자자산", True),
     ("receivables", "매출채권 (Accounts Receivable)", False),
     ("inventory", "재고자산 (Inventories)", False),
@@ -314,6 +315,7 @@ def build_financials(facts_json: dict, fy_end: str | None, n_quarters: int) -> d
                 row[k] = -abs(row[k])
 
         cash, sti = ins("cash", e), ins("stInvest", e)
+        row["cash"] = cash
         row["cashAndSti"] = None if cash is None else cash + (sti or 0)
         row["receivables"] = ins("receivables", e)
         row["inventory"] = ins("inventory", e)
@@ -331,7 +333,7 @@ def build_financials(facts_json: dict, fy_end: str | None, n_quarters: int) -> d
             lt = None if (nc is None and cur is None) else (nc or 0) + (cur or 0)
         stb, cp = ins("stBorrowings", e), ins("commercialPaper", e)
         row["totalDebt"] = None if (lt is None and stb is None and cp is None) else (lt or 0) + (stb or 0) + (cp or 0)
-        for k in ("cashAndSti", "receivables", "inventory", "totalAssets", "equity", "totalLiabilities", "totalDebt"):
+        for k in ("cash", "cashAndSti", "receivables", "inventory", "totalAssets", "equity", "totalLiabilities", "totalDebt"):
             der[k] = False
         cols.append((e, row, der))
 
