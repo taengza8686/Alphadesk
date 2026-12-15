@@ -249,6 +249,7 @@ BS_ROWS = [
     ("totalAssets", "총자산 (Total Assets)", True),
     ("totalLiabilities", "총부채 (Total Liabilities)", False),
     ("totalDebt", "총차입금 (Total Debt)", False),
+    ("netDebt", "순차입금 (Net Debt · 음수 = 순현금)", False),
     ("equity", "자기자본 (Stockholders' Equity)", True),
 ]
 CF_ROWS = [
@@ -333,7 +334,8 @@ def build_financials(facts_json: dict, fy_end: str | None, n_quarters: int) -> d
             lt = None if (nc is None and cur is None) else (nc or 0) + (cur or 0)
         stb, cp = ins("stBorrowings", e), ins("commercialPaper", e)
         row["totalDebt"] = None if (lt is None and stb is None and cp is None) else (lt or 0) + (stb or 0) + (cp or 0)
-        for k in ("cash", "cashAndSti", "receivables", "inventory", "totalAssets", "equity", "totalLiabilities", "totalDebt"):
+        row["netDebt"] = None if (row["totalDebt"] is None or row["cashAndSti"] is None) else row["totalDebt"] - row["cashAndSti"]
+        for k in ("cash", "cashAndSti", "receivables", "inventory", "totalAssets", "equity", "totalLiabilities", "totalDebt", "netDebt"):
             der[k] = False
         cols.append((e, row, der))
 
