@@ -64,6 +64,7 @@ jobs:
             .cache/twrev
             .cache/gex_hist.json
             .cache/si
+            .cache/fedwatch_last.json
           key: alphadesk-${{ github.run_id }}
           restore-keys: alphadesk-
       - name: Build data (Russell 1000)

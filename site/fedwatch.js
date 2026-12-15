@@ -8,7 +8,7 @@ async function renderFedWatch() {
   const root = $('fw-root'); if (!root) return;
   if (!FW.data) {
     root.innerHTML = '<div class="py-16 text-center text-slate-500 text-sm">기준금리 선물 불러오는 중…</div>';
-    try { const r = await fetch('data/fedwatch.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status === 404 ? '다음 자동 갱신 후 표시됩니다' : 'HTTP ' + r.status); FW.data = await r.json(); }
+    try { const r = await fetch('data/fedwatch.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status === 404 ? '이번 자동 갱신에서 데이터를 만들지 못했습니다. 다음 갱신 때 다시 계산됩니다' : 'HTTP ' + r.status); if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('이번 자동 갱신에서 데이터를 만들지 못했습니다. 다음 갱신 때 다시 계산됩니다'); FW.data = await r.json(); }
     catch (e) { root.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-8 text-center text-sm text-slate-400">기준금리 선물: ${esc(e.message)}</div>`; return; }
   }
   const D = FW.data, S = D.snap || {}, now = S.now; if (!now) return;
@@ -36,7 +36,7 @@ async function renderFedWatch() {
   root.innerHTML = `
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div><div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white">기준금리 선물 (FOMC 회의별 확률)</h2>${methBtn('fedwatch')}</div>
-        <p class="text-xs text-slate-400 mt-1">30일 연방기금 선물(CBOT ZQ) ${esc(D.asOf)} 종가로 CME FedWatch 공개 방법론을 따라 직접 계산 · CME FedWatch 공식 수치가 아닙니다</p></div>
+        ${D.stale ? `<div class="mt-2 text-[12px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">⚠ 이번 자동 갱신에서 금리 데이터(FRED)를 받지 못해 <b>직전 계산 결과(${esc(D.asOf)} 기준)</b>를 보여주고 있습니다.</div>` : ''}<p class="text-xs text-slate-400 mt-1">30일 연방기금 선물(CBOT ZQ) ${esc(D.asOf)} 종가로 CME FedWatch 공개 방법론을 따라 직접 계산 · CME FedWatch 공식 수치가 아닙니다</p></div>
       <div class="flex gap-2 text-xs">
         <div class="bg-terminal-panel border border-terminal-border rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">현재 목표범위</div><div class="font-mono font-bold text-white text-base">${D.lo.toFixed(2)}–${D.hi.toFixed(2)}%</div></div>
         <div class="bg-terminal-panel border border-terminal-border rounded-xl px-3 py-2"><div class="text-[10px] text-slate-500">실효 연방기금금리 (${esc(D.effrAsOf)}${D.effrEst ? ' · 결정폭 반영 추정' : ''})</div><div class="font-mono font-bold text-white text-base">${D.effr.toFixed(2)}%</div></div>

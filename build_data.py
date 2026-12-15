@@ -1423,9 +1423,19 @@ def _fred_api(ids: list[str], years: int = 5) -> dict[str, pd.Series]:
     start = (dt.date.today() - dt.timedelta(days=365 * years + 30)).isoformat()
     for i in ids:
         try:
-            r = requests.get("https://api.stlouisfed.org/fred/series/observations", timeout=(10, 60),
-                             params={"series_id": i, "api_key": fkey, "file_type": "json", "observation_start": start})
-            r.raise_for_status()
+            # FRED API는 가끔 500(서버 오류)을 내므로 최대 3번 재시도(2·5초 간격). 4xx(잘못된 요청)는 바로 실패
+            for k in range(3):
+                try:
+                    r = requests.get("https://api.stlouisfed.org/fred/series/observations", timeout=(10, 60),
+                                     params={"series_id": i, "api_key": fkey, "file_type": "json", "observation_start": start})
+                    if r.status_code >= 500 and k < 2:
+                        time.sleep((2, 5)[k]); continue
+                    r.raise_for_status()
+                    break
+                except requests.exceptions.RequestException as ex2:
+                    if k == 2 or (getattr(ex2, "response", None) is not None and ex2.response.status_code < 500):
+                        raise
+                    time.sleep((2, 5)[k])
             obs = r.json().get("observations", [])
             v = pd.Series({pd.Timestamp(o["date"]): pd.to_numeric(o["value"], errors="coerce") for o in obs}).dropna().sort_index()
             if len(v):
@@ -2368,14 +2378,25 @@ def main() -> None:
         import fedwatch as _fw
         zs = _fw.zq_symbols(dt.date.today())
         zpx = download_prices(list(zs.values()), 1, equity=False)
-        fw = _fw.fed_watch(zpx, _fred_api(["EFFR", "DFEDTARL", "DFEDTARU"]))
+        _ff = _fred_api(["EFFR", "DFEDTARL", "DFEDTARU"])
+        # 목표범위 상·하단 중 하나만 받았으면 25bp 폭으로 나머지를 채움(2008-12 이후 범위 폭은 항상 25bp)
+        if "DFEDTARU" in _ff and "DFEDTARL" not in _ff:
+            _ff["DFEDTARL"] = _ff["DFEDTARU"] - 0.25; warn("기준금리 선물: DFEDTARL 대신 상단 − 0.25%p 사용")
+        if "DFEDTARL" in _ff and "DFEDTARU" not in _ff:
+            _ff["DFEDTARU"] = _ff["DFEDTARL"] + 0.25; warn("기준금리 선물: DFEDTARU 대신 하단 + 0.25%p 사용")
+        fw = _fw.fed_watch(zpx, _ff)
+        fw_cache = CACHE / "fedwatch_last.json"
         if fw:
             dump(out / "fedwatch.json", fw)
+            fw_cache.parent.mkdir(parents=True, exist_ok=True); fw_cache.write_text(json.dumps(fw, ensure_ascii=False, default=str))
             nx = fw["snap"]["now"]["meetings"][0]
             print("::notice title=FedWatch::" + json.dumps({"asOf": fw["asOf"], "range": [fw["lo"], fw["hi"]], "effr": fw["effr"], "nFut": len(fw["futures"]),
                   "next": {k: nx[k] for k in ("date", "pCut", "pHold", "pHike", "end")}, "snaps": list(fw["snap"])}, ensure_ascii=False))
         else:
             warn("기준금리 선물: 계산 불가(선물 시세 또는 FRED 금리 없음)")
+            if fw_cache.exists():   # 화면이 비지 않도록 직전 성공본을 '이전 데이터' 표시와 함께 사용
+                prev = json.loads(fw_cache.read_text()); prev["stale"] = True
+                dump(out / "fedwatch.json", prev); warn(f"기준금리 선물: 직전 데이터({prev.get('asOf')}) 사용")
     except Exception as ex:  # noqa: BLE001
         warn(f"기준금리 선물 계산 실패: {ex}")
 
