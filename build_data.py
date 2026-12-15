@@ -98,6 +98,8 @@ CONCEPTS = {
     "costOfRevenue": (["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"], "USD", "dur", "first"),
     "grossProfit": (["GrossProfit"], "USD", "dur", "first"),
     "opIncome": (["OperatingIncomeLoss"], "USD", "dur", "first"),
+    # 영업비용(매출원가 제외: 판관비·연구개발비 등). 태그가 없으면 매출총이익 − 영업이익으로 계산
+    "opExpense": (["OperatingExpenses"], "USD", "dur", "first"),
     "netIncome": (["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"], "USD", "dur", "first"),
     "epsDiluted": (["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"], "USD/shares", "dur", "first"),
     "dilutedShares": (["WeightedAverageNumberOfDilutedSharesOutstanding"], "shares", "dur", "first"),
@@ -233,6 +235,7 @@ IS_ROWS = [
     ("revenue", "매출액 (Revenue)", True),
     ("grossProfit", "매출총이익 (Gross Profit)", False),
     ("grossMargin", "매출총이익률 (Gross Margin %)", False),
+    ("opExpense", "영업비용 (Operating Expenses)", False),
     ("opIncome", "영업이익 (Operating Income)", True),
     ("opMargin", "영업이익률 (Operating Margin %)", False),
     ("netIncome", "순이익 (Net Income)", False),
@@ -283,12 +286,17 @@ def build_financials(facts_json: dict, fy_end: str | None, n_quarters: int) -> d
     for e in ends:
         row: dict = {}
         der: dict = {}
-        for k in ("revenue", "costOfRevenue", "grossProfit", "opIncome", "netIncome", "epsDiluted",
+        for k in ("revenue", "costOfRevenue", "grossProfit", "opExpense", "opIncome", "netIncome", "epsDiluted",
                   "dilutedShares", "dna", "ocf", "capex", "buyback", "dividends"):
             row[k], der[k] = dur(k, e)
         if row["grossProfit"] is None and row["revenue"] is not None and row["costOfRevenue"] is not None:
             row["grossProfit"] = row["revenue"] - row["costOfRevenue"]
             der["grossProfit"] = der["revenue"] or der["costOfRevenue"]
+        if row["grossProfit"] is not None and row["opIncome"] is not None:
+            calc = row["grossProfit"] - row["opIncome"]
+            # 태그가 없거나, 회사가 OperatingExpenses에 매출원가까지 넣어 공시해 '매출총이익 − 영업이익'과 크게 다르면 계산값 사용
+            if row["opExpense"] is None or (row["revenue"] and abs(row["opExpense"] - calc) > abs(row["revenue"]) * 0.05):
+                row["opExpense"], der["opExpense"] = calc, True
         rev = row["revenue"]
         row["grossMargin"] = (row["grossProfit"] / rev * 100) if (rev and row["grossProfit"] is not None) else None
         row["opMargin"] = (row["opIncome"] / rev * 100) if (rev and row["opIncome"] is not None) else None

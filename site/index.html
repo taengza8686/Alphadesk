@@ -770,6 +770,8 @@
         <div class="bg-terminal-panel border border-terminal-border rounded-xl p-3.5"><div class="text-[11px] text-slate-400">TTM 잉여현금흐름 (FCF)</div><div id="ttm-fcf" class="font-num text-sm font-bold text-amber-300 mt-1">-</div></div>
       </div>
 
+      <div id="fin-chart" class="bg-terminal-panel border border-terminal-border rounded-2xl p-5"></div>
+
       <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
         <div class="px-5 py-3.5 border-b border-terminal-border flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -3252,6 +3254,51 @@
     inp.value = '';
     renderDeepDiveSection();
   }
+  // 표 항목을 누르면: 막대 = 금액(또는 비율), 선 = 전년 같은 분기 대비(YoY) 증가율(비율 항목은 %p 변화)
+  const FIN_SEL = { IS: 'revenue', BS: 'totalAssets', CF: 'fcf' };
+  function finPick(key) { FIN_SEL[stmtType] = key; renderDeepDiveSection(); }
+  function renderFinChart(fin) {
+    const box = $('fin-chart'); if (!box) return;
+    const rows = fin?.[stmtType] || [];
+    if (!rows.length) { box.innerHTML = '<div class="text-sm text-slate-500 text-center py-6">차트로 볼 재무 데이터가 없습니다</div>'; return; }
+    let row = rows.find(r => r.key === FIN_SEL[stmtType]) || rows.find(r => r.highlight) || rows[0];
+    FIN_SEL[stmtType] = row.key;
+    const Q = fin.quarters, n = Q.length, V = row.vals;
+    const yoy = V.map((v, i) => { if (i < 4 || !isNum(v) || !isNum(V[i - 4])) return null; const dd = daysBetween(Q[i - 4].end, Q[i].end); if (dd < 350 || dd > 380) return null;
+      return row.isPct ? v - V[i - 4] : V[i - 4] !== 0 ? (v - V[i - 4]) / Math.abs(V[i - 4]) * 100 : null; });
+    const unit = row.isPct ? '%' : row.isEps ? '$' : '$M';
+    const disp = v => !isNum(v) ? '-' : row.isPct ? v.toFixed(1) + '%' : row.isEps ? '$' + v.toFixed(2) : `${v < 0 ? '-' : ''}$${Math.round(Math.abs(v) / 1e6).toLocaleString()}M`;
+    const bv = V.map(v => !isNum(v) ? null : row.isPct || row.isEps ? v : v / 1e6);
+    const W = 960, H = 280, pl = 62, pr = 56, pt = 18, pb = 40, cw = (W - pl - pr) / n;
+    const bvals = bv.filter(isNum); let bLo = Math.min(0, ...bvals), bHi = Math.max(0, ...bvals); if (bHi === bLo) bHi = bLo + 1; const bp = (bHi - bLo) * 0.1; if (bHi > 0) bHi += bp; if (bLo < 0) bLo -= bp;
+    const yv = yoy.filter(isNum); let yLo = Math.min(0, ...yv), yHi = Math.max(0, ...yv); if (!yv.length) { yLo = -10; yHi = 10; } const yp = (yHi - yLo) * 0.15 || 5; yLo -= yp; yHi += yp;
+    const by = v => pt + (1 - (v - bLo) / (bHi - bLo)) * (H - pt - pb), ly = v => pt + (1 - (v - yLo) / (yHi - yLo)) * (H - pt - pb);
+    const nice = (lo, hi, k) => { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / k || 1))); const m = [1, 2, 2.5, 5, 10].find(m => (hi - lo) / (st * m) <= k) * st; const out = []; for (let v = Math.ceil(lo / m) * m; v <= hi + 1e-9; v += m) out.push(+v.toFixed(6)); return out; };
+    const fmtAx = v => row.isPct ? v.toFixed(0) + '%' : row.isEps ? '$' + v.toFixed(2) : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + 'B' : v.toFixed(0);
+    let g = '';
+    nice(bLo, bHi, 5).forEach(v => { g += `<line x1="${pl}" x2="${W - pr}" y1="${by(v)}" y2="${by(v)}" stroke="#1e293b"/><text x="${pl - 8}" y="${by(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${fmtAx(v)}</text>`; });
+    nice(yLo, yHi, 5).forEach(v => { g += `<text x="${W - pr + 8}" y="${ly(v) + 3}" font-size="10" fill="#93c5fd">${v.toFixed(0)}${row.isPct ? '%p' : '%'}</text>`; });
+    g += `<line x1="${pl}" x2="${W - pr}" y1="${by(0)}" y2="${by(0)}" stroke="#475569"/>`;
+    if (yv.length) g += `<line x1="${pl}" x2="${W - pr}" y1="${ly(0)}" y2="${ly(0)}" stroke="#60a5fa" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+    bv.forEach((v, i) => { if (!isNum(v)) return; const x = pl + i * cw + cw * 0.18, w = cw * 0.64, y0 = by(0), y1 = by(v);
+      const last = i === n - 1, col = v < 0 ? '#f87171' : last ? '#34d399' : '#10b981';
+      g += `<rect x="${x.toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="2" fill="${col}" fill-opacity="${last ? .95 : .7}"/>`;
+      g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - pb + 14}" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(Q[i].label.replace('FY', ''))}</text>`; });
+    const pts = yoy.map((v, i) => isNum(v) ? [pl + i * cw + cw / 2, ly(v)] : null);
+    let path = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } path += `${pen ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; pen = true; });
+    if (path) g += `<path d="${path}" fill="none" stroke="#60a5fa" stroke-width="2.2"/>`;
+    pts.forEach((p, i) => { if (p) g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="#0f1623" stroke="#60a5fa" stroke-width="2"/>`; });
+    yoy.forEach((v, i) => { if (isNum(v) && (i === n - 1 || n <= 12)) g += `<text x="${(pl + i * cw + cw / 2).toFixed(1)}" y="${(ly(v) - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#bfdbfe">${v >= 0 ? '+' : ''}${v.toFixed(1)}</text>`; });
+    bv.forEach((v, i) => { g += `<rect x="${(pl + i * cw).toFixed(1)}" y="${pt}" width="${cw.toFixed(1)}" height="${H - pt - pb}" fill="transparent"><title>${esc(Q[i].label)} (${esc(Q[i].end)})\n${esc(row.item)}: ${disp(V[i])}${row.derived?.[i] ? ' (계산값)' : ''}\nYoY: ${isNum(yoy[i]) ? (yoy[i] >= 0 ? '+' : '') + yoy[i].toFixed(1) + (row.isPct ? '%p' : '%') : '-'}</title></rect>`; });
+    const li = n - 1, lv = V[li], ly0 = yoy[li];
+    const chips = rows.map(r => `<button onclick="finPick('${r.key}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${r.key === row.key ? 'bg-blue-600 text-white border-blue-500' : 'border-slate-700 text-slate-400 hover:text-white'}">${esc(r.item.replace(/ \(.*\)$/, ''))}</button>`).join('');
+    box.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-3"><div><div class="text-sm font-bold text-white">${esc(row.item)} · 분기 추이</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">막대 = ${row.isPct ? '비율(%)' : row.isEps ? '금액($)' : '금액($ Millions, 축 B = 십억 달러)'} · 선 = 전년 같은 분기 대비 ${row.isPct ? '변화(%p)' : '증가율(YoY %)'} · 표의 항목을 눌러도 바뀝니다</div></div>
+        <div class="text-right"><div class="font-num text-lg font-bold text-white">${disp(lv)}</div><div class="text-[11px] ${isNum(ly0) ? (ly0 >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-slate-500'}">${esc(Q[li].label)} · YoY ${isNum(ly0) ? (ly0 >= 0 ? '+' : '') + ly0.toFixed(1) + (row.isPct ? '%p' : '%') : '-'}</div></div></div>
+      <div class="flex flex-wrap gap-1.5 mt-3">${chips}</div>
+      <svg viewBox="0 0 ${W} ${H}" class="w-full mt-2">${g}</svg>
+      <div class="flex flex-wrap gap-4 text-[11px] text-slate-400"><span><span class="inline-block w-3 h-3 rounded-sm align-middle mr-1" style="background:#10b981"></span>${esc(row.item.replace(/ \(.*\)$/, ''))} (${unit})</span><span><span class="inline-block w-4 h-0.5 align-middle mr-1" style="background:#60a5fa"></span>YoY ${row.isPct ? '%p' : '%'} (오른쪽 축)</span><span class="text-slate-500">최근 ${n}개 분기 · 마지막 막대 강조</span></div>`;
+  }
   function renderDeepDiveSection() {
     const ticker = $('deepdive-ticker-select').value;
     const s = findStock(ticker);
@@ -3297,13 +3344,15 @@
           };
           const qoq = cmp(i - 1, 75, 105, 'QoQ', 'text-emerald-400'), yoy = cmp(i - 4, 350, 380, 'YoY', 'text-blue-400');
           const disp = row.isPct ? `${val.toFixed(1)}%` : row.isEps ? `$${val.toFixed(2)}` : `${val < 0 ? '-' : ''}$${Math.round(Math.abs(val) / 1e6).toLocaleString()}`;
-          const dmark = row.derived?.[i] ? '<span class="derived-mark" title="분기 공시값이 없어 연간(10-K) 또는 누적(YTD) 값에서 차감해 계산">ᴰ</span>' : '';
+          const dmark = row.derived?.[i] ? '<span class="derived-mark" title="분기 공시값이 없어 계산한 값 — 연간(10-K)·누적(YTD)에서 차감, 또는 영업비용은 매출총이익 − 영업이익">ᴰ</span>' : '';
           return `<td class="py-3 px-4 text-right"><div class="font-num font-semibold ${row.highlight ? 'text-white' : 'text-slate-200'}">${disp}${dmark}</div><div class="font-num text-[10px] text-slate-500 mt-0.5">${[qoq, yoy].filter(Boolean).join(' · ') || '&nbsp;'}</div></td>`;
         }).join('');
-        return `<tr class="${row.highlight ? 'bg-slate-900/40' : ''}"><td class="sticky-col ${row.highlight ? 'sticky-hl' : ''} py-3 px-5 font-medium ${row.highlight ? 'text-blue-300 font-semibold' : 'text-slate-300'}">${esc(row.item)}</td>${cells}</tr>`;
+        const on = FIN_SEL[stmtType] === row.key;
+        return `<tr onclick="finPick('${row.key}')" title="클릭하면 위 차트에 표시" class="cursor-pointer hover:bg-slate-800/40 ${on ? 'bg-blue-500/10' : row.highlight ? 'bg-slate-900/40' : ''}"><td class="sticky-col ${row.highlight ? 'sticky-hl' : ''} py-3 px-5 font-medium ${on ? 'text-blue-200 font-semibold' : row.highlight ? 'text-blue-300 font-semibold' : 'text-slate-300'}">${on ? '<span class="text-blue-400 mr-1">▍</span>' : ''}${esc(row.item)}</td>${cells}</tr>`;
       }).join('') || `<tr><td class="py-6 px-5 text-slate-500">이 재무제표 항목이 XBRL에 없습니다</td></tr>`;
     }
 
+    renderFinChart(fin);
     const fl = finFile.filings || [];
     $('filings-list').innerHTML = fl.map(f => `<a href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener" class="flex items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 hover:border-blue-500/40 rounded-xl px-3 py-2.5 transition-colors">
       <div class="flex items-center gap-2"><span class="font-mono font-bold px-2 py-0.5 rounded ${f.isEarnings ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-300'}">${esc(f.form)}</span>
