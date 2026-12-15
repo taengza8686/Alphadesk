@@ -1,0 +1,249 @@
+{
+ "NVDA": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-10-25",
+   "val": 29089000000,
+   "n": 221
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-10-25",
+   "val": 29089000000,
+   "n": 124
+  },
+  "DebtSecuritiesCurrent": {
+   "lastEnd": "2026-10-25",
+   "val": 24423000000,
+   "n": 6
+  },
+  "MarketableSecuritiesCurrent": {
+   "lastEnd": "2025-10-26",
+   "val": 49122000000,
+   "n": 132
+  },
+  "MarketableSecurities": {
+   "lastEnd": "2024-04-28",
+   "val": 23851000000,
+   "n": 59
+  }
+ },
+ "AAPL": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-26",
+   "val": 36305000000,
+   "n": 230
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-09-26",
+   "val": 36305000000,
+   "n": 124
+  },
+  "MarketableSecuritiesCurrent": {
+   "lastEnd": "2026-09-26",
+   "val": 20417000000,
+   "n": 64
+  },
+  "MarketableSecuritiesNoncurrent": {
+   "lastEnd": "2026-09-26",
+   "val": 80213000000,
+   "n": 64
+  },
+  "RestrictedCashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2020-09-26",
+   "val": 36000000,
+   "n": 11
+  },
+  "RestrictedCashAndCashEquivalentsNoncurrent": {
+   "lastEnd": "2020-09-26",
+   "val": 1737000000,
+   "n": 11
+  },
+  "AvailableForSaleSecuritiesCurrent": {
+   "lastEnd": "2018-09-29",
+   "val": 40388000000,
+   "n": 74
+  },
+  "AvailableForSaleSecuritiesNoncurrent": {
+   "lastEnd": "2018-09-29",
+   "val": 170799000000,
+   "n": 74
+  },
+  "AvailableForSaleSecuritiesDebtSecuritiesCurrent": {
+   "lastEnd": "2011-03-26",
+   "val": 13256000000,
+   "n": 8
+  },
+  "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent": {
+   "lastEnd": "2011-03-26",
+   "val": 36533000000,
+   "n": 8
+  },
+  "FairValueAssetsMeasuredOnRecurringBasisCashAndCashEquivalents": {
+   "lastEnd": "2010-09-25",
+   "val": 9571000000,
+   "n": 4
+  }
+ },
+ "MSFT": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-30",
+   "val": 20281000000,
+   "n": 268
+  },
+  "CashCashEquivalentsAndShortTermInvestments": {
+   "lastEnd": "2026-09-30",
+   "val": 64509000000,
+   "n": 144
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-09-30",
+   "val": 20281000000,
+   "n": 148
+  },
+  "ShortTermInvestments": {
+   "lastEnd": "2026-09-30",
+   "val": 44228000000,
+   "n": 68
+  },
+  "AvailableForSaleSecuritiesCurrent": {
+   "lastEnd": "2018-06-30",
+   "val": 121822000000,
+   "n": 76
+  },
+  "FairValueAssetsMeasuredOnRecurringBasisCashAndCashEquivalents": {
+   "lastEnd": "2010-12-31",
+   "val": 1811000000,
+   "n": 6
+  }
+ },
+ "GOOGL": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-30",
+   "val": 56334000000,
+   "n": 123
+  },
+  "CashCashEquivalentsAndShortTermInvestments": {
+   "lastEnd": "2026-09-30",
+   "val": 265098000000,
+   "n": 92
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-09-30",
+   "val": 56334000000,
+   "n": 120
+  },
+  "MarketableSecuritiesCurrent": {
+   "lastEnd": "2026-09-30",
+   "val": 208764000000,
+   "n": 68
+  },
+  "MarketableSecuritiesNoncurrent": {
+   "lastEnd": "2025-03-31",
+   "val": 376000000,
+   "n": 23
+  },
+  "CashAndCashEquivalentsFairValueDisclosure": {
+   "lastEnd": "2022-09-30",
+   "val": 8318000000,
+   "n": 36
+  },
+  "MarketableSecurities": {
+   "lastEnd": "2022-09-30",
+   "val": 5856000000,
+   "n": 26
+  },
+  "AvailableForSaleSecuritiesCurrent": {
+   "lastEnd": "2018-03-31",
+   "val": 90227000000,
+   "n": 24
+  },
+  "SecuritiesOwnedNotReadilyMarketable": {
+   "lastEnd": "2018-03-31",
+   "val": 7300000000,
+   "n": 1
+  },
+  "DisposalGroupIncludingDiscontinuedOperationCashAndCashEquivalents": {
+   "lastEnd": "2015-09-30",
+   "val": 0,
+   "n": 2
+  },
+  "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations": {
+   "lastEnd": "2014-12-31",
+   "val": 18347000000,
+   "n": 2
+  }
+ },
+ "AMZN": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-30",
+   "val": 55783000000,
+   "n": 272
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-09-30",
+   "val": 58714000000,
+   "n": 203
+  },
+  "MarketableSecuritiesCurrent": {
+   "lastEnd": "2026-09-30",
+   "val": 58443000000,
+   "n": 140
+  },
+  "CashCashEquivalentsAndShortTermInvestments": {
+   "lastEnd": "2017-03-31",
+   "val": 21531000000,
+   "n": 24
+  },
+  "RestrictedCashAndCashEquivalents": {
+   "lastEnd": "2017-03-31",
+   "val": 861000000,
+   "n": 6
+  }
+ },
+ "META": {
+  "CashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-30",
+   "val": 11222000000,
+   "n": 197
+  },
+  "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+   "lastEnd": "2026-09-30",
+   "val": 24354000000,
+   "n": 140
+  },
+  "MarketableSecuritiesCurrent": {
+   "lastEnd": "2026-09-30",
+   "val": 71227000000,
+   "n": 86
+  },
+  "CashAndCashEquivalentsFairValueDisclosure": {
+   "lastEnd": "2026-09-30",
+   "val": 7216000000,
+   "n": 30
+  },
+  "RestrictedCashAndCashEquivalentsAtCarryingValue": {
+   "lastEnd": "2026-09-30",
+   "val": 597000000,
+   "n": 20
+  },
+  "RestrictedCashAndCashEquivalentsNoncurrent": {
+   "lastEnd": "2026-09-30",
+   "val": 12535000000,
+   "n": 20
+  },
+  "RestrictedCashAndCashEquivalents": {
+   "lastEnd": "2023-12-31",
+   "val": 965000000,
+   "n": 10
+  },
+  "AvailableForSaleSecuritiesDebtSecuritiesCurrent": {
+   "lastEnd": "2022-09-30",
+   "val": 27385000000,
+   "n": 34
+  },
+  "MarketableSecurities": {
+   "lastEnd": "2012-09-30",
+   "val": 7974000000,
+   "n": 1
+  }
+ }
+}
