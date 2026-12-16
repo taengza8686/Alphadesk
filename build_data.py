@@ -470,6 +470,14 @@ def download_prices(symbols: list[str], years: int, equity: bool = True) -> dict
                 pass
         if len(out) < len(symbols):
             time.sleep(3)
+    # 마지막 거래일 봉의 종가가 null로 와서 dropna로 하루가 빠지는 경우(2026-12-16 빌드: 섹터 ETF 12개가 12-15 대신 12-14)
+    # → 소규모 요청은 여기서 바로 Yahoo 정규장 마감가로 보정. 대규모(유니버스) 요청은 호출한 쪽에서 따로 처리.
+    if cutoff is not None:
+        st = [s for s, d in out.items() if len(d) and d.index[-1].normalize() < cutoff]
+        if st and len(st) <= 60:
+            n = fill_missing_close(out, st, cutoff)
+            if n:
+                print(f"   마지막 거래일 종가(null) 보정 {n}/{len(st)}: {', '.join(st[:8])}{' …' if len(st) > 8 else ''}")
     return out
 
 
@@ -2057,7 +2065,7 @@ def main() -> None:
                     prices[k] = df
             time.sleep(1)
     st_ = stale()
-    if len(st_) > max(10, len(prices) * 0.02):
+    if st_:
         n_fill = fill_missing_close(prices, st_, want)
         print(f"   마지막 거래일 종가(null) 보정: {n_fill}/{len(st_)}종목 (Yahoo 정규장 마감가)")
         st_ = stale()
