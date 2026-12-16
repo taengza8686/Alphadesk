@@ -617,7 +617,7 @@
         <div class="flex flex-wrap items-center gap-2.5">
           <select id="port-benchmark" onchange="pfBenchChanged()" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none"></select>
           <select id="port-period" onchange="renderPortfolioSection()" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
-            <option value="r1D">비교 기간: 1D</option><option value="r1W">비교 기간: 1W</option><option value="r1M">비교 기간: 1M</option><option value="r3M">비교 기간: 3M</option><option value="r6M">비교 기간: 6M</option><option value="r1Y" selected>비교 기간: 1Y</option><option value="rYTD">비교 기간: YTD</option><option value="r3Y">비교 기간: 3Y</option>
+            <option value="r1D" selected>비교 기간: 1D</option><option value="r1W">비교 기간: 1W</option><option value="r1M">비교 기간: 1M</option><option value="r3M">비교 기간: 3M</option><option value="r6M">비교 기간: 6M</option><option value="r1Y">비교 기간: 1Y</option><option value="rYTD">비교 기간: YTD</option><option value="r3Y">비교 기간: 3Y</option>
           </select>
           <select id="pf-opt-missing" onchange="setPfOpt()" title="기간 시작 후 상장 등으로 가격이 없는 종목 처리" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
             <option value="zero">데이터 없는 종목: 0%로 간주 (Bloomberg 시트 방식)</option><option value="drop">데이터 없는 종목: 제외 후 재배분</option>
