@@ -226,3 +226,7 @@ input,select,textarea{color-scheme:light}
 [style*='background:#141821']{background:#ebf3fb!important}
 .heat-cell,.heat-cell *{color:#ffffff!important}
 .heat-sec{color:#24292f!important}
+
+/* ── 하위 탭 줄 좌우 넘김 버튼(‹ ›)의 그라데이션: 하늘색 바탕에 맞춤 ── */
+[id^='subfade-']{background:linear-gradient(90deg,rgba(238,244,250,0),#eef4fa 60%)!important;color:#0969da!important}
+[id^='subfadeL-']{background:linear-gradient(270deg,rgba(238,244,250,0),#eef4fa 60%)!important;color:#0969da!important}
