@@ -1904,8 +1904,8 @@ def stock_record(t, u, df, info, fin, sub, cik, prices, bench_cfg):
     return rec
 
 
-def user_extra_universe() -> list[dict]:
-    """사이트에서 추가한 Russell 1000 밖 종목 (Cloudflare KV 'universe:extra')."""
+def user_extra_universe(key: str = "universe:extra") -> list[dict]:
+    """사이트에서 추가한 종목 (Cloudflare KV). 'universe:extra' = Russell 1000 밖 종목, 'universe:etf' = 02-3 ETF 유니버스 추가분."""
     tok = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
     acc = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
     if not tok or not acc:
@@ -1923,7 +1923,7 @@ def user_extra_universe() -> list[dict]:
         if not ns:
             warn("추가 종목: KV(alphadesk-pf)를 찾지 못함")
             return []
-        r = requests.get(f"{base}/{ns}/values/universe%3Aextra", headers=h, timeout=30)
+        r = requests.get(f"{base}/{ns}/values/{key.replace(':', '%3A')}", headers=h, timeout=30)
         if r.status_code == 404:
             return []
         r.raise_for_status()
@@ -2358,6 +2358,18 @@ def main() -> None:
     try:
         import etf as _etf
         _eu = json.loads((ROOT / "etf_universe.json").read_text())["etfs"]
+        _have = {u["t"] for u in _eu}
+        _ue = []
+        for it in user_extra_universe("universe:etf"):   # 사이드바 '+ 신규 ETF 유니버스 추가'로 넣은 ETF
+            t_ = str(it["ticker"]).upper()
+            if t_ in _have:
+                continue
+            _have.add(t_)
+            _ue.append({"t": t_, "cat": it.get("cat") or "사용자 추가", "sub": it.get("sub") or "미분류", "tag": it.get("tag") or "",
+                        **({"mkt": it["mkt"]} if it.get("mkt") else {}), "userAdded": True})
+        if _ue:
+            print(f"   사용자 추가 ETF {len(_ue)}개: {', '.join(u['t'] for u in _ue[:20])}")
+        _eu = _eu + _ue
         etf_res = _etf.build(_eu, download_prices, out, CACHE, warn, dump, sec)
         if etf_res:
             dump(out / "etf.json", etf_res)
@@ -2509,6 +2521,7 @@ def main() -> None:
             "generatedAt": now.isoformat(), "generatedAtKST": now.astimezone(KST).strftime("%Y-%m-%d %H:%M KST"),
             "priceAsOf": max((s.get("priceAsOf") or "" for s in stocks), default=None),
             "universe": source, "universeSize": len(stocks),
+            "etfTickers": [x["t"] for x in (etf_res or {}).get("items", []) if x.get("px") is not None],
             "sources": {"prices": "Yahoo Finance 일별 종가(분할 반영·배당 미반영)", "financials": "SEC EDGAR XBRL (GAAP)",
                         "universe": source, "fwdPe": "Yahoo 컨센서스", "news": "Finnhub" if fh_key else None,
                         "movers": movers["source"] if movers else None,

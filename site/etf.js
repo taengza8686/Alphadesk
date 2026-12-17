@@ -187,7 +187,7 @@
         <td class="py-2 px-1 text-center"><button onclick="event.stopPropagation();etfCmp('${x.t}')" title="비교 대상으로" class="text-[10px] text-slate-500 hover:text-amber-300">vs</button></td></tr>`;
     });
     return card(`<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div class="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${chip('ALL', '전체', all.length)}${CATS.map(c => chip(c, c, all.filter(x => x.cat === c).length)).join('')}</div>
+        <div class="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${chip('ALL', '전체', all.length)}${[...CATS, ...[...new Set(all.map(x => x.cat))].filter(c => !CATS.includes(c))].map(c => chip(c, c, all.filter(x => x.cat === c).length)).join('')}</div>
         <div class="flex flex-wrap items-center gap-2">
           <select onchange="etfSub(this.value)" class="bg-terminal-card border border-terminal-border rounded-lg px-2 py-1.5 text-xs text-slate-200"><option value="ALL">세부 분류 전체</option>${subs.map(s => `<option ${S.sub === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
           <select onchange="etfType(this.value)" class="bg-terminal-card border border-terminal-border rounded-lg px-2 py-1.5 text-xs text-slate-200">${[['ALL', 'Passive + Active'], ['Passive', 'Passive만'], ['Active', 'Active만']].map(([k, l]) => `<option value="${k}" ${S.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>

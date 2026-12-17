@@ -109,6 +109,10 @@
         <div class="flex items-center justify-between"><span class="text-slate-500">· Russell 1000</span><span id="sidebar-uni-bm" class="font-num text-slate-300">-</span></div>
         <div class="flex items-center justify-between"><span class="text-slate-500">· BM 외 종목</span><span id="sidebar-uni-extra" class="font-num text-emerald-300">-</span></div>
       </div>
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">ETF 유니버스</span>
+        <span id="sidebar-etf-count" class="font-num text-slate-200 font-semibold">-</span>
+      </div>
       <div id="sb-more" class="space-y-2.5 overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out" style="max-height:0;opacity:0">
       <button id="sidebar-warn-btn" onclick="showWarnings()" class="hidden w-full text-left text-[11px] text-amber-300 hover:text-amber-200">⚠ 수집 경고 0건 보기</button>
       <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -117,6 +121,7 @@
       </div>
       <button onclick="openAddTickerModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 transition-colors">+ Russell 1000 밖 티커 차트 조회</button>
       <button onclick="openUniModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-emerald-900/60 text-[11px] text-emerald-300 transition-colors">+ 신규 유니버스 종목 추가<span id="uni-extra-count" class="text-slate-500"></span></button>
+      <button onclick="openEtfUniModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-sky-900/60 text-[11px] text-sky-300 transition-colors">+ 신규 ETF 유니버스 추가<span id="etf-uni-count" class="text-slate-500"></span></button>
       <div class="text-[10px] text-slate-500 leading-relaxed pt-1">유니버스: Russell 1000 + 직접 추가 종목 · 가격: Yahoo EOD<br/>재무: SEC EDGAR XBRL · 차트: TradingView(실시간)<br/>매 영업일 미국 장 마감 후 자동 갱신</div>
       </div>
     </div>
@@ -983,6 +988,26 @@
     </div>
   </div>
 
+  <!-- MODAL: ETF UNIVERSE -->
+  <div id="etf-uni-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-terminal-panel border border-terminal-border rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-white">신규 ETF 유니버스 추가</h3><button onclick="closeEtfUniModal()" class="text-slate-400 hover:text-white text-sm">✕</button></div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">미국 상장 ETF를 <b class="text-slate-200">02-3 ETF Monitoring</b>에 영구 추가합니다. 추가한 ETF는 <b class="text-slate-200">다음 자동 갱신</b> 때 10년치 가격·보수·AUM·Passive/Active·Top10을 수집해 화면에 들어갑니다. 분류를 고르지 않으면 '사용자 추가 › 미분류'로 표시됩니다.</p>
+      <div id="etf-uni-form" class="space-y-2 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <input id="etf-uni-ticker" type="text" placeholder="티커 (예: SMH)" autocomplete="off" onkeydown="if(event.key==='Enter')addEtfUniTicker()" class="col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono uppercase" />
+          <select id="etf-uni-cat" onchange="fillEtfUniSubs()" class="col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-slate-200"><option value="">분류 (선택)</option><option>지역</option><option>국가</option><option>섹터</option><option>산업</option><option>테마</option></select>
+          <input id="etf-uni-sub" list="etf-uni-subs" type="text" placeholder="세부 분류 (예: 반도체)" autocomplete="off" class="col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200" /><datalist id="etf-uni-subs"></datalist>
+        </div>
+        <input id="etf-uni-tag" type="text" placeholder="설명 (선택 · 예: 글로벌 반도체 장비)" autocomplete="off" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200" />
+        <div class="flex items-center justify-between gap-2"><span id="etf-uni-msg" class="text-[11px] text-slate-400"></span>
+          <button id="etf-uni-add-btn" onclick="addEtfUniTicker()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white shrink-0">ETF 유니버스에 추가</button></div>
+      </div>
+      <div><div class="text-[11px] text-slate-500 mb-1">직접 추가한 ETF <span id="etf-uni-n"></span> <span class="text-slate-600">· 기본 목록 <span id="etf-uni-base"></span>개는 여기서 빼지 않음</span></div>
+        <div id="etf-uni-list" class="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl text-xs"></div></div>
+    </div>
+  </div>
+
   <!-- MODAL: PORTFOLIO ADD -->
   <div id="port-add-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
     <div class="bg-terminal-panel border border-terminal-border rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
@@ -1134,7 +1159,7 @@
     badge.textContent = d.meta?.priceAsOf || '-';
     badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
     $('sidebar-generated').textContent = d.meta?.generatedAtKST || '-';
-    updateUniCounts();
+    updateUniCounts(); if (typeof updateEtfCounts === 'function') updateEtfCounts();
     const nW = (d.meta?.warnings || []).length;
     $('sidebar-warn-btn').classList.toggle('hidden', nW === 0);
     $('sidebar-warn-btn').textContent = `⚠ 수집 경고 ${nW}건 보기`;
@@ -3671,8 +3696,74 @@
       else alert(j.message || '제외 실패');
     } catch (e) { alert('네트워크 오류'); }
   }
+  // ── ETF 유니버스 (02-3) — 기본 목록(etf_universe.json) + 사이트에서 추가한 ETF(KV universe:etf) ──
+  let ETF_EXTRA = [], ETF_LIST = null;
+  async function loadEtfExtra() {
+    try { const r = await fetch('/api/etfuniverse', { cache: 'no-store', credentials: 'same-origin' });
+      if (r.ok) ETF_EXTRA = (await r.json()).items || []; } catch (e) {}
+    updateEtfCounts();
+  }
+  function updateEtfCounts() {
+    const live = new Set(DATA?.meta?.etfTickers || []);
+    const pending = ETF_EXTRA.filter(x => !live.has(x.ticker)).length;
+    const n = live.size + pending;
+    $('sidebar-etf-count').textContent = n ? `${n.toLocaleString()} 종목${pending ? ` (반영 대기 ${pending})` : ''}` : (live.size === 0 && !DATA?.meta?.etfTickers ? '다음 갱신 후' : '0 종목');
+    $('sidebar-etf-count').title = pending ? `${pending}개는 다음 자동 갱신 때 데이터가 들어옵니다` : '';
+    $('etf-uni-count').textContent = n ? ` (${n.toLocaleString()})` : '';
+  }
+  async function fillEtfUniSubs() {
+    if (!ETF_LIST) { try { const r = await fetch('data/etf.json?ts=' + (DATA?.generatedAt || Date.now()), { cache: 'no-store' }); ETF_LIST = r.ok ? (await r.json()).items || [] : []; } catch (e) { ETF_LIST = []; } }
+    const c = $('etf-uni-cat').value;
+    const subs = [...new Set(ETF_LIST.filter(x => !c || x.cat === c).map(x => x.sub))].sort((a, b) => a.localeCompare(b, 'ko'));
+    $('etf-uni-subs').innerHTML = subs.map(x => `<option value="${esc(x)}"></option>`).join('');
+  }
+  function renderEtfUniList() {
+    $('etf-uni-n').textContent = `(${ETF_EXTRA.length})`;
+    $('etf-uni-base').textContent = String((DATA?.meta?.etfTickers || []).length - ETF_EXTRA.filter(x => (DATA?.meta?.etfTickers || []).includes(x.ticker)).length);
+    const ed = uniCanEdit(), live = new Set(DATA?.meta?.etfTickers || []);
+    $('etf-uni-list').innerHTML = ETF_EXTRA.length ? ETF_EXTRA.map(x => `<div class="flex items-center gap-2 px-3 py-2"><span class="font-mono font-semibold text-white w-14">${esc(x.ticker)}</span>
+        <span class="flex-1 min-w-0 truncate text-slate-300">${esc(x.name || '')}<span class="text-slate-500"> · ${esc(x.cat || '사용자 추가')} › ${esc(x.sub || '미분류')}</span></span>
+        <span class="text-[10px] ${live.has(x.ticker) ? 'text-emerald-400' : 'text-amber-300'} shrink-0">${live.has(x.ticker) ? '반영됨' : '다음 갱신 때 반영'}</span>
+        ${ed ? `<button onclick="removeEtfUniTicker('${esc(x.ticker)}')" class="text-[10px] text-slate-500 hover:text-red-400 shrink-0">제외</button>` : ''}</div>`).join('')
+      : '<div class="px-3 py-4 text-center text-slate-500">아직 직접 추가한 ETF가 없습니다</div>';
+  }
+  async function openEtfUniModal() {
+    $('etf-uni-modal').classList.remove('hidden'); $('etf-uni-modal').classList.add('flex');
+    const ed = uniCanEdit();
+    $('etf-uni-form').classList.toggle('opacity-50', !ed); $('etf-uni-add-btn').disabled = !ed; $('etf-uni-ticker').disabled = !ed;
+    $('etf-uni-msg').className = 'text-[11px] text-slate-400'; $('etf-uni-msg').textContent = ed ? '' : '편집 권한이 있는 계정만 추가할 수 있습니다';
+    renderEtfUniList(); fillEtfUniSubs(); await loadEtfExtra(); renderEtfUniList();
+    if (ed) $('etf-uni-ticker').focus();
+  }
+  function closeEtfUniModal() { $('etf-uni-modal').classList.add('hidden'); $('etf-uni-modal').classList.remove('flex'); }
+  async function addEtfUniTicker() {
+    const t = ($('etf-uni-ticker').value || '').trim().toUpperCase().replace(/\s+US\s+EQUITY$/, '').trim(); if (!t) return;
+    const msg = $('etf-uni-msg');
+    if ((DATA?.meta?.etfTickers || []).includes(t) && !ETF_EXTRA.some(x => x.ticker === t)) { msg.className = 'text-[11px] text-amber-300'; msg.textContent = `${t}는 이미 ETF 유니버스에 있습니다`; return; }
+    msg.className = 'text-[11px] text-slate-400'; msg.textContent = `${t} 확인 중…`; $('etf-uni-add-btn').disabled = true;
+    try {
+      const r = await fetch('/api/etfuniverse', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker: t, cat: $('etf-uni-cat').value, sub: $('etf-uni-sub').value, tag: $('etf-uni-tag').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.className = 'text-[11px] text-red-400'; msg.textContent = j.message || ('추가 실패 (' + (j.error || r.status) + ')'); return; }
+      ETF_EXTRA = j.items || ETF_EXTRA;
+      msg.className = 'text-[11px] text-emerald-400'; msg.textContent = `${j.item.ticker} (${j.item.name}) 추가됨 — 다음 자동 갱신부터 반영`;
+      ['etf-uni-ticker', 'etf-uni-sub', 'etf-uni-tag'].forEach(id => $(id).value = ''); $('etf-uni-cat').value = '';
+      updateEtfCounts(); renderEtfUniList();
+    } catch (e) { msg.className = 'text-[11px] text-red-400'; msg.textContent = '네트워크 오류로 추가하지 못했습니다'; }
+    finally { $('etf-uni-add-btn').disabled = !uniCanEdit(); }
+  }
+  async function removeEtfUniTicker(t) {
+    if (!confirm(`${t}를 ETF 유니버스에서 뺄까요?\n다음 자동 갱신부터 02-3 화면에서 빠집니다.`)) return;
+    try {
+      const r = await fetch('/api/etfuniverse?ticker=' + encodeURIComponent(t), { method: 'DELETE', credentials: 'same-origin' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { ETF_EXTRA = j.items || []; updateEtfCounts(); renderEtfUniList(); }
+      else alert(j.message || '제외 실패');
+    } catch (e) { alert('네트워크 오류'); }
+  }
   // 브라우저가 검색창에 로그인 아이디를 자동 채우는 것 방지: 직접 타이핑하지 않은 값은 지움
-  const NO_AUTOFILL = ['screener-search', 'port-modal-search', 'dd-search', 'uni-ticker', 'scatter-list-input'];
+  const NO_AUTOFILL = ['screener-search', 'port-modal-search', 'dd-search', 'uni-ticker', 'scatter-list-input', 'etf-uni-ticker'];
   function clearAutofill() {
     NO_AUTOFILL.forEach(id => { const el = $(id); if (!el || el.dataset.typed) return;
       if (el.value) { el.value = ''; if (id === 'screener-search' && typeof renderOverviewTable === 'function') { currentPage = 1; try { renderOverviewTable(); } catch (e) {} } } });
@@ -3880,7 +3971,7 @@
     const [h, hs, hid] = (location.hash || '').slice(1).split('/');
     if (['tabH', 'tab0', 'tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6', 'tab7'].includes(h)) { currentTab = h; if (hs && currentSub[h] !== undefined) currentSub[h] = hs; }
     if (h === 'tab6' && hid) NT.pending = { sub: hs, id: hid };
-    renderIndexCards(); switchTab(currentTab); loadMe().then(() => { loadDataJson(false); loadUniExtra(); });
+    renderIndexCards(); switchTab(currentTab); loadMe().then(() => { loadDataJson(false); loadUniExtra(); loadEtfExtra(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAlphaDesk); else initAlphaDesk();
   </script>
