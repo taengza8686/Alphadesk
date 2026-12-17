@@ -6,9 +6,9 @@
   const CATS = ['지역', '국가', '섹터', '산업', '테마'];
   const PERS = [['1M', 1], ['3M', 3], ['6M', 6], ['YTD', 'YTD'], ['1Y', 12], ['3Y', 36], ['5Y', 60], ['10Y', 120], ['전체', 'ALL']];
   const RCOL = [['r1D', '1D'], ['r1W', '1W'], ['r1M', '1M'], ['r3M', '3M'], ['rYTD', 'YTD'], ['r1Y', '1Y'], ['r3Y', '3Y'], ['r5Y', '5Y'], ['r10Y', '10Y']];
-  const S = { data: null, err: null, loading: false, hist: {}, sel: 'SPY', cmp: 'QQQ', per: '1Y', n: null, rel: 'ratio',
-              cat: 'ALL', sub: 'ALL', type: 'ALL', q: '', sort: null, dir: -1, lang: 'ko', info: true };
-  try { S.info = localStorage.getItem('etfInfoOpen') !== '0'; } catch (e) { /* 저장소 없음 */ }
+  const S = { data: null, err: null, loading: false, hist: {}, sel: 'QQQ', cmp: 'SPY', per: '1Y', n: null, rel: 'ratio',
+              cat: 'ALL', sub: 'ALL', type: 'ALL', q: '', sort: null, dir: -1, lang: 'ko', info: false };
+  try { S.info = localStorage.getItem('etfInfoOpen') === '1'; } catch (e) { /* 저장소 없음 */ }
 
   const pct = (v, d = 1) => isNum(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(d)}%` : '-';
   const aum = v => !isNum(v) ? '-' : v >= 1e9 ? `$${(v / 1e9).toFixed(v >= 1e11 ? 0 : 1)}B` : `$${(v / 1e6).toFixed(0)}M`;
@@ -42,7 +42,7 @@
   }
 
   // ── 공용 선 차트 (SVG) ─────────────────────────────────────
-  const W = 640, H = 300, PL = 58, PR = 14, PT = 16, PB = 30;
+  const W = 720, H = 230, PL = 56, PR = 14, PT = 12, PB = 26;
   function nice(lo, hi, m0) { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / m0 || 1))); const m = [1, 2, 2.5, 5, 10].find(m => (hi - lo) / (st * m) <= m0) * st; const o = []; for (let v = Math.ceil(lo / m) * m; v <= hi + 1e-9; v += m) o.push(+v.toFixed(6)); return o; }
   function lineSvg(id, dates, series, fmt, refY) {
     const N = dates.length;
