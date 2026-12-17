@@ -8,6 +8,7 @@
   const RCOL = [['r1D', '1D'], ['r1W', '1W'], ['r1M', '1M'], ['r3M', '3M'], ['rYTD', 'YTD'], ['r1Y', '1Y'], ['r3Y', '3Y'], ['r5Y', '5Y'], ['r10Y', '10Y']];
   const S = { data: null, err: null, loading: false, hist: {}, sel: 'SPY', cmp: 'QQQ', per: '1Y', n: null, rel: 'ratio',
               cat: 'ALL', sub: 'ALL', type: 'ALL', q: '', sort: null, dir: -1, lang: 'ko', info: true };
+  try { S.info = localStorage.getItem('etfInfoOpen') !== '0'; } catch (e) { /* 저장소 없음 */ }
 
   const pct = (v, d = 1) => isNum(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(d)}%` : '-';
   const aum = v => !isNum(v) ? '-' : v >= 1e9 ? `$${(v / 1e9).toFixed(v >= 1e11 ? 0 : 1)}B` : `$${(v / 1e6).toFixed(0)}M`;
@@ -140,11 +141,14 @@
     const topHtml = top.length ? `<table class="w-full text-xs"><tbody>${top.map((r, i) => `<tr class="border-b border-slate-800/60"><td class="py-1.5 pr-2 text-slate-500 w-5">${i + 1}</td><td class="py-1.5 pr-2 font-semibold text-white whitespace-nowrap">${esc(r[0])}</td><td class="py-1.5 pr-2 text-slate-400 truncate max-w-[180px]">${esc(r[1])}</td><td class="py-1.5 w-[38%]"><div class="flex items-center gap-2"><div class="h-1.5 rounded-full bg-blue-500/70" style="width:${(r[2] / tmax * 100).toFixed(0)}%"></div><span class="font-num text-slate-200 shrink-0">${isNum(r[2]) ? r[2].toFixed(2) + '%' : '-'}</span></div></td></tr>`).join('')}</tbody></table><div class="text-[10px] text-slate-500 mt-1.5">Top10 합계 ${tsum.toFixed(1)}% · 출처 Yahoo Finance(운용사 공시 기준, 기준일 표시 없음)${x.topStale ? ' · <span class="text-amber-300">최근 갱신 실패로 직전 값</span>' : ''}</div>`
       : '<div class="text-xs text-slate-500 py-4">구성종목 정보가 없습니다' + (x.t === 'SLV' ? ' (은 현물 보유 신탁)' : '') + '</div>';
     const rets = RCOL.map(([k, l]) => `<div class="text-center rounded-lg py-1.5" style="${bgHeat(x[k])}"><div class="text-[10px] text-slate-400">${l}</div><div class="font-num text-xs font-semibold ${heat(x[k])}">${pct(x[k])}</div></div>`).join('');
+    if (!S.info) return `<div onclick="etfToggleInfo()" class="cursor-pointer bg-terminal-panel border border-terminal-border rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:border-slate-600">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"><span class="text-base font-extrabold text-white">${x.t}</span>${typeBadge}<span class="text-slate-300 truncate max-w-[260px]">${esc(x.name || '')}</span><span class="text-slate-500">보수 <span class="text-slate-200 font-num">${fee(x.fee)}</span></span><span class="text-slate-500">AUM <span class="text-slate-200 font-num">${aum(x.aum)}</span></span><span class="text-slate-500">1Y <span class="font-num ${heat(x.r1Y)}">${pct(x.r1Y)}</span></span></div>
+      <button class="flex items-center gap-1 text-[11px] text-slate-300 hover:text-white border border-slate-700 rounded-lg px-2.5 py-1">ETF 정보 펼치기 <span class="text-[10px]">▼</span></button></div>`;
     return card(`<div class="flex flex-wrap items-start justify-between gap-3">
         <div><div class="flex flex-wrap items-center gap-2"><span class="text-xl font-extrabold text-white">${x.t}</span>${typeBadge}<span class="text-[11px] text-slate-400 border border-slate-700 rounded-md px-1.5 py-0.5">${esc(x.cat)} › ${esc(x.sub)}</span>${x.mkt ? `<span class="text-[11px] text-slate-500">${esc(x.mkt)}</span>` : ''}</div>
           <div class="text-sm text-slate-300 mt-1">${esc(x.name || '')}</div><div class="text-[11px] text-slate-500 mt-0.5">${esc(x.family || '')}${x.tag ? ' · ' + esc(x.tag) : ''}${x.ycat ? ' · Morningstar 분류 ' + esc(x.ycat) : ''}</div></div>
-        <button onclick="etfToggleInfo()" class="text-[11px] text-slate-400 hover:text-white border border-slate-700 rounded-lg px-2 py-1">${S.info ? '정보 접기' : '정보 펼치기'}</button></div>
-      ${S.info ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-4">${kv('총보수 (연)', fee(x.fee))}${kv('순자산 (AUM)', aum(x.aum))}${kv('운용 방식', x.type + (x.type === 'Passive' ? ' (지수 추종)' : ''))}${kv('상장일', esc(x.inception || x.first || '-'))}${kv('52주 고점 대비', `<span class="${heat(x.dd52)}">${pct(x.dd52)}</span>`)}${kv('1년 변동성', isNum(x.vol1Y) ? x.vol1Y.toFixed(1) + '%' : '-')}</div>
+        <button onclick="etfToggleInfo()" class="flex items-center gap-1 text-[11px] text-slate-300 hover:text-white border border-slate-700 rounded-lg px-2.5 py-1">ETF 정보 접기 <span class="text-[10px]">▲</span></button></div>
+      ${true ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-4">${kv('총보수 (연)', fee(x.fee))}${kv('순자산 (AUM)', aum(x.aum))}${kv('운용 방식', x.type + (x.type === 'Passive' ? ' (지수 추종)' : ''))}${kv('상장일', esc(x.inception || x.first || '-'))}${kv('52주 고점 대비', `<span class="${heat(x.dd52)}">${pct(x.dd52)}</span>`)}${kv('1년 변동성', isNum(x.vol1Y) ? x.vol1Y.toFixed(1) + '%' : '-')}</div>
       <div class="mt-2 text-xs text-slate-400">벤치마크: <span class="text-slate-200">${x.type === 'Passive' ? esc(x.bench || '있음 (지수 추종)') : '없음 (액티브 운용)'}</span>${x.typeSrc ? ` <span class="text-slate-500">· 운용 방식 판정 근거: ${esc(x.typeSrc)}</span>` : ''}</div>
       <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5 mt-3">${rets}</div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
@@ -234,7 +238,7 @@
     const l = $('etf-list'); if (l) l.innerHTML = listHtml(); const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); drawCharts();
     const ch = $('etf-charts'); if (ch) { const top = ch.getBoundingClientRect().top; if (top < 0 || top > window.innerHeight * 0.6) window.scrollTo({ top: window.scrollY + top - 120, behavior: 'smooth' }); }
     await Promise.all([S.sel, S.cmp].map(loadHist)); drawCharts(); };
-  window.etfToggleInfo = () => { S.info = !S.info; const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); };
+  window.etfToggleInfo = () => { S.info = !S.info; try { localStorage.setItem('etfInfoOpen', S.info ? '1' : '0'); } catch (e) { /* 무시 */ } const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); };
   window.etfLang = k => { S.lang = k; const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); };
   const relist = () => { const l = $('etf-list'); if (l) l.innerHTML = listHtml(); };
   window.etfCat = k => { S.cat = k; S.sub = 'ALL'; relist(); };
