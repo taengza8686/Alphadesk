@@ -16,30 +16,30 @@
   function barsChart(o) {
     const b = o.bars[EXP] || o.bars.all, n = b.k.length;
     if (!n) return '<div class="text-slate-500 text-sm py-8 text-center">이 만기 구간에는 현재가 ±10% 안의 미결제약정이 없습니다.</div>';
-    const W = 900, H = 260, pl = 56, pr = 12, pt = 16, pb = 26, mid = pt + (H - pt - pb) / 2;
+    const W = 560, H = 330, pl = 52, pr = 10, pt = 16, pb = 26, mid = pt + (H - pt - pb) / 2;
     const lo = o.spot * 0.9, hi = o.spot * 1.1, x = k => pl + (k - lo) / (hi - lo) * (W - pl - pr);
     const mx = Math.max(...b.c, ...b.p.map(Math.abs), 1e-9), h = (H - pt - pb) / 2 - 4, y = v => mid - v / mx * h;
     const bw = Math.max(1.5, (W - pl - pr) / ((hi - lo) / o.step) - 1.2);
     let s = `<line x1="${pl}" x2="${W - pr}" y1="${mid}" y2="${mid}" stroke="#334155"/>`;
-    for (const f of [0.5, 1]) for (const sg of [1, -1]) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(sg * mx * f)}" y2="${y(sg * mx * f)}" stroke="${GRID}"/><text x="${pl - 6}" y="${y(sg * mx * f) + 3}" text-anchor="end" font-size="10" fill="#64748b">${bn(sg * mx * f, mx * f < 1 ? 2 : 1)}</text>`;
+    for (const f of [0.5, 1]) for (const sg of [1, -1]) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(sg * mx * f)}" y2="${y(sg * mx * f)}" stroke="${GRID}"/><text x="${pl - 6}" y="${y(sg * mx * f) + 3}" text-anchor="end" font-size="13" fill="#64748b">${bn(sg * mx * f, mx * f < 1 ? 2 : 1)}</text>`;
     b.k.forEach((k, i) => {
       if (b.c[i] > 0) s += `<rect x="${x(k) - bw / 2}" y="${y(b.c[i])}" width="${bw}" height="${mid - y(b.c[i])}" fill="${G}" rx="1"/>`;
       if (b.p[i] < 0) s += `<rect x="${x(k) - bw / 2}" y="${mid}" width="${bw}" height="${y(b.p[i]) - mid}" fill="${R}" rx="1"/>`;
     });
-    const vl = (k, dash, lab, anchor, yy) => isNum(k) && k > lo && k < hi ? `<line x1="${x(k)}" x2="${x(k)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3" ${dash ? 'stroke-dasharray="6 4"' : ''}/><text x="${x(k) + (anchor === 'end' ? -4 : 4)}" y="${yy}" text-anchor="${anchor}" font-size="10.5" fill="#cbd5e1">${lab}</text>` : '';
+    const vl = (k, dash, lab, anchor, yy) => isNum(k) && k > lo && k < hi ? `<line x1="${x(k)}" x2="${x(k)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3" ${dash ? 'stroke-dasharray="6 4"' : ''}/><text x="${x(k) + (anchor === 'end' ? -4 : 4)}" y="${yy}" text-anchor="${anchor}" font-size="13.5" fill="#cbd5e1">${lab}</text>` : '';
     s += vl(o.spot, 0, `현재 ${num(o.spot)}`, 'start', pt + 8) + vl(o.flip, 1, `전환 ${num(o.flip)}`, 'end', H - pb - 6);
-    for (let t = Math.ceil(lo / (o.step * 8)) * o.step * 8; t <= hi; t += o.step * 8) s += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${num(t)}</text>`;
+    for (let t = Math.ceil(lo / (o.step * 8)) * o.step * 8; t <= hi; t += o.step * 8) s += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" font-size="13" fill="#64748b">${num(t)}</text>`;
     CH.bars = { b, x, W, pl, pr, lo, hi };
     return `<svg id="gm-bars" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair">${s}<line id="gm-bars-x" y1="${pt}" y2="${H - pb}" stroke="#e2e8f0" stroke-dasharray="2 3" visibility="hidden"/></svg>`;
   }
 
   // ② 가격별 순감마 곡선
   function profChart(o) {
-    const P = o.profile, n = P.x.length, W = 900, H = 230, pl = 56, pr = 12, pt = 14, pb = 26;
+    const P = o.profile, n = P.x.length, W = 560, H = 330, pl = 52, pr = 12, pt = 14, pb = 26;
     const x = i => pl + i / (n - 1) * (W - pl - pr), mx = Math.max(...P.y.map(Math.abs), 1e-9) * 1.1;
     const y = v => pt + (H - pt - pb) / 2 - v / mx * (H - pt - pb) / 2;
     let s = '';
-    for (const v of [-mx / 1.1, 0, mx / 1.1]) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#334155' : GRID}"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v === 0 ? '0' : bn(v, 1)}</text>`;
+    for (const v of [-mx / 1.1, 0, mx / 1.1]) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#334155' : GRID}"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="13" fill="#64748b">${v === 0 ? '0' : bn(v, 1)}</text>`;
     // 부호가 같은 구간끼리 이어 그리고, 0선을 지나는 점을 양쪽 구간에 넣어 끊김 없이
     const runs = []; let cur = null;
     for (let i = 0; i < n; i++) { const sg = P.y[i] >= 0, pt0 = [x(i), y(P.y[i])];
@@ -49,9 +49,9 @@
     s += runs.map(r => `<polyline points="${r.pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${r.sg ? G : R}" stroke-width="2.2" stroke-linejoin="round"/>`).join('');
     const xi = v => pl + (v - P.x[0]) / (P.x[n - 1] - P.x[0]) * (W - pl - pr);
     const ci = P.x.reduce((bi, v, i) => Math.abs(v - o.spot) < Math.abs(P.x[bi] - o.spot) ? i : bi, 0);
-    s += `<line x1="${xi(o.spot)}" x2="${xi(o.spot)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3"/><circle cx="${xi(o.spot)}" cy="${y(P.y[ci])}" r="4.5" fill="${P.y[ci] >= 0 ? G : R}" stroke="#0f1623" stroke-width="2"/><text x="${xi(o.spot) + 7}" y="${y(P.y[ci]) - 8}" font-size="10.5" fill="#e2e8f0">현재 ${bn(P.y[ci], 1)}</text>`;
-    if (isNum(o.flip)) s += `<line x1="${xi(o.flip)}" x2="${xi(o.flip)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 4"/><text x="${xi(o.flip) - 4}" y="${H - pb - 6}" text-anchor="end" font-size="10.5" fill="#cbd5e1">전환 ${num(o.flip)}</text>`;
-    [-10, -5, 0, 5, 10].forEach(p => { const v = o.spot * (1 + p / 100); s += `<text x="${xi(v)}" y="${H - 8}" text-anchor="${p === -10 ? 'start' : p === 10 ? 'end' : 'middle'}" font-size="10" fill="#64748b">${num(v)}${p ? ` (${p > 0 ? '+' : ''}${p}%)` : ''}</text>`; });
+    s += `<line x1="${xi(o.spot)}" x2="${xi(o.spot)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3"/><circle cx="${xi(o.spot)}" cy="${y(P.y[ci])}" r="4.5" fill="${P.y[ci] >= 0 ? G : R}" stroke="#0f1623" stroke-width="2"/><text x="${xi(o.spot) + 7}" y="${y(P.y[ci]) - 8}" font-size="13.5" fill="#e2e8f0">현재 ${bn(P.y[ci], 1)}</text>`;
+    if (isNum(o.flip)) s += `<line x1="${xi(o.flip)}" x2="${xi(o.flip)}" y1="${pt}" y2="${H - pb}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 4"/><text x="${xi(o.flip) - 4}" y="${H - pb - 6}" text-anchor="end" font-size="13.5" fill="#cbd5e1">전환 ${num(o.flip)}</text>`;
+    [-10, -5, 0, 5, 10].forEach(p => { const v = o.spot * (1 + p / 100); s += `<text x="${xi(v)}" y="${H - 8}" text-anchor="${p === -10 ? 'start' : p === 10 ? 'end' : 'middle'}" font-size="13" fill="#64748b">${num(v)}${p ? ` (${p > 0 ? '+' : ''}${p}%)` : ''}</text>`; });
     CH.prof = { P, x, W, pl, pr, n, y };
     return `<svg id="gm-prof" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair">${s}<line id="gm-prof-x" y1="${pt}" y2="${H - pb}" stroke="#e2e8f0" stroke-dasharray="2 3" visibility="hidden"/><circle id="gm-prof-d" r="3.5" fill="#e2e8f0" visibility="hidden"/></svg>`;
   }
@@ -61,17 +61,17 @@
     const Hh = o.hist; if (!Hh || !Hh.d.length) return '';
     const N = Hh.d.length, n = Math.max(1, Math.min(N, Math.round(DAYS))), off = N - n;
     const d = Hh.d.slice(off), g = Hh.net.slice(off), px = Hh.spot.slice(off), fl = (Hh.flip || []).slice(off);
-    const W = 900, pl = 56, pr = 12, pt = 12, H1 = 130, gap = 10, H2 = 70, pb = 22, H = pt + H1 + gap + H2 + pb;
+    const W = 560, pl = 52, pr = 10, pt = 12, H1 = 190, gap = 10, H2 = 96, pb = 22, H = pt + H1 + gap + H2 + pb;
     const step = (W - pl - pr) / Math.max(n, 8), x = i => pl + step * (i + 0.5);
     const mx = Math.max(...g.map(v => Math.abs(v || 0)), 1e-9) * 1.1, y = v => pt + H1 / 2 - v / mx * H1 / 2;
-    let s = `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#334155"/><text x="${pl - 6}" y="${y(0) + 3}" text-anchor="end" font-size="10" fill="#64748b">0</text><text x="${pl - 6}" y="${y(mx / 1.1) + 3}" text-anchor="end" font-size="10" fill="#64748b">${bn(mx / 1.1, 1)}</text><text x="${pl - 6}" y="${y(-mx / 1.1) + 3}" text-anchor="end" font-size="10" fill="#64748b">${bn(-mx / 1.1, 1)}</text>`;
+    let s = `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#334155"/><text x="${pl - 6}" y="${y(0) + 3}" text-anchor="end" font-size="13" fill="#64748b">0</text><text x="${pl - 6}" y="${y(mx / 1.1) + 3}" text-anchor="end" font-size="13" fill="#64748b">${bn(mx / 1.1, 1)}</text><text x="${pl - 6}" y="${y(-mx / 1.1) + 3}" text-anchor="end" font-size="13" fill="#64748b">${bn(-mx / 1.1, 1)}</text>`;
     const bw = Math.max(2, Math.min(18, step * 0.7));
     g.forEach((v, i) => { if (isNum(v)) s += `<rect x="${x(i) - bw / 2}" y="${v >= 0 ? y(v) : y(0)}" width="${bw}" height="${Math.abs(y(v) - y(0))}" fill="${v >= 0 ? G : R}" rx="1"/>`; });
-    s += `<text x="${pl + 4}" y="${pt + 10}" font-size="10" fill="#94a3b8">순감마($bn / 1%)</text>`;
+    s += `<text x="${pl + 4}" y="${pt + 10}" font-size="13" fill="#94a3b8">순감마($bn / 1%)</text>`;
     const pv = [...px, ...fl].filter(isNum), plo = Math.min(...pv), phi = Math.max(...pv), y2 = v => pt + H1 + gap + (phi - v) / ((phi - plo) || 1) * H2;
     const line = (arr, c, dash) => { const pts = arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${y2(v).toFixed(1)}` : null).filter(Boolean); return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" ${dash ? 'stroke-dasharray="4 3"' : ''}/>` : pts.length ? `<circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="3" fill="${c}"/>` : ''; };
     s += line(px, B) + line(fl, INK, 1);
-    let lk = ''; d.forEach((dd, i) => { const k = n > 160 ? dd.slice(0, 4) : dd.slice(0, 7); if (k !== lk) s += `<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${n > 160 ? dd.slice(0, 4) : dd.slice(2, 7).replace('-', '.')}</text>`; lk = k; });
+    let lk = ''; d.forEach((dd, i) => { const k = n > 160 ? dd.slice(0, 4) : dd.slice(0, 7); if (k !== lk) s += `<text x="${x(i)}" y="${H - 6}" font-size="13" fill="#64748b">${n > 160 ? dd.slice(0, 4) : dd.slice(2, 7).replace('-', '.')}</text>`; lk = k; });
     CH.hist = { d, g, px, fl, x, step, W, pl, pr, n };
     return `<svg id="gm-hist" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair" style="touch-action:pan-y">${s}<line id="gm-hist-x" y1="${pt}" y2="${H - pb}" stroke="#e2e8f0" stroke-dasharray="2 3" visibility="hidden"/></svg>`;
   }
@@ -138,9 +138,11 @@
             <div><b class="text-slate-200">가정</b>: 딜러가 콜은 사고 풋은 판 상태라고 가정합니다(SqueezeMetrics 방식). 실제 포지션은 공개되지 않아 틀릴 수 있고, 미결제약정은 전날 기준이라 장중 0DTE 흐름은 반영되지 않습니다.</div>
           </div></details>
       </div>
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
       ${card('① 행사가별 감마 (현재가 ±10%)', `초록 = 콜(+), 빨강 = 풋(−) · 실선 = 현재가, 점선 = 감마 전환 가격 · 행사가 ${o.step}pt 단위로 묶음`, barsChart(o) + tip('gm-bars-tip'), `<div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${EXPS.map(([k, l]) => btn('exp', k, l, k === EXP)).join('')}</div>`)}
       ${card('② 지수가 움직이면 순감마는 어떻게 바뀌나', '지수가 가로축 가격으로 움직였다고 가정하고 다시 계산(변동성·만기는 고정) · 0선을 지나는 곳이 감마 전환 가격', profChart(o) + tip('gm-prof-tip'))}
       ${card('③ 순감마 추이', nH > 1 ? `위: 순감마 막대 · 아래: <span class="text-blue-400">지수</span>와 감마 전환 가격(점선) · 매일 빌드 때 한 점씩 쌓임(${nH}일치) · 차트 위에서 스크롤 ↓ 기간 늘리기 · ↑ 줄이기` : '과거 미결제약정은 무료로 구할 수 없어, 화면을 만든 날부터 매일 한 점씩 쌓입니다.', `<div id="gm-hist-box">${histChart(o)}</div>` + tip('gm-hist-tip'))}
+      </div>
       <div class="text-[11px] text-slate-500">데이터: Yahoo Finance 옵션 체인(미결제약정·호가) · 감마는 Black-Scholes로 직접 계산(IV는 옵션 가격으로 다시 구함) · ${(o.legs || []).map(l => `${esc(l.sym)} ${l.expiries}개 만기 · ${l.contracts.toLocaleString()}개 행사가 · OI ${l.oi.toLocaleString()}`).join(' / ')} · 금액 규모는 계산 방식(만기 범위·가정)에 따라 서비스마다 몇 배씩 다르게 나옵니다. <b>부호(+/−)·전환 가격·벽 위치와 이 화면 안에서의 변화</b> 위주로 보세요. 추정치이며 투자 판단의 근거로 단독 사용하지 마세요.</div>`;
     wire(o);
   };

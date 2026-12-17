@@ -1095,7 +1095,7 @@ async function ntRenderSectorTable(host) {
   host.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${sectors.map(s => `<button onclick="NT.tblSector='${s.id}'; renderNotes('table')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${s.id === NT.tblSector ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'}">${esc(s.title)}</button>`).join('')}</div>
     <span class="text-[11px] text-slate-500 flex items-center gap-2">각 기업의 가장 최근 분기 페이지 기준 ${methBtn('sectable')}</span></div>
-    <div id="nt-tb-body" class="overflow-x-auto"><div class="text-sm text-slate-500 py-8 text-center">불러오는 중…</div></div></div>`;
+    <div id="nt-tb-body" class="overflow-x-auto tbl-freeze"><div class="text-sm text-slate-500 py-8 text-center">불러오는 중…</div></div></div>`;
   const companies = []; const walk = id => ntKids(id).forEach(n => { if (ntTicker(n)) companies.push(n); else walk(n.id); }); walk(NT.tblSector);
   const latest = companies.map(c => ({ c, q: ntQuarterPages(c).find(x => x.k != null) })).filter(x => x.q);
   const sector = NT.tblSector;

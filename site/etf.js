@@ -169,14 +169,14 @@
     const subs = [...new Set(all.filter(x => S.cat === 'ALL' || x.cat === S.cat).map(x => x.sub))];
     const chip = (k, l, n) => `<button onclick="etfCat('${k}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${S.cat === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l} <span class="text-[10px] opacity-70">${n}</span></button>`;
     const rows = rowsFiltered();
-    const th = (k, l, right = true) => `<th onclick="etfSort('${k}')" class="sticky top-0 z-10 bg-[#0f1623] py-2.5 px-2 ${right ? 'text-right' : 'text-left'} cursor-pointer hover:text-white whitespace-nowrap ${k === 't' ? 'left-0 z-20' : ''}">${l}${S.sort === k ? (S.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+    const th = (k, l, right = true) => `<th onclick="etfSort('${k}')" class="etf-th py-2.5 px-2 ${right ? 'text-right' : 'text-left'} cursor-pointer hover:text-white whitespace-nowrap ${k === 't' ? 'etf-th-l' : ''}">${l}${S.sort === k ? (S.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
     let body = '', prev = null;
     rows.forEach(x => {
       const grp = `${x.cat} › ${x.sub}`;
       if (!S.sort && grp !== prev) { body += `<tr><td colspan="${8 + RCOL.length}" class="pt-4 pb-1.5 px-2 text-[11px] font-bold text-blue-300 tracking-wide">${esc(grp)}</td></tr>`; prev = grp; }
       const on = x.t === S.sel, isC = x.t === S.cmp;
       body += `<tr onclick="etfPick('${x.t}')" class="cursor-pointer border-b border-slate-800/60 ${on ? 'bg-blue-950/50' : 'hover:bg-slate-800/40'}">
-        <td class="sticky left-0 z-[5] py-1 px-2 whitespace-nowrap ${on ? 'bg-[#13203a]' : 'bg-[#0f1623]'}"><span class="font-bold ${on ? 'text-sky-300' : 'text-white'}">${x.t}</span>${isC ? ' <span class="text-[9px] text-amber-300 border border-amber-500/40 rounded px-1">비교</span>' : ''}</td>
+        <td class="sticky-col py-1 px-2 whitespace-nowrap${on ? ' sticky-hl' : ''}"><span class="font-bold ${on ? 'text-sky-300' : 'text-white'}">${x.t}</span>${isC ? ' <span class="text-[9px] text-amber-300 border border-amber-500/40 rounded px-1">비교</span>' : ''}</td>
         <td class="py-1 px-2 text-slate-300 max-w-[220px] truncate" title="${esc(x.name || '')}">${esc(x.tag || x.name || '')}</td>
         <td class="py-1 px-2 text-center"><span class="text-[10px] font-bold ${x.type === 'Active' ? 'text-amber-300' : 'text-sky-300'}">${x.type === 'Active' ? 'A' : 'P'}</span></td>
         <td class="py-1 px-2 text-right font-num text-slate-300">${fee(x.fee)}</td>
@@ -194,7 +194,7 @@
           <input id="etf-q" value="${esc(S.q)}" oninput="etfQ(this.value)" placeholder="티커·이름 검색" class="bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 w-36 focus:outline-none">
         </div></div>
       <div class="text-[11px] text-slate-500 mb-2">${rows.length}개 · 행을 누르면 위 차트와 정보가 그 ETF로 바뀝니다 · <span class="text-amber-300">vs</span> = 비교 대상으로 지정 · 열 제목을 누르면 정렬${S.sort ? ` · <button onclick="etfSort(null)" class="text-blue-300 hover:underline">분류별 보기로</button>` : ''}</div>
-      <div class="overflow-auto rounded-lg" style="max-height:calc(100vh - 210px)"><table class="w-full text-xs border-separate border-spacing-0"><thead class="text-slate-400"><tr class="[&>th]:border-b [&>th]:border-slate-700">${th('t', '티커', false)}${th('tag', '설명', false)}<th class="sticky top-0 z-10 bg-[#0f1623] py-2.5 px-2 text-center">P/A</th>${th('fee', '보수')}${th('aum', 'AUM')}${th('px', '가격')}${RCOL.map(([k, l]) => th(k, l)).join('')}${th('dd52', '52주 고점比')}<th class="sticky top-0 z-10 bg-[#0f1623]"></th></tr></thead><tbody>${body}</tbody></table></div>
+      <div class="overflow-auto rounded-lg" style="max-height:calc(100vh - 210px)"><table class="w-full text-xs border-separate border-spacing-0"><thead class="text-slate-400"><tr class="[&>th]:border-b [&>th]:border-slate-700">${th('t', '티커', false)}${th('tag', '설명', false)}<th class="etf-th py-2.5 px-2 text-center">P/A</th>${th('fee', '보수')}${th('aum', 'AUM')}${th('px', '가격')}${RCOL.map(([k, l]) => th(k, l)).join('')}${th('dd52', '52주 고점比')}<th class="etf-th"></th></tr></thead><tbody>${body}</tbody></table></div>
       <div class="text-[10px] text-slate-500 mt-1.5">표 안에서 스크롤하면 열 제목 줄과 티커 열이 고정됩니다</div>`);
   }
 

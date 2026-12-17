@@ -21,7 +21,7 @@
   function tsChart(o) {
     const st = CH[o.id] || (CH[o.id] = { n: o.n || o.d.length });
     const N = o.d.length, n = Math.max(o.minN || 10, Math.min(N, Math.round(st.n))), off = N - n;
-    const W = 900, H = o.H || 240, pl = 56, pr = o.series.some(s => s.axis === 'R') ? 56 : 14, pt = 12, pb = 24;
+    const W = o.W || 900, H = o.H || 240, pl = 56, pr = o.series.some(s => s.axis === 'R') ? 56 : 14, pt = 12, pb = 24;
     const sl = a => a.slice(off);
     const L = o.series.filter(s => s.axis !== 'R'), R = o.series.filter(s => s.axis === 'R');
     const rng = ss => { const v = ss.flatMap(s => sl(s.v)).concat((o.hlines || []).filter(h => (h.axis || 'L') === (ss === R ? 'R' : 'L')).map(h => h.y)).filter(isNum); if (!v.length) return [0, 1]; let lo = Math.min(...v), hi = Math.max(...v); if (lo === hi) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.06; return [lo - pad, hi + pad]; };
@@ -125,8 +125,8 @@
         ${card('직전 결산 대비 변화가 큰 종목', '공매도 비율 변화(%p) 절대값 기준', `<div class="overflow-x-auto"><table class="w-full text-xs">${thead}<tbody>${(S.movers || []).map(tr).join('')}</tbody></table></div>`)}
       </div>`;
     const H = S.hist;
-    mount('si-ch1', { id: 'si1', d: H.d, series: [{ v: H.ew, color: '#60a5fa', label: '동일가중', fmt: z => z.toFixed(2) + '%' }, { v: H.cw, color: '#fb923c', label: '시총가중', axis: 'R', fmt: z => z.toFixed(2) + '%' }], yFmt: z => z.toFixed(2) + '%', rFmt: z => z.toFixed(2) + '%', minN: 8, H: 300 });
-    mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, H: 300 });
+    mount('si-ch1', { id: 'si1', d: H.d, series: [{ v: H.ew, color: '#60a5fa', label: '동일가중', fmt: z => z.toFixed(2) + '%' }, { v: H.cw, color: '#fb923c', label: '시총가중', axis: 'R', fmt: z => z.toFixed(2) + '%' }], yFmt: z => z.toFixed(2) + '%', rFmt: z => z.toFixed(2) + '%', minN: 8, W: 600, H: 280 });
+    mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, W: 600, H: 280 });
   };
 
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델

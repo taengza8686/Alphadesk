@@ -20,13 +20,22 @@
   <script src="etf.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
-    tailwind.config = {
+    // 화면 테마: 기본 = B · Paper(흰색). 사이드바 '테마' 버튼으로 다크 전환(브라우저별 저장)
+    window.PAPER = (function () { try { return (localStorage.getItem('amTheme') || 'paper') !== 'dark'; } catch (e) { return true; } })();
+    const PAPER_COLORS = {"terminal":{"bg":"#f6f4ef","panel":"#ffffff","card":"#faf9f6","border":"#e4e0d6","hover":"#f1eee7"},"slate":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#e4e0d6","900":"#f3f1ec","950":"#ece9e2"},"gray":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#e4e0d6","900":"#f3f1ec","950":"#ece9e2"},"white":"#14181c","lime":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"emerald":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"green":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"teal":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"rose":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"red":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"amber":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"yellow":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"orange":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"blue":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"sky":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"indigo":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"cyan":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"violet":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"purple":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"fuchsia":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"},"pink":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"}};
+    tailwind.config = window.PAPER ? {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Pretendard Variable', 'Pretendard', 'sans-serif'], mono: ['Pretendard Variable', 'Pretendard', 'monospace'] }, colors: PAPER_COLORS } }
+    } : {
       darkMode: 'class',
       theme: { extend: {
         fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
         colors: { terminal: { bg: '#090d16', panel: '#0f1623', card: '#141d2e', border: '#1e293b', hover: '#1b263b' } }
       } }
     };
+    // 캔버스·위젯처럼 CSS로 못 바꾸는 곳에서 쓰는 색 변환
+    window.TC = (function () { const m = { '#090d16': '#f6f4ef', '#0f1623': '#ffffff', '#141d2e': '#faf9f6', '#1e293b': '#e4e0d6', '#334155': '#d0d7de', '#64748b': '#6e7781', '#94a3b8': '#57606a', '#cbd5e1': '#3d444d', '#e2e8f0': '#24292f', '#10b981': '#1a7f37', '#f43f5e': '#cf222e', '#f59e0b': '#9a6700', '#22d3ee': '#0969da', '#c084fc': '#8250df' };
+      return c => window.PAPER ? (m[String(c).toLowerCase()] || c) : c; })();
   </script>
   <style>
     /* 화면 제목·하위 탭 고정: 스크롤하면 아래 내용만 움직임 (모바일은 상단 헤더 높이만큼 아래에 고정) */
@@ -48,8 +57,15 @@
     ::-webkit-scrollbar-thumb:hover { background: #334155; }
     .sticky-col { position: sticky; left: 0; z-index: 5; background: #0f1623; box-shadow: 1px 0 0 #1e293b, 6px 0 8px -6px rgba(0,0,0,.6); }
     thead .sticky-col { background: #0b111c; z-index: 6; }
-    tr.zebra { background: rgba(30,41,59,.62); }
-    tr.zebra > .sticky-col { background: #162133; }
+    /* 모든 표: 2행마다 음영 (행 구분) */
+    :where(tbody > tr:nth-child(even)) { background-color: rgba(30,41,59,.55); }
+    :where(tbody > tr:nth-child(even)) > .sticky-col { background: #162133; }
+    /* 표 머리행 고정(틀 고정): 표 영역 안에서 스크롤 */
+    .tbl-freeze { overflow: auto !important; max-height: calc(100vh - 190px); }
+    .tbl-freeze thead th { position: sticky; top: 0; z-index: 7; background: #111a29; }
+    .tbl-freeze thead th.sticky-col { z-index: 9; left: 0; }
+    .etf-th { position: sticky; top: 0; z-index: 7; background: #111a29; }
+    .etf-th-l { left: 0; z-index: 9; }
     tr:hover > .sticky-col { background: #172033; }
     .sticky-col.sticky-hl { background: #121a2a; }
     .sidebar-item-active { background: rgba(37, 99, 235, 0.16); color: #60a5fa; border-left: 3px solid #3b82f6; }
@@ -57,6 +73,7 @@
     .sidebar-item-inactive:hover { background: rgba(30, 41, 59, 0.5); color: #f8fafc; }
     .derived-mark { color: #fbbf24; font-size: 9px; vertical-align: super; margin-left: 1px; cursor: help; }
   </style>
+  <script>if (window.PAPER) { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('paper'); document.write('<link rel="stylesheet" href="theme-paper.css">'); }</script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
@@ -121,6 +138,8 @@
         <button onclick="loadDataJson(true)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-colors">↻ 데이터 새로고침</button>
         <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium text-center transition-colors">TradingView ↗</a>
       </div>
+      <div class="flex items-center justify-between text-[11px]"><span class="text-slate-400">화면 테마</span>
+        <div class="flex rounded-lg border border-slate-700 overflow-hidden"><button onclick="setTheme('paper')" id="th-paper" class="px-2.5 py-1">☀ 흰색</button><button onclick="setTheme('dark')" id="th-dark" class="px-2.5 py-1">☾ 다크</button></div></div>
       <button onclick="openAddTickerModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 transition-colors">+ Russell 1000 밖 티커 차트 조회</button>
       <button onclick="openUniModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-emerald-900/60 text-[11px] text-emerald-300 transition-colors">+ 신규 유니버스 종목 추가<span id="uni-extra-count" class="text-slate-500"></span></button>
       <button onclick="openEtfUniModal()" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-sky-900/60 text-[11px] text-sky-300 transition-colors">+ 신규 ETF 유니버스 추가<span id="etf-uni-count" class="text-slate-500"></span></button>
@@ -382,7 +401,7 @@
           <div class="relative"><svg id="mac-chart" viewBox="0 0 900 300" preserveAspectRatio="none" class="w-full h-[300px]"></svg><div id="mac-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2 py-1 text-slate-200"></div></div>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
-          <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
+          <div class="overflow-x-auto tbl-freeze"><table class="w-full text-left text-xs whitespace-nowrap">
             <thead><tr class="bg-slate-900/90 border-b border-terminal-border text-[10px] text-slate-400 uppercase"><th class="sticky-col py-3 px-4">지표</th><th class="py-3 px-3 text-right">현재</th><th class="py-3 px-3 text-right">1D</th><th class="py-3 px-3 text-right">1W</th><th class="py-3 px-3 text-right">1M</th><th class="py-3 px-3 text-right">3M</th><th class="py-3 px-3 text-right">6M</th><th class="py-3 px-3 text-right">1Y</th><th class="py-3 px-3 text-right">YTD</th><th class="py-3 px-3 text-right">3Y</th><th class="py-3 px-4 text-right">기준일</th></tr></thead>
             <tbody id="mac-tbody" class="divide-y divide-slate-800/70"></tbody>
           </table></div>
@@ -407,7 +426,7 @@
           <div class="relative"><svg id="mi-chart" viewBox="0 0 900 300" preserveAspectRatio="none" class="w-full h-[300px]"></svg><div id="mi-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"></div></div>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
-          <div class="overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap">
+          <div class="overflow-x-auto tbl-freeze"><table class="w-full text-left text-xs whitespace-nowrap">
             <thead><tr class="bg-slate-900/90 border-b border-terminal-border text-[10px] text-slate-400 uppercase"><th class="sticky-col py-3 px-4">지표</th><th class="py-3 px-3 text-right">최신값</th><th class="py-3 px-3 text-right">전기 대비</th><th class="py-3 px-3 text-right">전년 대비</th><th class="py-3 px-3 text-right">직전 · 전기 대비</th><th class="py-3 px-3 text-right">직전 · 전년 대비</th><th class="py-3 px-3 text-right">기준 기간</th></tr></thead>
             <tbody id="mi-tbody" class="divide-y divide-slate-800/70"></tbody>
           </table></div>
@@ -458,7 +477,7 @@
 
         <div id="theme-summary-box" class="hidden bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
           <div class="px-5 py-3 border-b border-terminal-border text-xs text-slate-400"><span id="meth-themeSum"></span> 테마별 요약 — 현재 필터(검색·시총·대분류) 적용 · 수익률/멀티플은 <b class="text-slate-200">중앙값</b>, 시총은 합계 · 행을 누르면 구성종목 팝업(팝업 안에서 스크리너 종목 목록으로 이동 가능)</div>
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto tbl-freeze">
             <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
               <thead><tr class="bg-slate-900/90 border-b border-terminal-border text-[11px] text-slate-400 uppercase select-none" id="theme-summary-head"></tr></thead>
               <tbody id="theme-summary-tbody" class="divide-y divide-slate-800/70"></tbody>
@@ -467,7 +486,7 @@
         </div>
 
         <div id="stock-table-box" class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto tbl-freeze">
             <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
               <thead>
                 <tr class="bg-slate-900/90 border-b border-terminal-border text-[11px] text-slate-400 uppercase select-none">
@@ -787,7 +806,7 @@
           </div>
           <span id="fin-source-tag" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">SEC EDGAR XBRL</span>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto tbl-freeze">
           <table class="w-full text-left border-collapse whitespace-nowrap">
             <thead id="fin-thead"></thead>
             <tbody id="fin-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody>
@@ -1342,7 +1361,7 @@
       return;
     }
     new TradingView.widget(Object.assign({
-      autosize: true, symbol, interval: 'D', timezone: 'America/New_York', theme: 'dark', style: '1', locale: 'kr',
+      autosize: true, symbol, interval: 'D', timezone: 'America/New_York', theme: window.PAPER ? 'light' : 'dark', style: '1', locale: 'kr',
       toolbar_bg: '#0f1623', enable_publishing: false, hide_top_toolbar: false, hide_legend: false, save_image: false,
       container_id: containerId, studies: [...maTvStudies(), 'BB@tv-basicstudies', 'RSI@tv-basicstudies', 'MACD@tv-basicstudies'],
       studies_overrides: { 'moving average.ma.color': '#facc15', 'moving average.ma.linewidth': 1 }
@@ -2058,7 +2077,7 @@
     const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%';
     const sc = document.createElement('script');
     sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js'; sc.async = true;
-    sc.text = JSON.stringify({ width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true, colorTheme: 'dark', locale: 'kr', isTransparent: true });
+    sc.text = JSON.stringify({ width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true, colorTheme: window.PAPER ? 'light' : 'dark', locale: 'kr', isTransparent: true });
     wrap.appendChild(inner); wrap.appendChild(sc); c.appendChild(wrap);
   }
   function getGicsBadge(sector) {
@@ -2407,7 +2426,7 @@
     if (currentPage > totalPages) currentPage = totalPages;
     const start = (currentPage - 1) * pageSize;
     tbody.innerHTML = filtered.slice(start, start + pageSize).map((s, ri) => `
-      <tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="${ri % 2 ? 'zebra ' : ''}hover:bg-slate-800/60 cursor-pointer transition-colors">
+      <tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
         <td class="sticky-col py-1 px-4"><div class="flex items-center gap-1.5 whitespace-nowrap"><span class="font-mono font-bold text-white w-[46px] shrink-0">${esc(s.ticker)}</span><span class="text-[11px] text-slate-400 truncate max-w-[150px]" title="${esc(s.name)}">${esc(s.name)}</span><button onclick="event.stopPropagation();openCompanyDrawer('${esc(s.ticker)}')" title="기업 개요 보기" class="px-1 rounded bg-slate-800 border border-slate-700 text-[9px] leading-4 text-sky-300 hover:bg-sky-900/50 hover:border-sky-600 shrink-0">개요</button></div></td>
         <td class="py-1 px-3">${getGicsBadge(s.gicsSector)}</td>
         <td class="py-1 px-3" title="${esc([s.themeBasis, s.themeTags.length ? '보조: ' + s.themeTags.join(', ') : ''].filter(Boolean).join(' · '))}"><div class="whitespace-nowrap"><span class="text-[11px] text-indigo-200 font-semibold">${esc(s.theme || '-')}</span> <span class="text-[10px] text-slate-500">${esc(s.themeGroup || '')}${s.themeTags.length ? ' · +' + s.themeTags.length : ''}</span></div></td>
@@ -3588,7 +3607,7 @@
     canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const W = rect.width, H = rect.height;
-    ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = TC('#090d16'); ctx.fillRect(0, 0, W, H);
     ['readout-ohlc', 'readout-vol', 'readout-bb', 'readout-rsi', 'readout-macd', 'readout-src'].forEach(id => $(id).textContent = '-');
     if (!h || !h.d?.length) {
       empty.classList.remove('hidden');
@@ -3615,7 +3634,7 @@
     const plotW = W - padL - padR, barW = plotW / data.length;
     const toX = i => padL + i * barW + barW / 2, toPY = p => 14 + ((hiP - p) / (hiP - loP || 1)) * (priceH - 26);
     ctx.font = '10px JetBrains Mono'; ctx.textAlign = 'left';
-    niceTicks(loP, hiP, 6).forEach(v => { const y = toPY(v); ctx.strokeStyle = '#141d2e'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillStyle = '#64748b'; ctx.fillText(v.toLocaleString(), W - padR + 6, y + 3); });
+    niceTicks(loP, hiP, 6).forEach(v => { const y = toPY(v); ctx.strokeStyle = TC('#141d2e'); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillStyle = TC('#64748b'); ctx.fillText(v.toLocaleString(), W - padR + 6, y + 3); });
     ['bbUp', 'bbMid', 'bbLow'].forEach(k => {
       ctx.strokeStyle = k === 'bbMid' ? 'rgba(245,158,11,0.35)' : 'rgba(245,158,11,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); let st = false;
       data.forEach((d, i) => { if (d[k] === null) return; const x = toX(i), y = toPY(d[k]); if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); }); ctx.stroke();
@@ -3628,23 +3647,23 @@
       lastMa.forEach(m => { const t = `MA${m.n} ${isNum(m.v) ? m.v.toFixed(2) : '-'}`; ctx.fillStyle = m.c; ctx.fillText(t, lx, 10); lx += ctx.measureText(t).width + 12; }); }
     const cw = Math.max(1, barW * 0.65);
     data.forEach((d, i) => {
-      const x = toX(i), up = d.close >= d.open, col = up ? '#10b981' : '#f43f5e';
+      const x = toX(i), up = d.close >= d.open, col = up ? TC('#10b981') : TC('#f43f5e');
       ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, toPY(d.high)); ctx.lineTo(x, toPY(d.low)); ctx.stroke();
       const yO = toPY(d.open), yC = toPY(d.close); ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1, Math.abs(yC - yO)));
       const vTop = priceH + 4, vh = (d.volume / maxV) * (volH - 12);
       ctx.fillStyle = up ? 'rgba(16,185,129,0.45)' : 'rgba(244,63,94,0.45)'; ctx.fillRect(x - cw / 2, vTop + volH - 6 - vh, cw, vh);
     });
     const rsiTop = priceH + volH + 4, rsiY = v => rsiTop + ((100 - v) / 100) * (rsiH - 10);
-    ctx.strokeStyle = '#1e293b'; ctx.strokeRect(padL, rsiTop, plotW, rsiH - 6);
-    [70, 30].forEach(v => { ctx.strokeStyle = 'rgba(192,132,252,0.25)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(padL, rsiY(v)); ctx.lineTo(W - padR, rsiY(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#64748b'; ctx.fillText(String(v), W - padR + 6, rsiY(v) + 3); });
-    ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.3; ctx.beginPath(); let rs = false;
+    ctx.strokeStyle = TC('#1e293b'); ctx.strokeRect(padL, rsiTop, plotW, rsiH - 6);
+    [70, 30].forEach(v => { ctx.strokeStyle = 'rgba(192,132,252,0.25)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(padL, rsiY(v)); ctx.lineTo(W - padR, rsiY(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = TC('#64748b'); ctx.fillText(String(v), W - padR + 6, rsiY(v) + 3); });
+    ctx.strokeStyle = TC('#c084fc'); ctx.lineWidth = 1.3; ctx.beginPath(); let rs = false;
     data.forEach((d, i) => { if (d.rsi === null) return; const x = toX(i), y = rsiY(d.rsi); if (!rs) { ctx.moveTo(x, y); rs = true; } else ctx.lineTo(x, y); }); ctx.stroke();
     const macdTop = rsiTop + rsiH + 4, maxM = Math.max(...data.map(d => Math.max(Math.abs(d.macd), Math.abs(d.signal), Math.abs(d.hist))), 1e-6);
     const midY = macdTop + (macdH - 8) / 2, mY = v => midY - (v / maxM) * ((macdH - 14) / 2);
-    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1; ctx.strokeRect(padL, macdTop, plotW, macdH - 6);
+    ctx.strokeStyle = TC('#1e293b'); ctx.lineWidth = 1; ctx.strokeRect(padL, macdTop, plotW, macdH - 6);
     data.forEach((d, i) => { ctx.fillStyle = d.hist >= 0 ? 'rgba(34,211,238,0.35)' : 'rgba(244,63,94,0.35)'; const y = mY(d.hist); ctx.fillRect(toX(i) - cw / 2, Math.min(y, midY), cw, Math.abs(y - midY)); });
-    [['macd', '#22d3ee'], ['signal', '#f59e0b']].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); data.forEach((d, i) => { const x = toX(i), y = mY(d[k]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
-    ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
+    [['macd', TC('#22d3ee')], ['signal', TC('#f59e0b')]].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); data.forEach((d, i) => { const x = toX(i), y = mY(d[k]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
+    ctx.fillStyle = TC('#64748b'); ctx.textAlign = 'center';
     [0, Math.floor(data.length / 2), data.length - 1].forEach(i => ctx.fillText(data[i].date, Math.min(Math.max(toX(i), padL + 36), W - padR - 36), H - 2));
     const last = data[data.length - 1];
     $('readout-ohlc').textContent = `${last.date} · O ${last.open.toFixed(2)} H ${last.high.toFixed(2)} L ${last.low.toFixed(2)} C ${last.close.toFixed(2)}`;
@@ -3738,6 +3757,10 @@
       else alert(j.message || '제외 실패');
     } catch (e) { alert('네트워크 오류'); }
   }
+  function setTheme(t) { try { localStorage.setItem('amTheme', t); } catch (e) {} location.reload(); }
+  (function () { const on = 'bg-blue-600 text-white', off = 'text-slate-400 hover:text-white';
+    const p = document.getElementById('th-paper'), d = document.getElementById('th-dark');
+    if (p && d) { p.className += ' ' + (window.PAPER ? on : off); d.className += ' ' + (window.PAPER ? off : on); } })();
   // ── ETF 유니버스 (02-3) — 기본 목록(etf_universe.json) + 사이트에서 추가한 ETF(KV universe:etf) ──
   let ETF_EXTRA = [], ETF_LIST = null;
   async function loadEtfExtra() {
@@ -3939,7 +3962,7 @@
     const sc = document.createElement('script');
     sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js'; sc.async = true;
     sc.text = JSON.stringify({ exchanges: [], dataSource: heatSource, grouping: heatGroup, blockSize: 'market_cap_basic', blockColor: heatPeriod,
-      locale: 'kr', symbolUrl: '', colorTheme: 'dark', hasTopBar: true, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true,
+      locale: 'kr', symbolUrl: '', colorTheme: window.PAPER ? 'light' : 'dark', hasTopBar: true, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true,
       isMonoSize: false, width: '100%', height: '100%' });
     wrap.appendChild(inner); wrap.appendChild(sc); c.appendChild(wrap);
   }

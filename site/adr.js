@@ -14,24 +14,24 @@
   function chart(o, color) {
     const H0 = o.hist, n = Math.max(2, Math.min(H0.d.length, Math.round(DAYS)));
     const d = H0.d.slice(-n), a = H0.a20.slice(-n), dl = H0.daily.slice(-n), px = (H0.px || []).slice(-n);
-    const W = 900, pl = 48, pr = 14, H1 = 230, H2 = 90, gap = 8, pt = 10, pb = 22, H = pt + H1 + gap + H2 + pb;
+    const W = 640, pl = 48, pr = 14, H1 = 220, H2 = 84, gap = 8, pt = 10, pb = 22, H = pt + H1 + gap + H2 + pb;
     const x = i => pl + i * (W - pl - pr) / Math.max(1, n - 1);
     const av = [...a, 100, o.band.p10, o.band.p90].filter(isNum), lo = Math.min(...av) * 0.97, hi = Math.max(...av) * 1.03;
     const y = v => pt + (hi - v) / (hi - lo) * H1;
     const pv = px.filter(isNum), plo = Math.min(...pv), phi = Math.max(...pv), y2 = v => pt + H1 + gap + (phi - v) / ((phi - plo) || 1) * H2;
-    const hl = (v, c, dash, lab) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" ${dash ? 'stroke-dasharray="4 4"' : ''}/><text x="${W - pr - 2}" y="${y(v) - 3}" text-anchor="end" font-size="10" fill="${c}">${lab}</text>`;
+    const hl = (v, c, dash, lab) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" ${dash ? 'stroke-dasharray="4 4"' : ''}/><text x="${W - pr - 2}" y="${y(v) - 3}" text-anchor="end" font-size="11.5" fill="${c}">${lab}</text>`;
     const poly = (arr, f, c, w) => `<polyline points="${arr.map((v, i) => isNum(v) ? `${x(i).toFixed(1)},${f(v).toFixed(1)}` : null).filter(Boolean).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
-    const yt = [lo, (lo + hi) / 2, hi].map(v => `<text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v.toFixed(0)}</text>`).join('');
+    const yt = [lo, (lo + hi) / 2, hi].map(v => `<text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="11.5" fill="#64748b">${v.toFixed(0)}</text>`).join('');
     const step = n > 500 ? 'Y' : n > 130 ? 'Q' : 'M';
     const ticks = []; let lk = ''; d.forEach((dd, i) => { const m = +dd.slice(5, 7), k = step === 'Y' ? dd.slice(0, 4) : dd.slice(0, 7);
-      if (k !== lk && (step !== 'Q' || m % 3 === 1)) ticks.push(`<text x="${x(i)}" y="${H - 6}" font-size="10" fill="#64748b">${step === 'Y' ? dd.slice(0, 4) : dd.slice(2, 7).replace('-', '.')}</text>`); lk = k; });
+      if (k !== lk && (step !== 'Q' || m % 3 === 1)) ticks.push(`<text x="${x(i)}" y="${H - 6}" font-size="11.5" fill="#64748b">${step === 'Y' ? dd.slice(0, 4) : dd.slice(2, 7).replace('-', '.')}</text>`); lk = k; });
     const key = o._key;
     const hov = `<line id="adr-x-${key}" y1="${pt}" y2="${pt + H1 + gap + H2}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/><circle id="adr-d-${key}" r="3.5" fill="${color}" visibility="hidden"/><circle id="adr-p-${key}" r="3" fill="#e2e8f0" visibility="hidden"/><rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H1 + gap + H2}" fill="transparent"/>`;
     CH[key] = { n, off: H0.d.length - n, d, a, dl, px, x, y, y2, W, pl, pr };
     return `<svg id="adr-svg-${key}" viewBox="0 0 ${W} ${H}" class="w-full cursor-crosshair" style="touch-action:pan-y">
       ${yt}${hl(100, '#94a3b8', 0, '100 (상승=하락)')}${hl(o.band.p90, '#fb7185', 1, `과열 ${o.band.p90} (상위 10%)`)}${hl(o.band.p10, '#a3e635', 1, `침체 ${o.band.p10} (하위 10%)`)}
       ${poly(a, y, color, 1.8)}
-      ${pv.length ? `<line x1="${pl}" x2="${W - pr}" y1="${pt + H1 + gap / 2}" y2="${pt + H1 + gap / 2}" stroke="#1e293b"/>${poly(px, y2, '#e2e8f0', 1.2)}<text x="${pl + 4}" y="${pt + H1 + gap + 11}" font-size="10" fill="#94a3b8">지수 종가</text>` : ''}
+      ${pv.length ? `<line x1="${pl}" x2="${W - pr}" y1="${pt + H1 + gap / 2}" y2="${pt + H1 + gap / 2}" stroke="#1e293b"/>${poly(px, y2, '#e2e8f0', 1.2)}<text x="${pl + 4}" y="${pt + H1 + gap + 11}" font-size="11.5" fill="#94a3b8">지수 종가</text>` : ''}
       ${ticks.join('')}${hov}</svg>`;
   }
 
@@ -72,7 +72,7 @@
     const kpi = (l, v, sub, cls = 'text-white') => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-[11px] text-slate-400">${l}</div><div class="font-mono text-2xl font-bold mt-0.5 ${cls}">${v}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>`;
     return `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
       <div class="flex flex-wrap items-baseline justify-between gap-2"><div class="text-base font-bold text-white">${nm}</div><div class="text-[11px] text-slate-500">${esc(o.asOf)} 종가 기준 · 구성종목 ${o.used}/${o.members}개</div></div>
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3 2xl:grid-cols-5 gap-2 mt-3">
         ${kpi('20일 ADR (현재)', N.a20.toFixed(1) + '%', `<span class="${sc} font-semibold">${st}</span> · ${o.band.years}년 중 ${N.a20Pct}% 위치`, sc)}
         ${kpi('오늘 상승 / 하락', `<span class="text-lime-300">${N.adv}</span><span class="text-slate-600 text-lg"> / </span><span class="text-rose-300">${N.dec}</span>`, `일간 ADR ${isNum(N.daily) ? N.daily.toFixed(2) : '-'}${N.unch ? ` · 보합 ${N.unch}` : ''}`)}
         ${['m3', 'm6', 'y1'].map((k, i) => kpi(`최근 ${['3개월', '6개월', '1년'][i]} 평균`, o.avg[k].a20.toFixed(1) + '%', `20일 ADR 평균 · 일간 ADR 평균 ${o.avg[k].daily.toFixed(2)}`)).join('')}
@@ -90,7 +90,7 @@
     root.innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">ADR (상승·하락 비율)</h3>${typeof methBtn === 'function' ? methBtn('adr') : ''}</div><div class="flex items-center gap-2"><span id="adr-span" class="text-[11px] text-slate-500"></span><div class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${btns}</div></div></div>
         <div class="text-[12px] text-slate-400 mt-2"><b class="text-slate-200">20일 ADR</b> = 최근 20거래일 동안 오른 종목 수 합 ÷ 내린 종목 수 합 × 100. 100보다 크면 오른 종목이 더 많았다는 뜻입니다. 지수는 소수 대형주가 끌어올려도 오르지만 ADR은 <b>종목 전체의 체력(시장 폭)</b>을 보여줘서, 지수는 오르는데 ADR이 떨어지면 상승이 좁아지고 있다는 신호로 봅니다.</div></div>
-      ${block('spx')}${block('ndx')}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">${block('spx')}${block('ndx')}</div>
       <div class="text-[11px] text-slate-500">데이터: Yahoo Finance 종가 · 구성종목은 현재 명단(S&P 500: Wikipedia · Nasdaq-100: Nasdaq 공식 목록, 과거 편출입 미반영) · 과열/침체 기준은 이 화면 데이터 기간의 상·하위 10%로, 공식 기준이 아닙니다.</div>`;
     redrawCharts();
   };
