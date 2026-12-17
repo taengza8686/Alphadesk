@@ -22,7 +22,7 @@
   <script>
     // 화면 테마: 기본 = B · Paper(흰색). 사이드바 '테마' 버튼으로 다크 전환(브라우저별 저장)
     window.PAPER = (function () { try { return (localStorage.getItem('amTheme') || 'paper') !== 'dark'; } catch (e) { return true; } })();
-    const PAPER_COLORS = {"terminal":{"bg":"#f6f4ef","panel":"#ffffff","card":"#faf9f6","border":"#e4e0d6","hover":"#f1eee7"},"slate":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#e4e0d6","900":"#f3f1ec","950":"#ece9e2"},"gray":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#e4e0d6","900":"#f3f1ec","950":"#ece9e2"},"white":"#14181c","lime":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"emerald":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"green":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"teal":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"rose":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"red":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"amber":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"yellow":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"orange":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"blue":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"sky":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"indigo":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"cyan":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"violet":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"purple":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"fuchsia":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"},"pink":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"}};
+    const PAPER_COLORS = {"terminal":{"bg":"#eef4fa","panel":"#ffffff","card":"#f6faff","border":"#d5e3f0","hover":"#e6f0fa"},"slate":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#d5e3f0","900":"#ebf3fb","950":"#e1ecf7"},"gray":{"50":"#0f1419","100":"#1f2328","200":"#24292f","300":"#3d444d","400":"#57606a","500":"#6e7781","600":"#8c959f","700":"#d0d7de","800":"#d5e3f0","900":"#ebf3fb","950":"#e1ecf7"},"white":"#14181c","lime":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"emerald":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"green":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"teal":{"50":"#1a7f37","100":"#1a7f37","200":"#1a7f37","300":"#1a7f37","400":"#1a7f37","500":"#1a7f37","600":"#1a7f37","700":"#1a7f37","800":"#1a7f37","900":"#1a7f37","950":"#1a7f37"},"rose":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"red":{"50":"#cf222e","100":"#cf222e","200":"#cf222e","300":"#cf222e","400":"#cf222e","500":"#cf222e","600":"#cf222e","700":"#cf222e","800":"#cf222e","900":"#cf222e","950":"#cf222e"},"amber":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"yellow":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"orange":{"50":"#9a6700","100":"#9a6700","200":"#9a6700","300":"#9a6700","400":"#9a6700","500":"#9a6700","600":"#9a6700","700":"#9a6700","800":"#9a6700","900":"#9a6700","950":"#9a6700"},"blue":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"sky":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"indigo":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"cyan":{"50":"#0969da","100":"#0969da","200":"#0969da","300":"#0969da","400":"#0969da","500":"#0969da","600":"#0969da","700":"#0969da","800":"#0969da","900":"#0969da","950":"#0969da"},"violet":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"purple":{"50":"#8250df","100":"#8250df","200":"#8250df","300":"#8250df","400":"#8250df","500":"#8250df","600":"#8250df","700":"#8250df","800":"#8250df","900":"#8250df","950":"#8250df"},"fuchsia":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"},"pink":{"50":"#bf3989","100":"#bf3989","200":"#bf3989","300":"#bf3989","400":"#bf3989","500":"#bf3989","600":"#bf3989","700":"#bf3989","800":"#bf3989","900":"#bf3989","950":"#bf3989"}};
     tailwind.config = window.PAPER ? {
       darkMode: 'class',
       theme: { extend: { fontFamily: { sans: ['Pretendard Variable', 'Pretendard', 'sans-serif'], mono: ['Pretendard Variable', 'Pretendard', 'monospace'] }, colors: PAPER_COLORS } }
@@ -34,7 +34,7 @@
       } }
     };
     // 캔버스·위젯처럼 CSS로 못 바꾸는 곳에서 쓰는 색 변환
-    window.TC = (function () { const m = { '#090d16': '#f6f4ef', '#0f1623': '#ffffff', '#141d2e': '#faf9f6', '#1e293b': '#e4e0d6', '#334155': '#d0d7de', '#64748b': '#6e7781', '#94a3b8': '#57606a', '#cbd5e1': '#3d444d', '#e2e8f0': '#24292f', '#10b981': '#1a7f37', '#f43f5e': '#cf222e', '#f59e0b': '#9a6700', '#22d3ee': '#0969da', '#c084fc': '#8250df' };
+    window.TC = (function () { const m = { '#090d16': '#eef4fa', '#0f1623': '#ffffff', '#141d2e': '#f6faff', '#1e293b': '#d5e3f0', '#334155': '#d0d7de', '#64748b': '#6e7781', '#94a3b8': '#57606a', '#cbd5e1': '#3d444d', '#e2e8f0': '#24292f', '#10b981': '#1a7f37', '#f43f5e': '#cf222e', '#f59e0b': '#9a6700', '#22d3ee': '#0969da', '#c084fc': '#8250df' };
       return c => window.PAPER ? (m[String(c).toLowerCase()] || c) : c; })();
   </script>
   <style>
@@ -2235,22 +2235,45 @@
         : `<text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${ROT.tab === 'rrg' ? v.toFixed(1) : (v > 0 ? '+' : '') + v.toFixed(1)}</text>`; }).join('');
     const maxCap = Math.max(...list.map(t => t.cap || 0), 1);
     const far = [...list].sort((a, b) => Math.hypot(b.last[0] - cx, (b.last[1] - cy) * sx / sy) - Math.hypot(a.last[0] - cx, (a.last[1] - cy) * sx / sy));
-    const labelSet = new Set((list.length <= 25 ? list : far.slice(0, 14)).map(t => t.theme)); if (ROT.sel) labelSet.add(ROT.sel);
+    // 이름표: 25개 이하면 전부, 많으면 사분면별로 중심에서 가장 먼 3개씩(최대 12개) + 선택한 테마. 나머지는 마우스를 올리면 표시
+    const labelSet = new Set(list.length <= 25 ? list.map(t => t.theme) : ['IMP', 'LEAD', 'WEAK', 'LAG'].flatMap(k => far.filter(t => t.q === k && t.n >= 3).slice(0, 3).map(t => t.theme))); if (ROT.sel) labelSet.add(ROT.sel);
     const showTail = t => ROT.allTails || list.length <= 25 || ROT.sel === t.theme || (!ROT.sel && labelSet.has(t.theme));
     const draw = [...list].sort((a, b) => (a.theme === ROT.sel) - (b.theme === ROT.sel)).map(t => {   // 선택한 테마를 맨 위에
       const col = rotQInfo(t.q)[3], sel = ROT.sel === t.theme, dim = ROT.sel && !sel, small = t.n < 3;
       const P = t.pts.filter(p => isNum(p[0]) && isNum(p[1]));
       const tail = P.length > 1 && showTail(t) ? `<polyline points="${P.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="${sel ? 2.4 : 1.2}" opacity="${dim ? 0.08 : sel ? 0.95 : 0.45}"/>` + P.slice(0, -1).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${sel ? 2.2 : 1.4}" fill="${col}" opacity="${dim ? 0.08 : 0.5}"/>`).join('') : '';
       const r = 4 + 9 * Math.sqrt((t.cap || 0) / maxCap), L = t.last;
-      return `${tail}<g style="cursor:pointer" onclick="rotPick(${ROT_NAMES.indexOf(t.theme)},1)"><circle cx="${X(L[0])}" cy="${Y(L[1])}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${dim ? 0.12 : small ? 0.35 : 0.8}" stroke="${sel ? '#fff' : '#0f172a'}" stroke-width="${sel ? 2 : 1}">
-        <title>${esc(t.theme)} (${esc(t.group)}) · ${t.n}종목 · 시총 $${(t.cap || 0).toLocaleString()}B\n${rotQInfo(t.q)[1]}${t.pq && t.pq !== t.q ? ` ← 지난주 ${rotQInfo(t.pq)[1]}` : ''}\n1M ${isNum(t.r1M) ? t.r1M.toFixed(1) + '%' : '-'} · 3M ${isNum(t.r3M) ? t.r3M.toFixed(1) + '%' : '-'} · 50일선 위 ${t.breadth ?? '-'}%</title></circle>
-        ${labelSet.has(t.theme) && !dim ? `<text x="${X(L[0]) + r + 3}" y="${Y(L[1]) + 4}" font-size="11" fill="#e2e8f0" stroke="#0b1120" stroke-width="3" paint-order="stroke">${esc(t.theme)}</text>` : ''}</g>`;
+      return `${tail}<g class="rot-pt" data-i="${ROT_NAMES.indexOf(t.theme)}" style="cursor:pointer" onclick="rotPick(${ROT_NAMES.indexOf(t.theme)},1)"><circle cx="${X(L[0])}" cy="${Y(L[1])}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${dim ? 0.12 : small ? 0.35 : 0.8}" stroke="${sel ? '#fff' : '#0f172a'}" stroke-width="${sel ? 2 : 1}">
+        </circle>
+        </g>`;
+    }).join('');
+    // ---- 이름표(칩): 점 오른쪽 → 왼쪽 → 위아래로 밀어 겹치지 않는 자리를 찾고, 점에서 떨어지면 가는 선으로 연결
+    const tw = str => [...str].reduce((a, ch) => a + (/[\u3131-\uD79D]/.test(ch) ? 11.2 : /[A-Z]/.test(ch) ? 7.4 : 6.2), 0) + 12;
+    const boxes = [], hit = (b) => boxes.some(o => b.x < o.x + o.w + 2 && b.x + b.w + 2 > o.x && b.y < o.y + o.h + 2 && b.y + b.h + 2 > o.y);
+    const pts = list.map(t => { const r = 4 + 9 * Math.sqrt((t.cap || 0) / maxCap); return { x: X(t.last[0]), y: Y(t.last[1]), r }; });
+    const onDot = b => pts.some(q => q.x > b.x - q.r && q.x < b.x + b.w + q.r && q.y > b.y - q.r && q.y < b.y + b.h + q.r);
+    const lab = [...list].filter(t => labelSet.has(t.theme)).sort((a, b) => (b.cap || 0) - (a.cap || 0)).map(t => {
+      const r = 4 + 9 * Math.sqrt((t.cap || 0) / maxCap), px = X(t.last[0]), py = Y(t.last[1]), w = tw(t.theme), h = 17, col = rotQInfo(t.q)[3];
+      let best = null;
+      for (let k = 0; k <= 16 && !best; k++) for (const side of [1, -1]) for (const dir of k ? [-1, 1] : [0]) {
+        const b = { x: side > 0 ? px + r + 4 : px - r - 4 - w, y: py - h / 2 + dir * k * 9, w, h };
+        if (b.x < pl || b.x + w > W - pr || b.y < pt || b.y + h > H - pb) continue;
+        if (!hit(b) && (k > 0 || !onDot(b))) { best = b; break; }
+        if (best) break;
+      }
+      if (!best) best = { x: Math.min(W - pr - w, px + r + 4), y: py - h / 2, w, h };
+      boxes.push(best);
+      const ax = best.x > px ? best.x : best.x + w, ay = best.y + h / 2, moved = Math.abs(ay - py) > 3;
+      const dim = ROT.sel && ROT.sel !== t.theme;
+      return `<g class="rot-pt" data-i="${ROT_NAMES.indexOf(t.theme)}" style="cursor:pointer" onclick="rotPick(${ROT_NAMES.indexOf(t.theme)},1)" opacity="${dim ? 0.25 : 1}">${moved ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="${col}" stroke-width="1" opacity=".7"/>` : ''}
+        <rect x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="4" fill="#0f1623" fill-opacity=".92" stroke="${col}" stroke-width="${ROT.sel === t.theme ? 2 : 1.2}"/>
+        <text x="${(best.x + 6).toFixed(1)}" y="${(best.y + 12.2).toFixed(1)}" font-size="11" font-weight="600" fill="#e2e8f0">${esc(t.theme)}</text></g>`;
     }).join('');
     const axisX = ROT.tab === 'rrg' ? `상대강도 추세 → (100 = ${ROT.bench === 'spx' ? 'S&P 500' : SEC ? '11개 섹터 동일가중' : '유니버스 동일가중'}과 같음)` : `3개월 수익률 − 전체 ${NOUN} 중앙값 (%p) →`;
     const axisY = ROT.tab === 'rrg' ? '상대강도 모멘텀 ↑' : '최근 1개월 − 3개월÷3 (가속, %p) ↑';
     const svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full select-none">${qbg}
       <line x1="${X(cx)}" x2="${X(cx)}" y1="${pt}" y2="${H - pb}" stroke="#64748b" stroke-width="1"/><line x1="${pl}" x2="${W - pr}" y1="${Y(cy)}" y2="${Y(cy)}" stroke="#64748b" stroke-width="1"/>
-      ${ticks(cx, sx, true)}${ticks(cy, sy, false)}${draw}
+      ${ticks(cx, sx, true)}${ticks(cy, sy, false)}${draw}${lab}
       <text x="${W - pr}" y="${H - 4}" text-anchor="end" font-size="11" fill="#94a3b8">${axisX}</text>
       <text x="${X(cx) + 6}" y="${pt + 14}" font-size="11" fill="#94a3b8">${axisY}</text></svg>`;
     // ---- 선택한 테마 / 사분면 이동 / 사분면별 목록
@@ -2274,13 +2297,28 @@
       <div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex items-center gap-2"><div class="text-base font-bold text-white">${TITLE}</div>${methBtn(SEC ? 'secrot' : 'rotation')}</div>
         <div class="text-[11px] text-slate-500">${SEC ? `GICS 1단계 ${list.length}개 섹터 · 섹터 = SPDR 섹터 ETF(XLK·XLF 등, S&P 500 섹터 지수 추종) 종가 · 주간(금요일 종가) 기준 · 마지막 점 ${esc(D.asOf)}` : `02 '테마별 묶어보기'의 세부 테마 ${list.length}개 · 테마 = 구성종목 동일가중 지수 · 주간(금요일 종가) 기준 · 마지막 점 ${esc(D.asOf)}`}</div></div></div>
       ${ctrl}
-      <div class="grid grid-cols-1 xl:grid-cols-4 gap-4"><div class="xl:col-span-3">${svg}</div>
+      <div class="grid grid-cols-1 xl:grid-cols-4 gap-4"><div class="xl:col-span-3 relative rot-svgbox" onmousemove="rotHover(event,this)" onmouseleave="rotHover(null,this)">${svg}<div class="rot-tip absolute pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-200 shadow-xl z-10" style="display:none"></div></div>
         <div class="space-y-4">${selBox}${moveTable('🟢 좋아지는 이동', goodMoves, ROT.tab === 'rrg' ? '개선→주도, 부진→개선 (지난주 대비)' : '약세·반등→강세·가속, 약세·둔화→약세·반등')}${moveTable('🔴 나빠지는 이동', badMoves, ROT.tab === 'rrg' ? '주도→약화, 약화→부진 (지난주 대비)' : '강세·가속→강세·둔화, 강세·둔화→약세·둔화')}</div></div>
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">${quadList}</div>
       <div class="text-[10px] text-slate-500 leading-relaxed">${ROT.tab === 'rrg'
         ? `읽는 법: 보통 개선 → 주도 → 약화 → 부진 순서로 <b class="text-slate-400">시계 방향</b>으로 돕니다. 위치보다 <b class="text-slate-400">꼬리의 방향</b>이 중요합니다(부진에 있어도 오른쪽 위로 향하면 개선 중). 계산: 상대강도(${NOUN}÷벤치마크)의 10주 평균 대비 위치 = 가로축, 그 4주 변화 = 세로축, 전체 ${NOUN}를 같은 눈금으로 맞춰 100 중심으로 표시(1 = 1표준편차). RRG®와 같은 개념이지만 원래 계산식은 비공개라 자체 계산식이며 다른 RRG 화면과 점 위치는 다를 수 있습니다.`
         : `가로축: ${NOUN} 3개월(13주) 수익률이 전체 ${NOUN} 중앙값(${isNum(D.med3M) ? D.med3M.toFixed(1) + '%' : '-'})보다 몇 %p 높은지 · 세로축: 최근 1개월(4주) 수익률 − 3개월 수익률÷3(= 최근 한 달이 3개월 평균 속도보다 빠른지). 숫자가 그대로 수익률이라 직관적이지만 시장 전체 등락의 영향을 받습니다.`}
         · 사분면 이동이 다음 수익을 보장하지 않습니다.</div></div>`;
+  }
+  function rotHover(e, el) {
+    const tip = el?.querySelector('.rot-tip'); if (!tip) return;
+    const g = e && e.target.closest ? e.target.closest('.rot-pt') : null;
+    if (!g) { tip.style.display = 'none'; return; }
+    const t = (ROT.data?.themes || []).find(x => x.theme === ROT_NAMES[+g.dataset.i]); if (!t) return;
+    const key = ROT.tab === 'rrg' ? 'rrg_' + ROT.bench : 'ret', P = (t[key] || []).slice(-ROT.tail), L = P[P.length - 1], Pv = P[P.length - 2];
+    const q = rotQInfo(rotQuad(L)), pq = Pv ? rotQuad(Pv) : null, f = v => isNum(v) ? `<span class="${v >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</span>` : '-';
+    tip.innerHTML = `<div class="font-semibold text-white text-xs">${esc(t.theme)}</div><div class="text-slate-500">${esc(t.group || '')}${t.n ? ` · ${t.n}종목` : ''}</div>
+      <div class="mt-1"><b style="color:${q[3]}">${q[1]}</b>${pq && pq !== rotQuad(L) ? ` <span class="text-slate-500">← 지난주 ${rotQInfo(pq)[1]}</span>` : ''}</div>
+      <div class="font-num mt-0.5">1M ${f(t.r1M)} · 3M ${f(t.r3M)} · 50일선 위 ${t.breadth ?? '-'}%</div>
+      <div class="font-num text-slate-500">${ROT.tab === 'rrg' ? `상대강도 ${isNum(L?.[0]) ? L[0].toFixed(1) : '-'} · 모멘텀 ${isNum(L?.[1]) ? L[1].toFixed(1) : '-'}` : `가로 ${isNum(L?.[0]) ? L[0].toFixed(1) : '-'}%p · 세로 ${isNum(L?.[1]) ? L[1].toFixed(1) : '-'}%p`}</div>`;
+    tip.style.display = 'block';
+    const box = el.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(box.width - tw, x + (x > box.width / 2 ? -tw - 14 : 14))) + 'px'; tip.style.top = Math.max(0, Math.min(box.height - th, y - th / 2)) + 'px';
   }
   function rotDrill(theme) { switchTab('tab1', 'screener'); setTimeout(() => { $('theme-filter').value = 'ALL'; drillTheme(theme); }, 0); }
   // 테마 구성종목 팝업 (02-2에서 테마 선택 → '구성종목 보기')
