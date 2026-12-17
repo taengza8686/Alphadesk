@@ -1,0 +1,1149 @@
+{
+ "map": {
+  "ACWI": {
+   "cik": 1100663,
+   "seriesId": "S000021461",
+   "classId": "C000061364",
+   "symbol": "ACWI"
+  },
+  "VT": {
+   "cik": 857489,
+   "seriesId": "S000022482",
+   "classId": "C000065038",
+   "symbol": "VT"
+  },
+  "URTH": {
+   "cik": 930667,
+   "seriesId": "S000035395",
+   "classId": "C000108746",
+   "symbol": "URTH"
+  },
+  "IVV": {
+   "cik": 1100663,
+   "seriesId": "S000004310",
+   "classId": "C000012040",
+   "symbol": "IVV"
+  },
+  "SPY": null,
+  "VOO": {
+   "cik": 36405,
+   "seriesId": "S000002839",
+   "classId": "C000092055",
+   "symbol": "VOO"
+  },
+  "BBUS": {
+   "cik": 1485894,
+   "seriesId": "S000064872",
+   "classId": "C000209992",
+   "symbol": "BBUS"
+  },
+  "DIA": null,
+  "QQQ": {
+   "cik": 1067839,
+   "seriesId": "S000101292",
+   "classId": "C000271435",
+   "symbol": "QQQ"
+  },
+  "QQQM": {
+   "cik": 1378872,
+   "seriesId": "S000069448",
+   "classId": "C000221604",
+   "symbol": "QQQM"
+  },
+  "VTV": {
+   "cik": 36405,
+   "seriesId": "S000002840",
+   "classId": "C000007778",
+   "symbol": "VTV"
+  },
+  "VUG": {
+   "cik": 36405,
+   "seriesId": "S000002842",
+   "classId": "C000007786",
+   "symbol": "VUG"
+  },
+  "SDY": {
+   "cik": 1064642,
+   "seriesId": "S000006981",
+   "classId": "C000019034",
+   "symbol": "SDY"
+  },
+  "DVY": {
+   "cik": 1100663,
+   "seriesId": "S000004334",
+   "classId": "C000012064",
+   "symbol": "DVY"
+  },
+  "IWM": {
+   "cik": 1100663,
+   "seriesId": "S000004344",
+   "classId": "C000012074",
+   "symbol": "IWM"
+  },
+  "IWO": {
+   "cik": 1100663,
+   "seriesId": "S000004343",
+   "classId": "C000012073",
+   "symbol": "IWO"
+  },
+  "IWN": {
+   "cik": 1100663,
+   "seriesId": "S000004342",
+   "classId": "C000012072",
+   "symbol": "IWN"
+  },
+  "RSP": {
+   "cik": 1209466,
+   "seriesId": "S000060812",
+   "classId": "C000197628",
+   "symbol": "RSP"
+  },
+  "USMV": {
+   "cik": 1100663,
+   "seriesId": "S000031838",
+   "classId": "C000099141",
+   "symbol": "USMV"
+  },
+  "IWL": {
+   "cik": 1100663,
+   "seriesId": "S000026553",
+   "classId": "C000079752",
+   "symbol": "IWL"
+  },
+  "IWY": {
+   "cik": 1100663,
+   "seriesId": "S000026552",
+   "classId": "C000079751",
+   "symbol": "IWY"
+  },
+  "IWX": {
+   "cik": 1100663,
+   "seriesId": "S000026554",
+   "classId": "C000079753",
+   "symbol": "IWX"
+  },
+  "VGK": {
+   "cik": 857489,
+   "seriesId": "S000005787",
+   "classId": "C000015906",
+   "symbol": "VGK"
+  },
+  "EZU": {
+   "cik": 930667,
+   "seriesId": "S000004268",
+   "classId": "C000011972",
+   "symbol": "EZU"
+  },
+  "FEZ": {
+   "cik": 1168164,
+   "seriesId": "S000006392",
+   "classId": "C000017550",
+   "symbol": "FEZ"
+  },
+  "IEV": {
+   "cik": 1100663,
+   "seriesId": "S000004315",
+   "classId": "C000012045",
+   "symbol": "IEV"
+  },
+  "IEUS": {
+   "cik": 1100663,
+   "seriesId": "S000018145",
+   "classId": "C000050168",
+   "symbol": "IEUS"
+  },
+  "EWG": {
+   "cik": 930667,
+   "seriesId": "S000004269",
+   "classId": "C000011973",
+   "symbol": "EWG"
+  },
+  "EWQ": {
+   "cik": 930667,
+   "seriesId": "S000004267",
+   "classId": "C000011971",
+   "symbol": "EWQ"
+  },
+  "EWU": {
+   "cik": 1100663,
+   "seriesId": "S000046586",
+   "classId": "C000145378",
+   "symbol": "EWU"
+  },
+  "EWI": {
+   "cik": 930667,
+   "seriesId": "S000004248",
+   "classId": "C000011952",
+   "symbol": "EWI"
+  },
+  "EDEN": {
+   "cik": 1100663,
+   "seriesId": "S000035383",
+   "classId": "C000108733",
+   "symbol": "EDEN"
+  },
+  "EWD": {
+   "cik": 930667,
+   "seriesId": "S000004259",
+   "classId": "C000011963",
+   "symbol": "EWD"
+  },
+  "EWL": {
+   "cik": 930667,
+   "seriesId": "S000004260",
+   "classId": "C000011964",
+   "symbol": "EWL"
+  },
+  "EIRL": {
+   "cik": 1100663,
+   "seriesId": "S000028681",
+   "classId": "C000087779",
+   "symbol": "EIRL"
+  },
+  "EWP": {
+   "cik": 930667,
+   "seriesId": "S000004256",
+   "classId": "C000011960",
+   "symbol": "EWP"
+  },
+  "ENOR": {
+   "cik": 1100663,
+   "seriesId": "S000035389",
+   "classId": "C000108740",
+   "symbol": "ENOR"
+  },
+  "EWK": {
+   "cik": 930667,
+   "seriesId": "S000004263",
+   "classId": "C000011967",
+   "symbol": "EWK"
+  },
+  "EWO": {
+   "cik": 930667,
+   "seriesId": "S000004257",
+   "classId": "C000011961",
+   "symbol": "EWO"
+  },
+  "EWN": {
+   "cik": 930667,
+   "seriesId": "S000004252",
+   "classId": "C000011956",
+   "symbol": "EWN"
+  },
+  "EUFN": {
+   "cik": 1100663,
+   "seriesId": "S000027327",
+   "classId": "C000082529",
+   "symbol": "EUFN"
+  },
+  "HEDJ": {
+   "cik": 1350487,
+   "seriesId": "S000023597",
+   "classId": "C000069425",
+   "symbol": "HEDJ"
+  },
+  "EWJ": {
+   "cik": 930667,
+   "seriesId": "S000004249",
+   "classId": "C000011953",
+   "symbol": "EWJ"
+  },
+  "BBJP": {
+   "cik": 1485894,
+   "seriesId": "S000061995",
+   "classId": "C000200806",
+   "symbol": "BBJP"
+  },
+  "HEWJ": {
+   "cik": 1100663,
+   "seriesId": "S000043043",
+   "classId": "C000133234",
+   "symbol": "HEWJ"
+  },
+  "JPXN": {
+   "cik": 1100663,
+   "seriesId": "S000004337",
+   "classId": "C000012067",
+   "symbol": "JPXN"
+  },
+  "EWC": {
+   "cik": 930667,
+   "seriesId": "S000004265",
+   "classId": "C000011969",
+   "symbol": "EWC"
+  },
+  "BBCA": {
+   "cik": 1485894,
+   "seriesId": "S000061992",
+   "classId": "C000200803",
+   "symbol": "BBCA"
+  },
+  "EWA": {
+   "cik": 930667,
+   "seriesId": "S000004246",
+   "classId": "C000011950",
+   "symbol": "EWA"
+  },
+  "EWH": {
+   "cik": 930667,
+   "seriesId": "S000004247",
+   "classId": "C000011951",
+   "symbol": "EWH"
+  },
+  "EWS": {
+   "cik": 930667,
+   "seriesId": "S000004254",
+   "classId": "C000011958",
+   "symbol": "EWS"
+  },
+  "EIS": {
+   "cik": 930667,
+   "seriesId": "S000021462",
+   "classId": "C000061365",
+   "symbol": "EIS"
+  },
+  "ENZL": {
+   "cik": 1100663,
+   "seriesId": "S000028554",
+   "classId": "C000087424",
+   "symbol": "ENZL"
+  },
+  "IEMG": {
+   "cik": 930667,
+   "seriesId": "S000038923",
+   "classId": "C000119708",
+   "symbol": "IEMG"
+  },
+  "VWO": {
+   "cik": 857489,
+   "seriesId": "S000005786",
+   "classId": "C000015902",
+   "symbol": "VWO"
+  },
+  "SPEM": {
+   "cik": 1168164,
+   "seriesId": "S000014048",
+   "classId": "C000038347",
+   "symbol": "SPEM"
+  },
+  "SCHE": {
+   "cik": 1454889,
+   "seriesId": "S000026639",
+   "classId": "C000079986",
+   "symbol": "SCHE"
+  },
+  "PXH": {
+   "cik": 1378872,
+   "seriesId": "S000015263",
+   "classId": "C000041883",
+   "symbol": "PXH"
+  },
+  "EMXC": {
+   "cik": 930667,
+   "seriesId": "S000057835",
+   "classId": "C000186806",
+   "symbol": "EMXC"
+  },
+  "DFAE": {
+   "cik": 1816125,
+   "seriesId": "S000069434",
+   "classId": "C000221549",
+   "symbol": "DFAE"
+  },
+  "AVEM": {
+   "cik": 1710607,
+   "seriesId": "S000066454",
+   "classId": "C000214349",
+   "symbol": "AVEM"
+  },
+  "EEM": {
+   "cik": 930667,
+   "seriesId": "S000004266",
+   "classId": "C000011970",
+   "symbol": "EEM"
+  },
+  "MCHI": {
+   "cik": 1100663,
+   "seriesId": "S000031717",
+   "classId": "C000098688",
+   "symbol": "MCHI"
+  },
+  "ASHR": {
+   "cik": 1503123,
+   "seriesId": "S000040415",
+   "classId": "C000125568",
+   "symbol": "ASHR"
+  },
+  "FXI": {
+   "cik": 1100663,
+   "seriesId": "S000004364",
+   "classId": "C000012094",
+   "symbol": "FXI"
+  },
+  "CNXT": {
+   "cik": 1137360,
+   "seriesId": "S000044444",
+   "classId": "C000138289",
+   "symbol": "CNXT"
+  },
+  "KWEB": {
+   "cik": 1547576,
+   "seriesId": "S000041596",
+   "classId": "C000129136",
+   "symbol": "KWEB"
+  },
+  "CQQQ": {
+   "cik": 1378872,
+   "seriesId": "S000060828",
+   "classId": "C000197644",
+   "symbol": "CQQQ"
+  },
+  "EWT": {
+   "cik": 930667,
+   "seriesId": "S000004261",
+   "classId": "C000011965",
+   "symbol": "EWT"
+  },
+  "EWY": {
+   "cik": 930667,
+   "seriesId": "S000004258",
+   "classId": "C000011962",
+   "symbol": "EWY"
+  },
+  "INDA": {
+   "cik": 1100663,
+   "seriesId": "S000034702",
+   "classId": "C000106878",
+   "symbol": "INDA"
+  },
+  "EIDO": {
+   "cik": 1100663,
+   "seriesId": "S000028553",
+   "classId": "C000087423",
+   "symbol": "EIDO"
+  },
+  "EWM": {
+   "cik": 930667,
+   "seriesId": "S000004250",
+   "classId": "C000011954",
+   "symbol": "EWM"
+  },
+  "THD": {
+   "cik": 930667,
+   "seriesId": "S000018072",
+   "classId": "C000050068",
+   "symbol": "THD"
+  },
+  "VNM": {
+   "cik": 1137360,
+   "seriesId": "S000022905",
+   "classId": "C000066397",
+   "symbol": "VNM"
+  },
+  "AIA": {
+   "cik": 1100663,
+   "seriesId": "S000017778",
+   "classId": "C000049095",
+   "symbol": "AIA"
+  },
+  "ILF": {
+   "cik": 1100663,
+   "seriesId": "S000004348",
+   "classId": "C000012078",
+   "symbol": "ILF"
+  },
+  "EWZ": {
+   "cik": 930667,
+   "seriesId": "S000004264",
+   "classId": "C000011968",
+   "symbol": "EWZ"
+  },
+  "EWW": {
+   "cik": 930667,
+   "seriesId": "S000004251",
+   "classId": "C000011955",
+   "symbol": "EWW"
+  },
+  "ECH": {
+   "cik": 930667,
+   "seriesId": "S000018070",
+   "classId": "C000050066",
+   "symbol": "ECH"
+  },
+  "ARGT": {
+   "cik": 1432353,
+   "seriesId": "S000024772",
+   "classId": "C000073663",
+   "symbol": "ARGT"
+  },
+  "XLE": {
+   "cik": 1064641,
+   "seriesId": "S000006410",
+   "classId": "C000017596",
+   "symbol": "XLE"
+  },
+  "XOP": {
+   "cik": 1064642,
+   "seriesId": "S000012319",
+   "classId": "C000033535",
+   "symbol": "XOP"
+  },
+  "OIH": {
+   "cik": 1137360,
+   "seriesId": "S000034408",
+   "classId": "C000105866",
+   "symbol": "OIH"
+  },
+  "XES": {
+   "cik": 1064642,
+   "seriesId": "S000012334",
+   "classId": "C000033550",
+   "symbol": "XES"
+  },
+  "URNM": null,
+  "URA": {
+   "cik": 1432353,
+   "seriesId": "S000029442",
+   "classId": "C000090393",
+   "symbol": "URA"
+  },
+  "PBW": {
+   "cik": 1209466,
+   "seriesId": "S000003053",
+   "classId": "C000008320",
+   "symbol": "PBW"
+  },
+  "TAN": {
+   "cik": 1378872,
+   "seriesId": "S000060822",
+   "classId": "C000197638",
+   "symbol": "TAN"
+  },
+  "ICLN": {
+   "cik": 1100663,
+   "seriesId": "S000022498",
+   "classId": "C000065074",
+   "symbol": "ICLN"
+  },
+  "QCLN": {
+   "cik": 1329377,
+   "seriesId": "S000015169",
+   "classId": "C000041643",
+   "symbol": "QCLN"
+  },
+  "FCG": {
+   "cik": 1329377,
+   "seriesId": "S000017177",
+   "classId": "C000047627",
+   "symbol": "FCG"
+  },
+  "CRAK": {
+   "cik": 1137360,
+   "seriesId": "S000050231",
+   "classId": "C000158570",
+   "symbol": "CRAK"
+  },
+  "MLP": null,
+  "XLB": {
+   "cik": 1064641,
+   "seriesId": "S000006414",
+   "classId": "C000017600",
+   "symbol": "XLB"
+  },
+  "GDX": {
+   "cik": 1137360,
+   "seriesId": "S000009191",
+   "classId": "C000024980",
+   "symbol": "GDX"
+  },
+  "GDXJ": {
+   "cik": 1137360,
+   "seriesId": "S000026955",
+   "classId": "C000081187",
+   "symbol": "GDXJ"
+  },
+  "COPX": {
+   "cik": 1432353,
+   "seriesId": "S000028727",
+   "classId": "C000087858",
+   "symbol": "COPX"
+  },
+  "LIT": {
+   "cik": 1432353,
+   "seriesId": "S000029441",
+   "classId": "C000090392",
+   "symbol": "LIT"
+  },
+  "REMX": {
+   "cik": 1137360,
+   "seriesId": "S000030045",
+   "classId": "C000092114",
+   "symbol": "REMX"
+  },
+  "SLV": null,
+  "SLX": {
+   "cik": 1137360,
+   "seriesId": "S000013721",
+   "classId": "C000037682",
+   "symbol": "SLX"
+  },
+  "SIL": {
+   "cik": 1432353,
+   "seriesId": "S000028730",
+   "classId": "C000087861",
+   "symbol": "SIL"
+  },
+  "NLR": {
+   "cik": 1137360,
+   "seriesId": "S000018475",
+   "classId": "C000051121",
+   "symbol": "NLR"
+  },
+  "XME": {
+   "cik": 1064642,
+   "seriesId": "S000012333",
+   "classId": "C000033549",
+   "symbol": "XME"
+  },
+  "XLI": {
+   "cik": 1064641,
+   "seriesId": "S000006413",
+   "classId": "C000017599",
+   "symbol": "XLI"
+  },
+  "JETS": {
+   "cik": 1540305,
+   "seriesId": "S000048544",
+   "classId": "C000153068",
+   "symbol": "JETS"
+  },
+  "XAR": {
+   "cik": 1064642,
+   "seriesId": "S000012318",
+   "classId": "C000033534",
+   "symbol": "XAR"
+  },
+  "XTN": {
+   "cik": 1064642,
+   "seriesId": "S000012324",
+   "classId": "C000033540",
+   "symbol": "XTN"
+  },
+  "IYT": {
+   "cik": 1100663,
+   "seriesId": "S000004331",
+   "classId": "C000012061",
+   "symbol": "IYT"
+  },
+  "SHLD": {
+   "cik": 1432353,
+   "seriesId": "S000081193",
+   "classId": "C000243865",
+   "symbol": "SHLD"
+  },
+  "ITA": {
+   "cik": 1100663,
+   "seriesId": "S000009423",
+   "classId": "C000025777",
+   "symbol": "ITA"
+  },
+  "EVX": {
+   "cik": 1137360,
+   "seriesId": "S000013722",
+   "classId": "C000037683",
+   "symbol": "EVX"
+  },
+  "PHO": {
+   "cik": 1209466,
+   "seriesId": "S000003048",
+   "classId": "C000008315",
+   "symbol": "PHO"
+  },
+  "BOTZ": {
+   "cik": 1432353,
+   "seriesId": "S000054693",
+   "classId": "C000171853",
+   "symbol": "BOTZ"
+  },
+  "ROBO": {
+   "cik": 1452937,
+   "seriesId": "S000042659",
+   "classId": "C000131868",
+   "symbol": "ROBO"
+  },
+  "PAVE": {
+   "cik": 1432353,
+   "seriesId": "S000056509",
+   "classId": "C000178804",
+   "symbol": "PAVE"
+  },
+  "AIRR": {
+   "cik": 1552740,
+   "seriesId": "S000044209",
+   "classId": "C000137472",
+   "symbol": "AIRR"
+  },
+  "XLF": {
+   "cik": 1064641,
+   "seriesId": "S000006411",
+   "classId": "C000017597",
+   "symbol": "XLF"
+  },
+  "KBE": {
+   "cik": 1064642,
+   "seriesId": "S000006977",
+   "classId": "C000019030",
+   "symbol": "KBE"
+  },
+  "KRE": {
+   "cik": 1064642,
+   "seriesId": "S000012325",
+   "classId": "C000033541",
+   "symbol": "KRE"
+  },
+  "KIE": {
+   "cik": 1064642,
+   "seriesId": "S000006979",
+   "classId": "C000019032",
+   "symbol": "KIE"
+  },
+  "KCE": {
+   "cik": 1064642,
+   "seriesId": "S000006978",
+   "classId": "C000019031",
+   "symbol": "KCE"
+  },
+  "KBWB": {
+   "cik": 1378872,
+   "seriesId": "S000034530",
+   "classId": "C000106122",
+   "symbol": "KBWB"
+  },
+  "IYG": {
+   "cik": 1100663,
+   "seriesId": "S000004322",
+   "classId": "C000012052",
+   "symbol": "IYG"
+  },
+  "ALTY": {
+   "cik": 1432353,
+   "seriesId": "S000049563",
+   "classId": "C000156499",
+   "symbol": "ALTY"
+  },
+  "XLK": {
+   "cik": 1064641,
+   "seriesId": "S000006415",
+   "classId": "C000017601",
+   "symbol": "XLK"
+  },
+  "SOXX": {
+   "cik": 1100663,
+   "seriesId": "S000004354",
+   "classId": "C000012084",
+   "symbol": "SOXX"
+  },
+  "SMH": {
+   "cik": 1137360,
+   "seriesId": "S000034411",
+   "classId": "C000105869",
+   "symbol": "SMH"
+  },
+  "IGV": {
+   "cik": 1100663,
+   "seriesId": "S000004355",
+   "classId": "C000012085",
+   "symbol": "IGV"
+  },
+  "IGM": {
+   "cik": 1100663,
+   "seriesId": "S000004352",
+   "classId": "C000012082",
+   "symbol": "IGM"
+  },
+  "IGPT": {
+   "cik": 1209466,
+   "seriesId": "S000003033",
+   "classId": "C000008300",
+   "symbol": "IGPT"
+  },
+  "PRNT": {
+   "cik": 1579982,
+   "seriesId": "S000052298",
+   "classId": "C000164426",
+   "symbol": "PRNT"
+  },
+  "AIQ": {
+   "cik": 1432353,
+   "seriesId": "S000061326",
+   "classId": "C000198548",
+   "symbol": "AIQ"
+  },
+  "FINX": {
+   "cik": 1432353,
+   "seriesId": "S000054691",
+   "classId": "C000171851",
+   "symbol": "FINX"
+  },
+  "BLOK": {
+   "cik": 1633061,
+   "seriesId": "S000061158",
+   "classId": "C000198131",
+   "symbol": "BLOK"
+  },
+  "HACK": {
+   "cik": 1633061,
+   "seriesId": "S000082278",
+   "classId": "C000245564",
+   "symbol": "HACK"
+  },
+  "XSW": {
+   "cik": 1064642,
+   "seriesId": "S000012329",
+   "classId": "C000033545",
+   "symbol": "XSW"
+  },
+  "SKYY": {
+   "cik": 1364608,
+   "seriesId": "S000033237",
+   "classId": "C000102221",
+   "symbol": "SKYY"
+  },
+  "GGME": {
+   "cik": 1209466,
+   "seriesId": "S000003029",
+   "classId": "C000008296",
+   "symbol": "GGME"
+  },
+  "SHE": {
+   "cik": 1064642,
+   "seriesId": "S000053058",
+   "classId": "C000166946",
+   "symbol": "SHE"
+  },
+  "ARKK": {
+   "cik": 1579982,
+   "seriesId": "S000042977",
+   "classId": "C000133121",
+   "symbol": "ARKK"
+  },
+  "PTF": {
+   "cik": 1209466,
+   "seriesId": "S000013110",
+   "classId": "C000035326",
+   "symbol": "PTF"
+  },
+  "FOTO": null,
+  "LAZR": {
+   "cik": 1944285,
+   "seriesId": "S000105991",
+   "classId": "C000276806",
+   "symbol": "LAZR"
+  },
+  "XLC": {
+   "cik": 1064641,
+   "seriesId": "S000062095",
+   "classId": "C000201048",
+   "symbol": "XLC"
+  },
+  "HERO": {
+   "cik": 1432353,
+   "seriesId": "S000066518",
+   "classId": "C000214539",
+   "symbol": "HERO"
+  },
+  "NERD": {
+   "cik": 1683471,
+   "seriesId": "S000065293",
+   "classId": "C000211351",
+   "symbol": "NERD"
+  },
+  "IYZ": {
+   "cik": 1100663,
+   "seriesId": "S000004333",
+   "classId": "C000012063",
+   "symbol": "IYZ"
+  },
+  "MILN": {
+   "cik": 1432353,
+   "seriesId": "S000054163",
+   "classId": "C000170217",
+   "symbol": "MILN"
+  },
+  "SOCL": {
+   "cik": 1432353,
+   "seriesId": "S000034155",
+   "classId": "C000105277",
+   "symbol": "SOCL"
+  },
+  "XLY": {
+   "cik": 1064641,
+   "seriesId": "S000006408",
+   "classId": "C000017594",
+   "symbol": "XLY"
+  },
+  "KARS": {
+   "cik": 1547576,
+   "seriesId": "S000061165",
+   "classId": "C000198139",
+   "symbol": "KARS"
+  },
+  "ITB": {
+   "cik": 1100663,
+   "seriesId": "S000009415",
+   "classId": "C000025769",
+   "symbol": "ITB"
+  },
+  "IBUY": {
+   "cik": 1633061,
+   "seriesId": "S000052601",
+   "classId": "C000165126",
+   "symbol": "IBUY"
+  },
+  "BETZ": {
+   "cik": 1683471,
+   "seriesId": "S000068603",
+   "classId": "C000219509",
+   "symbol": "BETZ"
+  },
+  "XRT": {
+   "cik": 1064642,
+   "seriesId": "S000012322",
+   "classId": "C000033538",
+   "symbol": "XRT"
+  },
+  "DRIV": {
+   "cik": 1432353,
+   "seriesId": "S000061415",
+   "classId": "C000198888",
+   "symbol": "DRIV"
+  },
+  "PKB": {
+   "cik": 1209466,
+   "seriesId": "S000003040",
+   "classId": "C000008307",
+   "symbol": "PKB"
+  },
+  "IYC": {
+   "cik": 1100663,
+   "seriesId": "S000004320",
+   "classId": "C000012050",
+   "symbol": "IYC"
+  },
+  "BJK": null,
+  "XLV": {
+   "cik": 1064641,
+   "seriesId": "S000006412",
+   "classId": "C000017598",
+   "symbol": "XLV"
+  },
+  "PJP": {
+   "cik": 1209466,
+   "seriesId": "S000003031",
+   "classId": "C000008298",
+   "symbol": "PJP"
+  },
+  "XBI": {
+   "cik": 1064642,
+   "seriesId": "S000010018",
+   "classId": "C000027706",
+   "symbol": "XBI"
+  },
+  "IBB": {
+   "cik": 1100663,
+   "seriesId": "S000004350",
+   "classId": "C000012080",
+   "symbol": "IBB"
+  },
+  "XPH": {
+   "cik": 1064642,
+   "seriesId": "S000012321",
+   "classId": "C000033537",
+   "symbol": "XPH"
+  },
+  "XHE": {
+   "cik": 1064642,
+   "seriesId": "S000012330",
+   "classId": "C000033546",
+   "symbol": "XHE"
+  },
+  "PPH": {
+   "cik": 1137360,
+   "seriesId": "S000034409",
+   "classId": "C000105867",
+   "symbol": "PPH"
+  },
+  "IHF": {
+   "cik": 1100663,
+   "seriesId": "S000009418",
+   "classId": "C000025772",
+   "symbol": "IHF"
+  },
+  "IHI": {
+   "cik": 1100663,
+   "seriesId": "S000009419",
+   "classId": "C000025773",
+   "symbol": "IHI"
+  },
+  "XLP": {
+   "cik": 1064641,
+   "seriesId": "S000006409",
+   "classId": "C000017595",
+   "symbol": "XLP"
+  },
+  "MSOS": {
+   "cik": 1408970,
+   "seriesId": "S000066948",
+   "classId": "C000215439",
+   "symbol": "MSOS"
+  },
+  "YOLO": {
+   "cik": 1408970,
+   "seriesId": "S000065228",
+   "classId": "C000211119",
+   "symbol": "YOLO"
+  },
+  "MOO": {
+   "cik": 1137360,
+   "seriesId": "S000018474",
+   "classId": "C000051120",
+   "symbol": "MOO"
+  },
+  "XLU": {
+   "cik": 1064641,
+   "seriesId": "S000006416",
+   "classId": "C000017602",
+   "symbol": "XLU"
+  },
+  "SMOG": {
+   "cik": 1137360,
+   "seriesId": "S000016884",
+   "classId": "C000047031",
+   "symbol": "SMOG"
+  },
+  "XLRE": {
+   "cik": 1064641,
+   "seriesId": "S000051152",
+   "classId": "C000161049",
+   "symbol": "XLRE"
+  },
+  "SRVR": {
+   "cik": 1616668,
+   "seriesId": "S000061573",
+   "classId": "C000199434",
+   "symbol": "SRVR"
+  },
+  "GBLD": null,
+  "COWZ": {
+   "cik": 1616668,
+   "seriesId": "S000055466",
+   "classId": "C000174482",
+   "symbol": "COWZ"
+  },
+  "QUAL": {
+   "cik": 1100663,
+   "seriesId": "S000041444",
+   "classId": "C000128677",
+   "symbol": "QUAL"
+  },
+  "IJK": {
+   "cik": 1100663,
+   "seriesId": "S000004308",
+   "classId": "C000012038",
+   "symbol": "IJK"
+  },
+  "MGK": {
+   "cik": 52848,
+   "seriesId": "S000019700",
+   "classId": "C000055216",
+   "symbol": "MGK"
+  },
+  "MTUM": {
+   "cik": 1100663,
+   "seriesId": "S000040316",
+   "classId": "C000125223",
+   "symbol": "MTUM"
+  },
+  "DISK": {
+   "cik": 1944285,
+   "seriesId": "S000105990",
+   "classId": "C000276805",
+   "symbol": "DISK"
+  },
+  "GRID": {
+   "cik": 1364608,
+   "seriesId": "S000026919",
+   "classId": "C000081044",
+   "symbol": "GRID"
+  },
+  "ARKG": {
+   "cik": 1579982,
+   "seriesId": "S000042975",
+   "classId": "C000133119",
+   "symbol": "ARKG"
+  },
+  "ARKQ": {
+   "cik": 1579982,
+   "seriesId": "S000042976",
+   "classId": "C000133120",
+   "symbol": "ARKQ"
+  },
+  "SMHX": {
+   "cik": 1137360,
+   "seriesId": "S000086573",
+   "classId": "C000252161",
+   "symbol": "SMHX"
+  },
+  "ZAP": {
+   "cik": 1432353,
+   "seriesId": "S000089023",
+   "classId": "C000255445",
+   "symbol": "ZAP"
+  },
+  "IJH": {
+   "cik": 1100663,
+   "seriesId": "S000004307",
+   "classId": "C000012037",
+   "symbol": "IJH"
+  },
+  "IJJ": {
+   "cik": 1100663,
+   "seriesId": "S000004309",
+   "classId": "C000012039",
+   "symbol": "IJJ"
+  },
+  "XTL": {
+   "cik": 1064642,
+   "seriesId": "S000012323",
+   "classId": "C000033539",
+   "symbol": "XTL"
+  },
+  "UFO": {
+   "cik": 1727398,
+   "seriesId": "S000061584",
+   "classId": "C000199461",
+   "symbol": "UFO"
+  },
+  "CIBR": {
+   "cik": 1364608,
+   "seriesId": "S000050385",
+   "classId": "C000159087",
+   "symbol": "CIBR"
+  },
+  "NASA": {
+   "cik": 1944285,
+   "seriesId": "S000102192",
+   "classId": "C000272658",
+   "symbol": "NASA"
+  },
+  "LYTE": null
+ },
+ "IVV": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<edgarSubmission xmlns=\"http://www.sec.gov/edgar/ncen\" xmlns:com=\"http://www.sec.gov/edgar/common\">\n  <schemaVersion>X0505</schemaVersion>\n  <headerData>\n    <submissionType>N-CEN</submissionType>\n    <filerInfo>\n      <liveTestFlag>LIVE</liveTestFlag>\n      <filer>\n        <issuerCredentials>\n          <cik>0001100663</cik>\n          <ccc>XXXXXXXX</ccc>\n        </issuerCredentials>\n        <fileNumber>811-09729</fileNumber>\n      </filer>\n      <flags>\n        <overrideInternetFlag>false</overrideInternetFlag>\n        <confirmingCopyFlag>false</confirmingCopyFlag>\n      </flags>\n      <investmentCompanyType>N-1A</investmentCompanyType>\n    </filerInfo>\n    <seriesClass>\n      <reportSeriesClass>\n        <rptSeriesClassInfo>\n          <seriesId>S000055381</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000028677</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000068773</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000054185</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000064903</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000035389</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034700</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000035393</seriesId>\n          <includeAllClassesFlag>true</incl",
+ "ARKK": "  <seriesId>S000095346</seriesId>\n          <classInfo>\n            <classId>C000264065</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000042977</seriesId>\n          <classInfo>\n            <classId>C000133121</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000095344</seriesId>\n          <classInfo>\n            <classId>C000264063</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000042976</seriesId>\n          <classInfo>\n            <classId>C000133120</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000071318</seriesId>\n          <classInfo>\n            <classId>C000226276</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000095345</seriesId>\n          <classInfo>\n            <classId>C000264064</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000052299</seriesId>\n          <classInfo>\n            <classId>C000164427</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000042978</seriesId>\n          <classInfo>\n            <classId>C000133122</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000042975</seriesId>\n          <classInfo>\n            <classId>C000133119</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000095343</seriesId>\n          <classInfo>\n            <classId>C000264062</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000064752</seriesId>\n          <classInfo>\n            <classId>C000209702</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n      </reportSeriesClass>\n    </seriesClass>\n  </headerData>\n  <formData>\n    <generalInfo reportEndingPeriod=\"2026-07-31\" isReportPeriodLt12=\"N\"/>\n    <registrantInfo>\n      <registrantFullName>ARK ETF Trust</registrantFullName>\n      <investmentCompFileNo>811-22883</investmentCompFileNo>\n      <registrantCik>0001579982</registrantCik>\n      <registrantLei>2549000Z0EWMH3U0CQ16</registrantLei>\n      <registrantstreet1>200 Central Avenue</registrantstreet1>\n      <registrantstreet2>Suite 220</registrantstreet2>\n      <registrantcity>St. Petersburg</registrantcity>\n      <registrantzipCode>33701</registrantzipCode>\n      <registrantstate>US-FL</registrantstate>\n      <registrantcountry>US</registrantcountry>\n      <registrantphoneNumber>727-810-8160</registrantphoneNumber>\n      <websites>\n        <website webpage=\"http://ark-funds.com.\"/>\n      </websites>\n      <locationBooksRecords>\n        <locationBooksRecord>\n          <officeName>Milliman Financial Risk Management LLC</officeName>\n          <officeAddress1>71 South Wacker Drive</officeAddress1>\n          <officeAddress2>31st Floor</officeAddress2>\n          <officeCity>Chicago</officeCity>\n          <officeStateCountry officeCountry=\"US\" officeState=\"US-IL\"/>\n          <officeRecordsZipCode>60606</officeRecordsZipCode>\n          <officePhone>312-726-0677</officePhone>\n          <booksRecordsDesc>Records related to its function as Sub-Adviser.</booksRecordsDesc>\n        </locationBooksRecord>\n        <locationBooksRecord>\n          <officeName>ACA Global</officeName>\n          <officeAddress1>190 Middle Street</officeAddress1>\n          <officeAddress2>Suite 301</officeAddress2>\n       ",
+ "SMOG": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<edgarSubmission xmlns=\"http://www.sec.gov/edgar/ncen\" xmlns:com=\"http://www.sec.gov/edgar/common\">\n  <schemaVersion>X0505</schemaVersion>\n  <headerData>\n    <submissionType>N-CEN</submissionType>\n    <filerInfo>\n      <liveTestFlag>LIVE</liveTestFlag>\n      <filer>\n        <issuerCredentials>\n          <cik>0001137360</cik>\n          <ccc>XXXXXXXX</ccc>\n        </issuerCredentials>\n        <fileNumber>811-10325</fileNumber>\n      </filer>\n      <flags>\n        <overrideInternetFlag>false</overrideInternetFlag>\n        <confirmingCopyFlag>false</confirmingCopyFlag>\n      </flags>\n      <investmentCompanyType>N-1A</investmentCompanyType>\n    </filerInfo>\n    <seriesClass>\n      <reportSeriesClass>\n        <rptSeriesClassInfo>\n          <seriesId>S000013722</seriesId>\n          <classInfo>\n            <classId>C000037683</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000020425</seriesId>\n          <classInfo>\n            <classId>C000057274</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034406</seriesId>\n          <classInfo>\n            <classId>C000105864</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034409</seriesId>\n          <classInfo>\n            <classId>C000105867</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034410</seriesId>\n          <classInfo>\n            <classId>C000105868</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034411</seriesId>\n          <classInfo>\n            <classId>C000105869</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000036713</seriesId>\n          <classInfo>\n            <classId>C000112255</c",
+ "PKB": "SeriesClassInfo>\n          <seriesId>S000060793</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003040</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060791</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060807</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000011995</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003023</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060790</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003045</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000063395</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003027</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000013127</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003025</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060805</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060800</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003028</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060812</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060804</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060792</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000003024</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060806</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000013101</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000060811</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000013105</seriesId>\n          <includeAllClassesFlag>true</includeAllClasse",
+ "NERD": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<edgarSubmission xmlns:com=\"http://www.sec.gov/edgar/common\" xmlns=\"http://www.sec.gov/edgar/ncen\">\n  <schemaVersion>X0505</schemaVersion>\n  <headerData>\n    <submissionType>N-CEN</submissionType>\n    <filerInfo>\n      <liveTestFlag>LIVE</liveTestFlag>\n      <filer>\n        <issuerCredentials>\n          <cik>0001683471</cik>\n          <ccc>XXXXXXXX</ccc>\n        </issuerCredentials>\n      </filer>\n      <flags>\n        <overrideInternetFlag>false</overrideInternetFlag>\n        <confirmingCopyFlag>false</confirmingCopyFlag>\n      </flags>\n      <investmentCompanyType>N-1A</investmentCompanyType>\n    </filerInfo>\n    <seriesClass>\n      <reportSeriesClass>\n        <rptSeriesClassInfo>\n          <seriesId>S000066486</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000066484</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000066488</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000066485</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000066487</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070641</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070642</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000104537</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClass",
+ "XLK": "  <seriesId>S000006414</seriesId>\n          <classInfo>\n            <classId>C000017600</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000006415</seriesId>\n          <classInfo>\n            <classId>C000017601</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000006416</seriesId>\n          <classInfo>\n            <classId>C000017602</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000051152</seriesId>\n          <classInfo>\n            <classId>C000161049</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000062095</seriesId>\n          <classInfo>\n            <classId>C000201048</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n      </reportSeriesClass>\n    </seriesClass>\n  </headerData>\n  <formData>\n    <generalInfo reportEndingPeriod=\"2026-09-30\" isReportPeriodLt12=\"N\"/>\n    <registrantInfo>\n      <registrantFullName>SELECT SECTOR SPDR TRUST</registrantFullName>\n      <investmentCompFileNo>811-08837</investmentCompFileNo>\n      <registrantCik>0001064641</registrantCik>\n      <registrantLei>5493008JJKIPMEX3CO91</registrantLei>\n      <registrantstreet1>One Congress Street</registrantstreet1>\n      <registrantcity>Boston</registrantcity>\n      <registrantzipCode>02114</registrantzipCode>\n      <registrantstate>US-MA</registrantstate>\n      <registrantcountry>US</registrantcountry>\n      <registrantphoneNumber>1-866-787-2257</registrantphoneNumber>\n      <websites>\n        <website webpage=\"www.ssga.com\"/>\n      </websites>\n      <locationBooksRecords>\n        <locationBooksRecord>\n          <officeName>State Street Bank and Trust Company</officeName>\n          <officeAddress1>1 Congress Street</officeAddress1>\n          <officeAddress2>Suite 1</officeAddress2>\n          <officeCity>Boston</officeCity>\n          <officeStateCountry officeCountry=\"US\" officeState=\"US-MA\"/>\n          <officeRecordsZipCode>02114</officeRecordsZipCode>\n          <officePhone>617-786-3000</officePhone>\n          <booksRecordsDesc>Records related to its functions as custodian, sub-administrator, accounting agent and transfer agent</booksRecordsDesc>\n        </locationBooksRecord>\n      </locationBooksRecords>\n      <isRegistrantFirstFiling>N</isRegistrantFirstFiling>\n      <isRegistrantLastFiling>N</isRegistrantLastFiling>\n      <registrantFamilyInvComp isRegistrantFamilyInvComp=\"Y\" familyInvCompFullName=\"State Street Investment Management Funds\"/>\n      <registrantClassificationType>N-1A</registrantClassificationType>\n      <totalSeries>22</totalSeries>\n      <isSecuritiesActRegistration>Y</isSecuritiesActRegistration>\n      <directors>\n        <director>\n          <directorName>Allison Grant Williams</directorName>\n          <crdNumber>N/A</crdNumber>\n          <isDirectorInterestedPerson>N</isDirectorInterestedPerson>\n          <fileNumbers>\n            <fileNumberInfo fileNumber=\"N/A\"/>\n          </fileNumbers>\n        </director>\n        <director>\n          <directorName>Ashley T. Rabun</directorName>\n          <crdNumber>N/A</crdNumber>\n          <isDirectorInterestedPerson>N</isDirectorInterestedPerson>\n          <fileNumbers>\n            <fileNumberInfo fileNumber=\"811-21719\"/>\n          </fileNumbers>\n        </director>\n        <director>\n          <directorName>James E. Ross</directorName>\n          <crdNumber>004309272</crdNumber>\n          <isDirectorInterestedPerson>N</isDirectorInterestedPerson>\n          <fileNumbers>\n            <fileNumberInfo fileNumber=\"811-08839\"/>\n       ",
+ "DFAE": "SeriesClassInfo>\n          <seriesId>S000069433</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000069434</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070901</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070902</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070903</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070904</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070905</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000070906</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000073559</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000073560</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000073561</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000073562</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075030</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075148</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075149</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075150</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075151</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075152</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075153</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075154</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075155</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075156</seriesId>\n          <includeAllClassesFlag>true</includeAllClassesFlag>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075157</seriesId>\n          <includeAllClassesFlag>true</includeAllClasse",
+ "SMH": "  <seriesId>S000034410</seriesId>\n          <classInfo>\n            <classId>C000105868</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000034411</seriesId>\n          <classInfo>\n            <classId>C000105869</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000036713</seriesId>\n          <classInfo>\n            <classId>C000112255</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000049283</seriesId>\n          <classInfo>\n            <classId>C000155517</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000051241</seriesId>\n          <classInfo>\n            <classId>C000161562</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000054127</seriesId>\n          <classInfo>\n            <classId>C000170115</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000059742</seriesId>\n          <classInfo>\n            <classId>C000195523</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000062396</seriesId>\n          <classInfo>\n            <classId>C000202548</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000062930</seriesId>\n          <classInfo>\n            <classId>C000203937</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000063090</seriesId>\n          <classInfo>\n            <classId>C000204594</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000071092</seriesId>\n          <classInfo>\n            <classId>C000225680</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000071425</seriesId>\n          <classInfo>\n            <classId>C000226517</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000075715</seriesId>\n          <classInfo>\n            <classId>C000234997</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000077508</seriesId>\n          <classInfo>\n            <classId>C000237985</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000079664</seriesId>\n          <classInfo>\n            <classId>C000240884</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000082154</seriesId>\n          <classInfo>\n            <classId>C000245438</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000086573</seriesId>\n          <classInfo>\n            <classId>C000252161</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000091806</seriesId>\n          <classInfo>\n            <classId>C000259588</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000091807</seriesId>\n          <classInfo>\n            <classId>C000259589</classId>\n          </classInfo>\n        </rptSeriesClassInfo>\n        <rptSeriesClassInfo>\n          <seriesId>S000091808</seriesId>\n          <classInfo>\n            <classId>C000259590</classId>\n          </classInfo>\n       "
+}
