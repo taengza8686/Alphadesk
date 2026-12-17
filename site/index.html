@@ -48,6 +48,8 @@
     ::-webkit-scrollbar-thumb:hover { background: #334155; }
     .sticky-col { position: sticky; left: 0; z-index: 5; background: #0f1623; box-shadow: 1px 0 0 #1e293b, 6px 0 8px -6px rgba(0,0,0,.6); }
     thead .sticky-col { background: #0b111c; z-index: 6; }
+    tr.zebra { background: rgba(30,41,59,.62); }
+    tr.zebra > .sticky-col { background: #162133; }
     tr:hover > .sticky-col { background: #172033; }
     .sticky-col.sticky-hl { background: #121a2a; }
     .sidebar-item-active { background: rgba(37, 99, 235, 0.16); color: #60a5fa; border-left: 3px solid #3b82f6; }
@@ -671,9 +673,9 @@
       </div>
       <div id="pf-factor-box" class="bg-terminal-panel border border-terminal-border rounded-2xl p-5"></div>
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div class="xl:col-span-5 bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-4">
+        <div class="xl:col-span-5 bg-terminal-panel border border-terminal-border rounded-2xl p-5 flex flex-col gap-3">
           <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">편입 종목 및 비중 조절</h3><span id="port-count-badge" class="text-xs font-mono text-slate-400">0 종목</span></div>
-          <div id="portfolio-holdings-list" class="space-y-3 max-h-[440px] overflow-y-auto pr-1"></div>
+          <div id="portfolio-holdings-list" class="space-y-1.5 max-h-[520px] xl:max-h-none xl:h-0 xl:flex-1 xl:min-h-0 overflow-y-auto pr-1"></div>
         </div>
         <div class="xl:col-span-7 bg-terminal-panel border border-terminal-border rounded-2xl p-5 flex flex-col justify-between space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2407,20 +2409,20 @@
     const total = filtered.length, totalPages = Math.max(1, Math.ceil(total / pageSize));
     if (currentPage > totalPages) currentPage = totalPages;
     const start = (currentPage - 1) * pageSize;
-    tbody.innerHTML = filtered.slice(start, start + pageSize).map(s => `
-      <tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
-        <td class="sticky-col py-3 px-4"><div class="flex items-center gap-1.5"><span class="font-mono font-bold text-white">${esc(s.ticker)}</span><button onclick="event.stopPropagation();openCompanyDrawer('${esc(s.ticker)}')" title="기업 개요 보기" class="px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] text-sky-300 hover:bg-sky-900/50 hover:border-sky-600">개요</button></div><div class="text-[11px] text-slate-400 truncate max-w-[170px]">${esc(s.name)}</div></td>
-        <td class="py-3 px-3">${getGicsBadge(s.gicsSector)}</td>
-        <td class="py-3 px-3" title="${esc([s.themeBasis, s.themeTags.length ? '보조: ' + s.themeTags.join(', ') : ''].filter(Boolean).join(' · '))}"><div class="text-[11px] text-indigo-200 font-semibold">${esc(s.theme || '-')}</div><div class="text-[10px] text-slate-500">${esc(s.themeGroup || '')}${s.themeTags.length ? ' · +' + s.themeTags.length : ''}</div></td>
-        <td class="py-1 px-2">${intraSpark(INTRA?.paths?.[s.ticker] ? { path: INTRA.paths[s.ticker], n: 1, label: s.ticker } : null, 112, 30)}</td>
-        <td class="py-3 px-3 text-right font-num font-semibold text-white">${isNum(s.price) ? '$' + s.price.toFixed(2) : '-'}</td>
-        <td class="py-3 px-3 text-right">${fmtPctHtml(s.pctFromHigh, 1)}</td>
-        ${['r1D', 'r1W', 'r1M', 'r3M', 'r6M', 'r1Y', 'rYTD', 'r3Y'].map(k => `<td class="py-3 px-3 text-right">${fmtPctHtml(s[k])}</td>`).join('')}
-        <td class="py-3 px-3 text-right font-num text-slate-200" title="${esc(s.mktCapSource || '')}">${fmtUsdBig(s.mktCap)}</td>
-        <td class="py-3 px-3 text-right font-num text-slate-300">${fmtX(s.fwdPe)}</td>
-        <td class="py-3 px-3 text-right font-num text-slate-300">${fmtX(s.peTTM)}</td>
-        <td class="py-3 px-3 text-right font-num text-slate-300">${fmtX(s.evEbitda)}</td>
-        <td class="py-3 px-4 text-right font-num text-slate-400">${fmtVol(s.volume)}</td>
+    tbody.innerHTML = filtered.slice(start, start + pageSize).map((s, ri) => `
+      <tr onclick="openCompanyDrawer('${esc(s.ticker)}')" class="${ri % 2 ? 'zebra ' : ''}hover:bg-slate-800/60 cursor-pointer transition-colors">
+        <td class="sticky-col py-1 px-4"><div class="flex items-center gap-1.5 whitespace-nowrap"><span class="font-mono font-bold text-white w-[46px] shrink-0">${esc(s.ticker)}</span><span class="text-[11px] text-slate-400 truncate max-w-[150px]" title="${esc(s.name)}">${esc(s.name)}</span><button onclick="event.stopPropagation();openCompanyDrawer('${esc(s.ticker)}')" title="기업 개요 보기" class="px-1 rounded bg-slate-800 border border-slate-700 text-[9px] leading-4 text-sky-300 hover:bg-sky-900/50 hover:border-sky-600 shrink-0">개요</button></div></td>
+        <td class="py-1 px-3">${getGicsBadge(s.gicsSector)}</td>
+        <td class="py-1 px-3" title="${esc([s.themeBasis, s.themeTags.length ? '보조: ' + s.themeTags.join(', ') : ''].filter(Boolean).join(' · '))}"><div class="whitespace-nowrap"><span class="text-[11px] text-indigo-200 font-semibold">${esc(s.theme || '-')}</span> <span class="text-[10px] text-slate-500">${esc(s.themeGroup || '')}${s.themeTags.length ? ' · +' + s.themeTags.length : ''}</span></div></td>
+        <td class="py-0.5 px-2">${intraSpark(INTRA?.paths?.[s.ticker] ? { path: INTRA.paths[s.ticker], n: 1, label: s.ticker } : null, 96, 20)}</td>
+        <td class="py-1 px-3 text-right font-num font-semibold text-white">${isNum(s.price) ? '$' + s.price.toFixed(2) : '-'}</td>
+        <td class="py-1 px-3 text-right">${fmtPctHtml(s.pctFromHigh, 1)}</td>
+        ${['r1D', 'r1W', 'r1M', 'r3M', 'r6M', 'r1Y', 'rYTD', 'r3Y'].map(k => `<td class="py-1 px-3 text-right">${fmtPctHtml(s[k])}</td>`).join('')}
+        <td class="py-1 px-3 text-right font-num text-slate-200" title="${esc(s.mktCapSource || '')}">${fmtUsdBig(s.mktCap)}</td>
+        <td class="py-1 px-3 text-right font-num text-slate-300">${fmtX(s.fwdPe)}</td>
+        <td class="py-1 px-3 text-right font-num text-slate-300">${fmtX(s.peTTM)}</td>
+        <td class="py-1 px-3 text-right font-num text-slate-300">${fmtX(s.evEbitda)}</td>
+        <td class="py-1 px-4 text-right font-num text-slate-400">${fmtVol(s.volume)}</td>
       </tr>`).join('') || `<tr><td colspan="19" class="py-8 text-center text-slate-500">${DATA ? '조건에 맞는 종목이 없습니다' : '데이터를 불러오는 중입니다'}</td></tr>`;
     $('pagination-info').textContent = `총 ${total}개 종목 중 ${total ? start + 1 : 0}-${Math.min(start + pageSize, total)} 표시 · 종가 기준일 ${DATA?.meta?.priceAsOf || '-'}`;
     $('page-indicator').textContent = `${currentPage} / ${totalPages}`;
@@ -3218,11 +3220,11 @@
     const retMap = Object.fromEntries((res?.used || []).map(u => [u.h.ticker, u]));
     $('portfolio-holdings-list').innerHTML = [...modelPortfolio].sort((a, b) => a.ticker.localeCompare(b.ticker, 'en')).map(h => {   // 비중 조절 목록은 항상 알파벳 순
       const s = findStock(h.ticker), u = retMap[h.ticker];
-      return `<div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2">
-        <div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="font-mono font-bold text-white text-xs">${esc(h.ticker)}</span><span class="text-[11px] text-slate-400 truncate max-w-[130px]">${esc(s?.name || '')}</span></div>
-          <div class="flex items-center gap-2">${fmtPctHtml(u?.ret)}<button onclick="removePortfolioHolding('${esc(h.ticker)}')" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button></div></div>
-        <div class="flex items-center gap-3"><input type="range" min="0" max="50" step="0.5" value="${h.weight}" oninput="updatePortfolioHoldingWeight('${esc(h.ticker)}', this.value)" class="flex-1 accent-blue-500" />
-          <div class="flex items-center gap-1"><input type="number" min="0" max="100" step="0.5" value="${h.weight}" onchange="updatePortfolioHoldingWeight('${esc(h.ticker)}', this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right font-num text-xs text-white" /><span class="text-xs text-slate-400">%</span></div></div></div>`;
+      return `<div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <div class="w-[118px] shrink-0 min-w-0 leading-tight"><div class="font-mono font-bold text-white text-xs">${esc(h.ticker)}</div><div class="text-[10px] text-slate-500 truncate">${esc(s?.name || '')}</div></div>
+        <input type="range" min="0" max="50" step="0.5" value="${h.weight}" oninput="updatePortfolioHoldingWeight('${esc(h.ticker)}', this.value)" class="flex-1 min-w-[60px] accent-blue-500 h-1" />
+        <div class="flex items-center gap-0.5 shrink-0"><input type="number" min="0" max="100" step="0.5" value="${h.weight}" onchange="updatePortfolioHoldingWeight('${esc(h.ticker)}', this.value)" class="w-14 bg-slate-950 border border-slate-700 rounded-md px-1.5 py-0.5 text-right font-num text-xs text-white" /><span class="text-[11px] text-slate-400">%</span></div>
+        <div class="w-14 text-right text-xs shrink-0">${fmtPctHtml(u?.ret)}</div><button onclick="removePortfolioHolding('${esc(h.ticker)}')" class="text-slate-500 hover:text-rose-400 text-xs px-0.5 shrink-0">✕</button></div>`;
     }).join('') || '<div class="text-xs text-slate-500">편입 종목이 없습니다</div>';
 
     const used = [...(res?.used || [])].sort((a, b) => b.contrib - a.contrib);
@@ -3306,8 +3308,11 @@
         <div class="text-right"><div class="font-num text-lg font-bold text-white">${disp(lv)}</div><div class="text-[11px] ${isNum(ly0) ? (ly0 >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-slate-500'}">${esc(Q[li].label)} · YoY ${isNum(ly0) ? (ly0 >= 0 ? '+' : '') + ly0.toFixed(1) + (row.isPct ? '%p' : '%') : '-'}</div></div></div>
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3"><div class="flex flex-wrap gap-1.5">${chips}</div>
         <div id="fin-rng" class="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1"></div></div>
-      <div id="fin-svg" class="relative mt-2 select-none" style="touch-action:pan-y"></div>
-      <div class="flex flex-wrap gap-4 text-[11px] text-slate-400"><span><span class="inline-block w-3 h-3 rounded-sm align-middle mr-1" style="background:#10b981"></span>${esc(row.item.replace(/ \(.*\)$/, ''))} (${row.isPct ? '%' : row.isEps ? '$' : '$M'})</span><span><span class="inline-block w-4 h-0.5 align-middle mr-1" style="background:#60a5fa"></span>YoY ${row.isPct ? '%p' : '%'} (오른쪽 축)</span><span class="text-slate-500">보관 데이터 ${N}개 분기(약 ${yrs}년, ${esc(Q[0].label)}~) · SEC 공시가 나올 때마다 자동 추가</span></div>`;
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-2"><div>
+      <div id="fin-svg" class="relative select-none" style="touch-action:pan-y"></div>
+      <div class="flex flex-wrap gap-4 text-[11px] text-slate-400"><span><span class="inline-block w-3 h-3 rounded-sm align-middle mr-1" style="background:#10b981"></span>${esc(row.item.replace(/ \(.*\)$/, ''))} (${row.isPct ? '%' : row.isEps ? '$' : '$M'})</span><span><span class="inline-block w-4 h-0.5 align-middle mr-1" style="background:#60a5fa"></span>YoY ${row.isPct ? '%p' : '%'} (오른쪽 축)</span><span class="text-slate-500">보관 데이터 ${N}개 분기(약 ${yrs}년, ${esc(Q[0].label)}~) · SEC 공시가 나올 때마다 자동 추가</span></div></div>
+      <div><div class="flex items-baseline justify-between gap-2"><div class="text-[12px] font-semibold text-slate-300">주가 · 같은 기간 <span id="fin-px-t" class="text-sky-300"></span></div><div id="fin-px-stat" class="text-[11px] text-slate-400 font-num"></div></div>
+      <div id="fin-px" class="relative select-none mt-1" style="touch-action:pan-y"></div><div id="fin-px-note" class="text-[10px] text-slate-500 mt-1"></div></div></div>`;
     const sv = $('fin-svg');
     sv.addEventListener('wheel', e => { e.preventDefault(); const c = box._fc; if (!c) return; const n = c.Q.length;
       FIN_VIEW.n = Math.max(6, Math.min(n, Math.round((FIN_VIEW.n || 20) * (e.deltaY > 0 ? 1.18 : 1 / 1.18)))); drawFinSvg(); }, { passive: false });
@@ -3322,7 +3327,7 @@
     const rng = [[12, '3년'], [20, '5년'], [40, '10년'], [N, '전체']].filter(([n], i, a) => n <= N || i === a.length - 1).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
     $('fin-rng').innerHTML = rng.map(([n, l]) => `<button onclick="finRange(${n})" class="px-2 py-0.5 rounded text-[11px] font-semibold ${k === n ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
     const bv = V.slice(off).map(v => !isNum(v) ? null : row.isPct || row.isEps ? v : v / 1e6), yv0 = yoy.slice(off);
-    const W = 960, H = 290, pl = 62, pr = 56, pt = 18, pb = 40, cw = (W - pl - pr) / k;
+    const W = 640, H = 300, pl = 56, pr = 48, pt = 16, pb = 36, cw = (W - pl - pr) / k;
     const bvals = bv.filter(isNum); let bLo = Math.min(0, ...bvals), bHi = Math.max(0, ...bvals); if (bHi === bLo) bHi = bLo + 1; const bp = (bHi - bLo) * 0.1; if (bHi > 0) bHi += bp; if (bLo < 0) bLo -= bp;
     const yv = yv0.filter(isNum); let yLo = Math.min(0, ...yv), yHi = Math.max(0, ...yv); if (!yv.length) { yLo = -10; yHi = 10; } const yp = (yHi - yLo) * 0.15 || 5; yLo -= yp; yHi += yp;
     const by = v => pt + (1 - (v - bLo) / (bHi - bLo)) * (H - pt - pb), ly = v => pt + (1 - (v - yLo) / (yHi - yLo)) * (H - pt - pb);
@@ -3334,7 +3339,7 @@
     g += `<rect id="fin-hl" x="0" y="${pt}" width="${cw.toFixed(1)}" height="${H - pt - pb}" fill="#94a3b8" opacity="0"/>`;
     g += `<line x1="${pl}" x2="${W - pr}" y1="${by(0)}" y2="${by(0)}" stroke="#475569"/>`;
     if (yv.length) g += `<line x1="${pl}" x2="${W - pr}" y1="${ly(0)}" y2="${ly(0)}" stroke="#60a5fa" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
-    const step = Math.max(1, Math.ceil(k / 14));
+    const step = Math.max(1, Math.ceil(k / 9));
     bv.forEach((v, j) => { const i = off + j; const x = pl + j * cw + cw * 0.16, w = cw * 0.68;
       if (isNum(v)) { const y0 = by(0), y1 = by(v), last = i === N - 1, col = v < 0 ? '#f87171' : last ? '#34d399' : '#10b981';
         g += `<rect x="${x.toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="${k > 24 ? 1 : 2}" fill="${col}" fill-opacity="${last ? .95 : .7}"/>`; }
@@ -3347,6 +3352,46 @@
     yv0.forEach((v, j) => { if (isNum(v) && (k <= 12 || j === k - 1)) g += `<text x="${(pl + j * cw + cw / 2).toFixed(1)}" y="${(ly(v) - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#bfdbfe">${v >= 0 ? '+' : ''}${v.toFixed(1)}</text>`; });
     sv.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full">${g}</svg><div id="fin-tip" class="absolute pointer-events-none hidden bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-200 shadow-xl" style="display:none"></div>`;
     sv._geo = { W, pl, pr, cw, off, k };
+    drawFinPx();
+  }
+  // 05 우측: 같은 기간(차트에 보이는 첫 분기 시작 ~ 최근) 주가 · 분기 경계 점선은 왼쪽 막대와 같은 분기
+  function drawFinPx() {
+    const box = $('fin-chart'), c = box?._fc, el = $('fin-px'), sv = $('fin-svg'), G = sv?._geo; if (!c || !el || !G) return;
+    const t = $('deepdive-ticker-select').value; $('fin-px-t').textContent = t || '';
+    const h = HIST[t];
+    if (h === undefined) { el.innerHTML = '<div class="py-16 text-center text-slate-500 text-xs">주가 불러오는 중…</div>'; loadHist(t).then(() => { if ($('deepdive-ticker-select').value === t) drawFinPx(); }); return; }
+    if (!h?.d?.length) { el.innerHTML = '<div class="py-16 text-center text-slate-500 text-xs">주가 데이터가 없습니다</div>'; $('fin-px-stat').textContent = ''; return; }
+    const { Q } = c, off = G.off, k = G.k;
+    const qStart = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - 91); return x.toISOString().slice(0, 10); };
+    const want0 = qStart(Q[off].end), i0 = Math.max(0, h.d.findIndex(x => x >= want0));
+    const D = h.d.slice(i0), C = h.c.slice(i0); if (D.length < 2) { el.innerHTML = '<div class="py-16 text-center text-slate-500 text-xs">이 기간의 주가 데이터가 없습니다</div>'; return; }
+    const W = 640, H = 300, pl = 56, pr = 16, pt = 16, pb = 36;
+    const t0 = Date.parse(D[0]), t1 = Date.parse(D[D.length - 1]), X = d => pl + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
+    let lo = Math.min(...C), hi = Math.max(...C); const pad = (hi - lo) * 0.08 || hi * 0.02; lo -= pad; hi += pad;
+    const Y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+    const nice = (a, b, m0) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / m0 || 1))); const m = [1, 2, 2.5, 5, 10].find(m => (b - a) / (st * m) <= m0) * st; const o = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9; v += m) o.push(+v.toFixed(6)); return o; };
+    let g = '';
+    nice(lo, hi, 5).forEach(v => { g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#1e293b"/><text x="${pl - 6}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">$${v >= 100 ? v.toFixed(0) : v.toFixed(v >= 10 ? 1 : 2)}</text>`; });
+    const step = Math.max(1, Math.ceil(k / 9));
+    for (let i = off; i < Q.length; i++) { const e = Q[i].end; if (e < D[0] || e > D[D.length - 1]) continue; const x = X(e);
+      g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="#334155" stroke-dasharray="2 4"/>`;
+      if ((Q.length - 1 - i) % step === 0) g += `<text x="${x.toFixed(1)}" y="${H - pb + 14}" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(Q[i].label.replace('FY', ''))}</text>`; }
+    let path = ''; D.forEach((d, i) => { path += `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(C[i]).toFixed(1)}`; });
+    const up = C[C.length - 1] >= C[0], col = up ? '#34d399' : '#f87171';
+    g += `<defs><linearGradient id="fpx-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${path}L${X(D[D.length - 1]).toFixed(1)},${H - pb}L${pl},${H - pb}Z" fill="url(#fpx-g)"/><path d="${path}" fill="none" stroke="${col}" stroke-width="1.6"/>`;
+    g += `<line id="fpx-vl" y1="${pt}" y2="${H - pb}" stroke="#cbd5e1" stroke-opacity=".5" style="display:none"/><circle id="fpx-dot" r="3.5" fill="#0f1623" stroke="${col}" stroke-width="2" style="display:none"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full block">${g}</svg><div id="fpx-tip" class="absolute pointer-events-none bg-slate-950/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-200 shadow-xl" style="display:none;top:6px"></div>`;
+    const chg = (C[C.length - 1] / C[0] - 1) * 100;
+    $('fin-px-stat').innerHTML = `$${C[C.length - 1].toFixed(2)} <span class="${up ? 'text-emerald-400' : 'text-rose-400'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</span> <span class="text-slate-500">${D[0]} ~ ${D[D.length - 1]}</span>`;
+    $('fin-px-note').textContent = (h.d[0] > want0 ? `주가는 ${h.d[0]}부터 보관(최근 약 5년) — 그 이전 분기는 주가 없음 · ` : '') + '일별 종가(분할 반영·배당 미반영) · 점선 = 분기 말';
+    el.onmousemove = e => { const r = el.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width; if (sx < pl || sx > W - pr) return el.onmouseleave();
+      const tt = t0 + (sx - pl) / (W - pl - pr) * (t1 - t0); let lo2 = 0, hi2 = D.length - 1; while (lo2 < hi2) { const m = (lo2 + hi2) >> 1; if (Date.parse(D[m]) < tt) lo2 = m + 1; else hi2 = m; }
+      const i = lo2, x = X(D[i]), vl = $('fpx-vl'), dot = $('fpx-dot'), tip = $('fpx-tip');
+      vl.setAttribute('x1', x); vl.setAttribute('x2', x); vl.style.display = ''; dot.setAttribute('cx', x); dot.setAttribute('cy', Y(C[i])); dot.style.display = '';
+      const cc = (C[i] / C[0] - 1) * 100; tip.innerHTML = `<div class="font-semibold text-white">${D[i]}</div><div class="font-num text-sm text-white">$${C[i].toFixed(2)}</div><div class="font-num ${cc >= 0 ? 'text-emerald-400' : 'text-rose-400'}">기간 시작 대비 ${cc >= 0 ? '+' : ''}${cc.toFixed(1)}%</div>`;
+      tip.style.display = 'block'; const px = x * r.width / W, tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(r.width - tw, px + (px > r.width / 2 ? -tw - 12 : 12))) + 'px'; };
+    el.onmouseleave = () => { ['fpx-vl', 'fpx-dot', 'fpx-tip'].forEach(id => { const z = $(id); if (z) z.style.display = 'none'; }); };
+    el.onwheel = e => { e.preventDefault(); const n = c.Q.length; FIN_VIEW.n = Math.max(6, Math.min(n, Math.round((FIN_VIEW.n || 20) * (e.deltaY > 0 ? 1.18 : 1 / 1.18)))); drawFinSvg(); };
   }
   function finHover(e) {
     const box = $('fin-chart'), c = box?._fc, sv = $('fin-svg'), G = sv?._geo; if (!c || !G) return;

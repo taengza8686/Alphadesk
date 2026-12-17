@@ -176,15 +176,15 @@
       if (!S.sort && grp !== prev) { body += `<tr><td colspan="${8 + RCOL.length}" class="pt-4 pb-1.5 px-2 text-[11px] font-bold text-blue-300 tracking-wide">${esc(grp)}</td></tr>`; prev = grp; }
       const on = x.t === S.sel, isC = x.t === S.cmp;
       body += `<tr onclick="etfPick('${x.t}')" class="cursor-pointer border-b border-slate-800/60 ${on ? 'bg-blue-950/50' : 'hover:bg-slate-800/40'}">
-        <td class="sticky left-0 z-[5] py-2 px-2 whitespace-nowrap ${on ? 'bg-[#13203a]' : 'bg-[#0f1623]'}"><span class="font-bold ${on ? 'text-sky-300' : 'text-white'}">${x.t}</span>${isC ? ' <span class="text-[9px] text-amber-300 border border-amber-500/40 rounded px-1">비교</span>' : ''}</td>
-        <td class="py-2 px-2 text-slate-300 max-w-[220px] truncate" title="${esc(x.name || '')}">${esc(x.tag || x.name || '')}</td>
-        <td class="py-2 px-2 text-center"><span class="text-[10px] font-bold ${x.type === 'Active' ? 'text-amber-300' : 'text-sky-300'}">${x.type === 'Active' ? 'A' : 'P'}</span></td>
-        <td class="py-2 px-2 text-right font-num text-slate-300">${fee(x.fee)}</td>
-        <td class="py-2 px-2 text-right font-num text-slate-300">${aum(x.aum)}</td>
-        <td class="py-2 px-2 text-right font-num text-white">${isNum(x.px) ? x.px.toFixed(2) : '-'}</td>
-        ${RCOL.map(([k]) => `<td class="py-2 px-2 text-right font-num ${heat(x[k])}" style="${bgHeat(x[k])}">${pct(x[k])}</td>`).join('')}
-        <td class="py-2 px-2 text-right font-num ${heat(x.dd52)}">${pct(x.dd52)}</td>
-        <td class="py-2 px-1 text-center"><button onclick="event.stopPropagation();etfCmp('${x.t}')" title="비교 대상으로" class="text-[10px] text-slate-500 hover:text-amber-300">vs</button></td></tr>`;
+        <td class="sticky left-0 z-[5] py-1 px-2 whitespace-nowrap ${on ? 'bg-[#13203a]' : 'bg-[#0f1623]'}"><span class="font-bold ${on ? 'text-sky-300' : 'text-white'}">${x.t}</span>${isC ? ' <span class="text-[9px] text-amber-300 border border-amber-500/40 rounded px-1">비교</span>' : ''}</td>
+        <td class="py-1 px-2 text-slate-300 max-w-[220px] truncate" title="${esc(x.name || '')}">${esc(x.tag || x.name || '')}</td>
+        <td class="py-1 px-2 text-center"><span class="text-[10px] font-bold ${x.type === 'Active' ? 'text-amber-300' : 'text-sky-300'}">${x.type === 'Active' ? 'A' : 'P'}</span></td>
+        <td class="py-1 px-2 text-right font-num text-slate-300">${fee(x.fee)}</td>
+        <td class="py-1 px-2 text-right font-num text-slate-300">${aum(x.aum)}</td>
+        <td class="py-1 px-2 text-right font-num text-white">${isNum(x.px) ? x.px.toFixed(2) : '-'}</td>
+        ${RCOL.map(([k]) => `<td class="py-1 px-2 text-right font-num ${heat(x[k])}" style="${bgHeat(x[k])}">${pct(x[k])}</td>`).join('')}
+        <td class="py-1 px-2 text-right font-num ${heat(x.dd52)}">${pct(x.dd52)}</td>
+        <td class="py-1 px-1 text-center"><button onclick="event.stopPropagation();etfCmp('${x.t}')" title="비교 대상으로" class="text-[10px] text-slate-500 hover:text-amber-300">vs</button></td></tr>`;
     });
     return card(`<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div class="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${chip('ALL', '전체', all.length)}${[...CATS, ...[...new Set(all.map(x => x.cat))].filter(c => !CATS.includes(c))].map(c => chip(c, c, all.filter(x => x.cat === c).length)).join('')}</div>

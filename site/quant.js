@@ -113,8 +113,10 @@
         </div>
         ${howto(['<b class="text-slate-200">공매도 비율</b> = 종목별 공매도 잔고 ÷ 상장주식 수. 화면 값은 S&P 500 종목들의 단순평균(동일가중)으로, Rapach·Ringgenberg·Zhou(2016)가 쓴 방식입니다.', '이 논문은 1973~2014년 데이터로 시장 전체 공매도 잔고를 "가장 강력한 시장 수익률 예측 변수 중 하나"로 보고했습니다(높을수록 이후 수익률 낮음).', 'FINRA는 매달 두 번(15일 무렵·말일 무렵) 결산일 기준 잔고를 약 8영업일 뒤 공개합니다. 그래서 화면 값은 늘 2~3주 전 기준입니다.', '여기서는 2021년 6월 이후 데이터만 무료로 받을 수 있어, 논문처럼 장기 추세를 제거하지 않고 이 기간 안에서의 상대적 위치만 보여줍니다.'])}
       </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
       ${card('평균 공매도 비율 추이', `파란선 = 동일가중 · 주황선 = 시가총액 가중(오른쪽 축) · ${wheelNote}`, '<div id="si-ch1"></div>')}
       ${card('커버 일수(Days to Cover) 추이', '지금 공매도 물량을 평소 거래량으로 다 되사는 데 걸리는 날 수', '<div id="si-ch2"></div>')}
+      </div>
       ${card('이 기간 데이터로 본 관계', '결산일 공개 무렵부터 측정한 S&P 500 수익률 · 표본이 짧아 참고용', `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
           ${[['1개월 뒤', f1], ['3개월 뒤', f3]].map(([l, f]) => `<div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">${l} S&P 500 수익률</div>${f ? `<div class="mt-1 font-mono">공매도 높았던 때 <b class="${pctCls(f.high)}">${sgn(f.high, 2)}%</b> · 낮았던 때 <b class="${pctCls(f.low)}">${sgn(f.low, 2)}%</b></div><div class="text-[11px] text-slate-500 mt-0.5">상관 ${fx(f.corr, 3)} · ${f.n}회 (중앙값 기준으로 나눔)</div>` : '<div class="text-slate-500 mt-1">표본 부족</div>'}</div>`).join('')}</div>
         <div class="text-[11px] text-slate-500 mt-2">약 5년(결산일 ${S.nDates}회, 겹치는 구간 포함)이라 통계적으로 의미 있는 결론을 내기에는 짧습니다. 논문 결과(1973~2014)를 대신 검증하는 것이 아니라, 지금 수준을 최근 몇 년과 비교하는 용도입니다.</div>`)}
@@ -123,8 +125,8 @@
         ${card('직전 결산 대비 변화가 큰 종목', '공매도 비율 변화(%p) 절대값 기준', `<div class="overflow-x-auto"><table class="w-full text-xs">${thead}<tbody>${(S.movers || []).map(tr).join('')}</tbody></table></div>`)}
       </div>`;
     const H = S.hist;
-    mount('si-ch1', { id: 'si1', d: H.d, series: [{ v: H.ew, color: '#60a5fa', label: '동일가중', fmt: z => z.toFixed(2) + '%' }, { v: H.cw, color: '#fb923c', label: '시총가중', axis: 'R', fmt: z => z.toFixed(2) + '%' }], yFmt: z => z.toFixed(2) + '%', rFmt: z => z.toFixed(2) + '%', minN: 8, H: 220 });
-    mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, H: 180 });
+    mount('si-ch1', { id: 'si1', d: H.d, series: [{ v: H.ew, color: '#60a5fa', label: '동일가중', fmt: z => z.toFixed(2) + '%' }, { v: H.cw, color: '#fb923c', label: '시총가중', axis: 'R', fmt: z => z.toFixed(2) + '%' }], yFmt: z => z.toFixed(2) + '%', rFmt: z => z.toFixed(2) + '%', minN: 8, H: 300 });
+    mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, H: 300 });
   };
 
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
