@@ -25,7 +25,7 @@ OVERRIDE = {   # 설명 문구로 판정이 어려운 경우: 공시 기준 운�
     "DIA": "Passive", "SLV": "Passive",
 }
 BENCH = {"DIA": "Dow Jones Industrial Average", "SLV": "은 현물 가격 (LBMA Silver Price)"}
-YEARS = 10
+YEARS = 11   # 10년 수익률 계산용 여유분 포함
 
 
 def _ser(rec: dict) -> pd.Series:
@@ -181,19 +181,12 @@ def ncen_index_flags(tickers: list[str], sec, cache: Path, warn) -> dict[str, bo
     return out
 
 
-_IDX = re.compile(r"((?:[A-Z0-9][\w&®™.'’\-]*\s){1,12}Index)(?:SM|®|™)?")
 
 
 def classify(t: str, summary: str, ncen: bool | None = None) -> tuple[str, str | None, str]:
     s = summary or ""
+    # 지수 이름 자동 추출은 펀드 설명에 '종목 선정 모집단' 지수(예: S&P Total Market Index)가 섞여 오류가 커서 쓰지 않음.
     bench = None
-    for m in _IDX.finditer(s):
-        cand = m.group(1).strip()
-        if cand.split()[0] in ("The", "This", "Each", "Such", "Underlying", "An", "A") or len(cand.split()) < 2:
-            cand = " ".join(cand.split()[1:])
-        if len(cand.split()) >= 2 and not cand.lower().startswith(("underlying", "index")):
-            bench = cand
-            break
     src = "펀드 설명"
     if ncen is not None:
         typ, src = ("Passive" if ncen else "Active"), "SEC N-CEN"
@@ -220,7 +213,8 @@ def _ret(s: pd.Series, off) -> float | None:
         return None
     p0 = s[s.index <= st]
     if not len(p0):
-        return None
+        p0 = s.iloc[:1]   # 시작일이 첫 거래일 직전 며칠 이내
+
     return round((float(s.iloc[-1]) / float(p0.iloc[-1]) - 1) * 100, 2)
 
 

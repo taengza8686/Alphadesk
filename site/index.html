@@ -17,6 +17,7 @@
   <script src="gamma.js"></script>
   <script src="quant.js"></script>
   <script src="fedwatch.js"></script>
+  <script src="etf.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
@@ -500,6 +501,7 @@
           </div>
       <div data-sub="rotation" class="hidden space-y-5"><div id="rot-root" class="text-sm text-slate-500">불러오는 중…</div></div>
       <div data-sub="secrot" class="hidden space-y-5"><div id="srot-root" class="text-sm text-slate-500">불러오는 중…</div></div>
+      <div data-sub="etf" class="hidden space-y-5"><div id="etf-root" class="text-sm text-slate-500">불러오는 중…</div></div>
     </section>
 
     <!-- TAB 2 -->
@@ -1178,7 +1180,7 @@
   const NAV = [
     { id: 'tabH', no: '00', title: 'Market Analysis', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime'], ['timing', 'Trading Signal'], ['cta', 'Projected CTA Flows'], ['adr', 'ADR'], ['gamma', 'Market Gamma'], ['vrp', 'Variance Risk Premium'], ['shortint', 'Short Interest']] },
     { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
-    { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마·섹터 로테이션', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션'], ['secrot', '섹터 로테이션']] },
+    { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마·섹터 로테이션, ETF 모니터링', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션'], ['secrot', '섹터 로테이션'], ['etf', 'ETF Monitoring']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
     { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '모델 포트폴리오'], ['optimal', '최적 포트폴리오 탐색']] },
     { id: 'tab4', no: '05', title: '종목별 재무제표 및 뉴스' },
@@ -1243,7 +1245,7 @@
     window.scrollTo({ top: 0 });
     if (tabId === 'tabH') { if (cs === 'heatmap') renderHeatmap(); if (cs === 'overview') renderSpectrumOverview(); if (cs === 'fg') renderFearGreed(); if (cs === 'regime') { renderRegime(); if (typeof renderRegimeBar === 'function') renderRegimeBar(); } if (cs === 'vrp' && typeof renderVRP === 'function') renderVRP(); if (cs === 'shortint' && typeof renderShortInt === 'function') renderShortInt(); if (cs === 'cta' && typeof renderCTA === 'function') renderCTA(); if (cs === 'adr' && typeof renderADR === 'function') renderADR(); if (cs === 'gamma' && typeof renderGamma === 'function') renderGamma(); if (cs === 'timing') renderTimingPage(); }
     if (tabId === 'tab0') { if (cs === 'index') renderMarketIndexChart(); if (cs === 'overview') renderSummaryOverview(); if (cs === 'sector') renderSectorChart(); if (cs === 'macro') renderMacro(); if (cs === 'macroind') renderMacroInd(); if (cs === 'fedwatch') renderFedWatch(); if (cs === 'recession' && typeof renderRecession === 'function') renderRecession(); }
-    if (tabId === 'tab1') { if (cs === 'rotation') renderRotation('theme'); else if (cs === 'secrot') renderRotation('sector'); else renderOverviewTable(); }
+    if (tabId === 'tab1') { if (cs === 'rotation') renderRotation('theme'); else if (cs === 'secrot') renderRotation('sector'); else if (cs === 'etf') { if (typeof renderETF === 'function') renderETF(); } else renderOverviewTable(); }
     if (tabId === 'tab2') updateScatterView();
     if (tabId === 'tab3') { if (cs === 'custom') renderPortfolioSection(); if (cs === 'overview') renderPortfolioOverview(); if (cs === 'optimal') renderOptimal(); }
     if (tabId === 'tab4') renderDeepDiveSection();

@@ -2353,6 +2353,17 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"섹터 로테이션 계산 실패: {str(ex)[:120]}")
 
+    print("⑥-0e ETF Monitoring (02-3)")
+    etf_res = None
+    try:
+        import etf as _etf
+        _eu = json.loads((ROOT / "etf_universe.json").read_text())["etfs"]
+        etf_res = _etf.build(_eu, download_prices, out, CACHE, warn, dump, sec)
+        if etf_res:
+            dump(out / "etf.json", etf_res)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"ETF Monitoring 계산 실패: {str(ex)[:160]}")
+
     print("⑥-0b 실적 캘린더 (07 Earnings Calendar)")
     if fh_key:
         try:
@@ -2469,6 +2480,15 @@ def main() -> None:
                     dump(fp, d_)
             except Exception:  # noqa: BLE001
                 pass
+    if etf_res:   # ETF 설명 한국어(번역 결과는 캐시돼 처음 한 번만 호출)
+        try:
+            ko3 = tr.translate([x["summary"] for x in etf_res["items"] if x.get("summary")])
+            for x in etf_res["items"]:
+                if x.get("summary"):
+                    x["summaryKo"] = ko3.get(x["summary"])
+            dump(out / "etf.json", etf_res)
+        except Exception as ex:  # noqa: BLE001
+            warn(f"ETF 설명 번역 실패: {str(ex)[:120]}")
     tr.save()
     big_news = []
     for s_ in stocks[:15]:
