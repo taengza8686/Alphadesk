@@ -1,11 +1,21 @@
-import os, re, requests
-UA = {"User-Agent": os.environ.get("SEC_USER_AGENT", "research probe")}
-for cik, acc, sid in [(1137360, "000141036826128395", "S000034411"), (1579982, "000094040026039198", "S000042977")]:
-    x = requests.get(f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/primary_doc.xml", headers=UA, timeout=90).text
-    tags = sorted(set(t for t in re.findall(r"<([\w:]+)[ >]", x) if re.search(r"ndex|etf|Etf|ETF|seriesId|SeriesId|Series", t)))
-    print(cik, "tags:", tags)
-    pos = [m.start() for m in re.finditer(sid, x)]
-    print("positions", pos[:10])
-    for p in pos[1:4]:
-        seg = x[p - 300:p + 2500]
-        print("----", re.sub(r"\s+", " ", seg)[:2400])
+import json, os, sys, time
+from pathlib import Path
+sys.path.insert(0, ".")
+import build_data as bd
+import etf
+uni = json.loads(Path("etf_universe.json").read_text())["etfs"]
+out, cache = Path("/tmp/etf_out"), Path(".cache")
+sec = bd.SecClient(os.environ.get("SEC_USER_AGENT") or "AlphaDesk research@example.com")
+t0 = time.time()
+res = etf.build(uni, bd.download_prices, out, cache, bd.warn, bd.dump, sec)
+print("elapsed", round(time.time() - t0), "s")
+it = res["items"]
+print("asOf", res["asOf"])
+print("ACTIVE:", [(x["t"], x["typeSrc"]) for x in it if x["type"] == "Active"])
+print("SRC:", {s: sum(1 for x in it if x["typeSrc"] == s) for s in set(x["typeSrc"] for x in it)})
+print("BENCH:", [(x["t"], x["bench"]) for x in it if x.get("bench")][:60])
+print("NOPX:", [x["t"] for x in it if x.get("px") is None])
+for t in ["SPY", "SMH", "EWY", "ARKK", "SMOG", "PKB", "NERD", "FOTO", "LYTE", "URNM"]:
+    x = next(i for i in it if i["t"] == t)
+    print(t, x["type"], x["typeSrc"], x.get("bench"), x.get("fee"), x.get("aum"), x.get("asOf"), x.get("first"), x.get("r1Y"), x.get("r10Y"), (x.get("top") or [[None]])[0])
+json.dump([{k: x.get(k) for k in ("t", "type", "typeSrc", "bench", "fee", "aum", "asOf", "first", "r1D", "r1Y")} for x in it], open("research/out/etf_build_check.json", "w"), ensure_ascii=False, indent=0)
