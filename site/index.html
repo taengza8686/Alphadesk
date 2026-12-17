@@ -516,7 +516,6 @@
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-2"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Risk/Return 분포도</h1><span id="meth-scatter"></span></div>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">X축: 기간 수익률 · Y축: Beta(1년 일간수익률 회귀) / 연환산 변동성(해당 기간) / Fwd P/E — 모두 실측치, 값 없는 종목은 제외</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="scatter-benchmark" onchange="updateScatterView()" class="bg-terminal-card border border-terminal-border rounded-xl px-3 py-2 text-xs text-slate-200"></select>
@@ -752,7 +751,6 @@
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">종목별 재무제표 및 뉴스</h1>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">SEC 10-Q/10-K XBRL 원본 기반 회계연도 분기 재무제표 (GAAP) · 최근 10년(40분기) 보관 · 분기 라벨은 각 사 결산월 기준</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="flex items-center bg-terminal-card border border-terminal-border rounded-xl overflow-hidden">
@@ -814,7 +812,6 @@
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">주가 캔들차트 & 기술적 보조지표</h1>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">TradingView 실시간 차트 · 자체 캔들: 수집된 일별 OHLCV로 BB(20,2) · RSI(14, Wilder) · MACD(12,26,9) 계산</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="flex items-center bg-terminal-card border border-terminal-border rounded-xl overflow-hidden">
@@ -1249,7 +1246,7 @@
     const groups = SUBGROUP[tabId] || [['', n.subs.map(x => x[0])]];
     const row = groups.map(([g, ks], gi) => `${gi ? '<span class="shrink-0 w-px h-4 bg-slate-700 mx-1"></span>' : ''}${g ? `<span class="shrink-0 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">${esc(g)}</span>` : ''}${ks.filter(k => idx[k]).map(tab).join('')}`).join('');
     box.innerHTML = `<div class="flex flex-col gap-2">
-      <div><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">${esc(n.title)}</h1><span class="text-xs text-slate-500"><span class="font-mono">${n.no}-${curI}</span> · ${esc(curL)}</span></div>${n.desc ? `<p class="ph-desc text-xs sm:text-sm text-slate-400 mt-1">${esc(n.desc)}</p>` : ''}</div>
+      <div><div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">${esc(n.title)}</h1><span class="text-xs text-slate-500"><span class="font-mono">${n.no}-${curI}</span> · ${esc(curL)}</span></div></div>
       <div class="relative"><div id="subrow-${tabId}" class="flex items-center gap-5 overflow-x-auto border-b border-slate-800 pr-10" style="scrollbar-width:none" onscroll="subFade('${tabId}')">${row}</div>
         <button id="subfade-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:240,behavior:'smooth'})" class="hidden absolute right-0 top-0 bottom-px w-12 flex items-center justify-end text-slate-300 hover:text-white" style="background:linear-gradient(90deg,rgba(9,13,22,0),#090d16 60%)" title="더 보기">›</button>
         <button id="subfadeL-${tabId}" onclick="document.getElementById('subrow-${tabId}').scrollBy({left:-240,behavior:'smooth'})" class="hidden absolute left-0 top-0 bottom-px w-12 flex items-center justify-start text-slate-300 hover:text-white" style="background:linear-gradient(270deg,rgba(9,13,22,0),#090d16 60%)" title="앞쪽 보기">‹</button></div></div>`;
