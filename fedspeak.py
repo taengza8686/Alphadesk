@@ -343,6 +343,8 @@ def build(mem: list[dict], items: list[dict], diss: list[dict], dgs2: pd.Series 
 
 def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, today: dt.date, warn=print, cap_calls=60, budget=600, bf_per_run=1) -> dict | None:
     s = requests.Session(); s.headers["User-Agent"] = ua
+    t0 = time.time()
+    lap = lambda m: print(f"   [Fed speak {time.time() - t0:5.0f}s] {m}", flush=True)
     C = json.loads(cache.read_text()) if cache.exists() else {"items": {}, "speech": {}, "backfill": {}}
     items: dict = C["items"]
     mem = members(s, warn)
@@ -356,7 +358,7 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
             time.sleep(1.5)
         except Exception as ex:  # noqa: BLE001
             warn(f"Fed speak 뉴스({m['name']}) 실패: {str(ex)[:80]}")
-    refresh_fallback(heads_all, mem)
+    refresh_fallback(heads_all, mem); lap(f"최근 헤드라인 {len(heads_all)}건")
     bf = C.setdefault("backfill", {})
     stop_bf = False
     for m in mem:
@@ -374,6 +376,7 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         bf[m["name"]] = sorted(done)
         if stop_bf:
             break
+    lap("과거 헤드라인 채우기 끝")
     # 2) 연설 전문
     sp = []
     try:
@@ -401,19 +404,26 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
             continue
         if sp_calls >= cap_calls // 2:
             break
+        if time.time() - t0 > 420:
+            break
         try:
             txt = speech_text(s, x["u"]); time.sleep(0.3)
         except Exception:  # noqa: BLE001
+            sp_fail = locals().get("sp_fail", 0) + 1
+            if sp_fail >= 5:
+                break
             continue
         res = score_speech(g, x["who"], txt) if g.key else None
         sp_calls += 1
         if res is None:
             continue
         items[sid] = {"id": sid, "who": x["who"], "d": x["d"], "t": x.get("title") or "연설", "u": x["u"], "src": "연설 전문", "k": "s", **res}
+    lap(f"연설 채점 {sp_calls}건")
     # 3) 헤드라인 채점
     hl = [v for v in items.values() if v["k"] == "h" and "s" not in v]
     hl.sort(key=lambda v: v["d"], reverse=True)
     score_heads(g, hl, max(1, cap_calls - sp_calls))
+    lap("헤드라인 채점 끝")
     # 4) 반대표
     try:
         diss = dissents(s, (today - dt.timedelta(days=730)).isoformat())
@@ -423,6 +433,7 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
     keep = (today - dt.timedelta(days=PRIOR + 200)).isoformat()
     C["items"] = {k: v for k, v in items.items() if v["d"] >= keep}
     cache.parent.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(C, ensure_ascii=False))
+    lap("반대표·저장 끝")
     cur = {m["name"] for m in mem}
     out = build(mem, [v for v in C["items"].values() if v.get("who") in cur], diss, dgs2, today)
     out["gem"] = {"calls": g.calls, "fail": g.fail, "pending": sum(1 for v in C["items"].values() if v["k"] == "h" and "s" not in v),
