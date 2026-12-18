@@ -230,3 +230,19 @@ input,select,textarea{color-scheme:light}
 /* ── 하위 탭 줄 좌우 넘김 버튼(‹ ›)의 그라데이션: 하늘색 바탕에 맞춤 ── */
 [id^='subfade-']{background:linear-gradient(90deg,rgba(238,244,250,0),#eef4fa 60%)!important;color:#0969da!important}
 [id^='subfadeL-']{background:linear-gradient(270deg,rgba(238,244,250,0),#eef4fa 60%)!important;color:#0969da!important}
+
+/* Methodology 팝업 (흰색 모드) */
+#meth-modal > div{background:#ffffff!important;border-color:#d5e3f0!important}
+#meth-modal .border-slate-800,#meth-modal .border-slate-700{border-color:#d5e3f0!important}
+#meth-modal .text-white{color:#1f2328!important}
+#meth-modal .text-slate-300{color:#33404d!important}
+#meth-modal .text-slate-400{color:#57606a!important}
+#meth-modal .text-slate-500{color:#6e7781!important}
+#meth-modal .text-blue-400{color:#0969da!important}
+#meth-modal .text-emerald-200{color:#116329!important}
+#meth-modal .text-amber-300{color:#9a6700!important}
+#meth-modal .bg-slate-950{background:#f2f7fd!important}
+#meth-modal th,#meth-modal .bg-slate-900{background:#e6f0fa!important;color:#1f2328!important}
+#meth-modal tbody tr,#meth-modal tbody tr:nth-child(even){background:transparent!important}
+#meth-modal tbody tr:nth-child(even) td{background:#f6faff!important}
+#meth-modal button:hover{background:#ebf3fb!important;color:#1f2328!important}
