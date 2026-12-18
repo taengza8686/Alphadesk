@@ -1,0 +1,249 @@
+{
+ "fomcPage": {
+  "status": 200,
+  "members": [],
+  "rotation": [
+   "2027",
+   "2028",
+   "2029",
+   "2026"
+  ]
+ },
+ "boardPage": {
+  "status": 200,
+  "names": [
+   "barr",
+   "boardmembership",
+   "bowman",
+   "cook",
+   "default",
+   "jefferson",
+   "powell",
+   "waller",
+   "warsh"
+  ]
+ },
+ "boardFeeds": {
+  "/feeds/s_t_barr.xml": {
+   "status": 200,
+   "n": 15,
+   "latest": [
+    "<![CDATA[Wed, 18 Barr, Investing in Americaâs Underserved Communities",
+    "<![CDATA[Mon, 16 Barr, Some Potential Financial Stability Implications of Art"
+   ]
+  },
+  "/feeds/s_t_cook.xml": {
+   "status": 200,
+   "n": 15,
+   "latest": [
+    "<![CDATA[Fri, 11 Cook, Continuous Improvement in Financial Stability Analysis",
+    "<![CDATA[Fri, 20 Cook, The U.S. Economy in Global Context"
+   ]
+  },
+  "/feeds/s_t_jefferson.xml": {
+   "status": 200,
+   "n": 15,
+   "latest": [
+    "<![CDATA[Thu, 19 Jefferson, Monetary Policy amid Frequent and Complex Shocks",
+    "<![CDATA[Sat, 14 Jefferson, New Technology, Old Questions: Productivity Puzzl"
+   ]
+  },
+  "/feeds/s_t_powell.xml": {
+   "status": 200,
+   "n": 15,
+   "latest": [
+    "<![CDATA[Mon, 1  Powell, Acceptance Remarks",
+    "<![CDATA[Sat, 21 Powell, Acceptance Remarks"
+   ]
+  },
+  "/feeds/s_t_waller.xml": {
+   "status": 200,
+   "n": 15,
+   "latest": [
+    "<![CDATA[Fri, 20 Waller, Opening Remarks",
+    "<![CDATA[Tue, 17 Waller, Considerations at the Intersection of Payments and T"
+   ]
+  }
+ },
+ "boardSpeechBody": {
+  "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm",
+  "status": 200,
+  "words": 2705
+ },
+ "banks": {
+  "Boston": [
+   {
+    "url": "https://www.bostonfed.org/feeds/rss_speeches.aspx",
+    "status": 200,
+    "len": 14707,
+    "rss": [],
+    "isRss": true,
+    "dates": []
+   },
+   {
+    "url": "https://www.bostonfed.org/news-and-events/speeches.aspx",
+    "status": 200,
+    "len": 352864,
+    "rss": [
+     "https://www.bostonfed.org/feeds/rss_news.xml",
+     "https://www.bostonfed.org/feeds/rss_research.xml",
+     "https://www.bostonfed.org/feeds/rss_speeches.xml"
+    ],
+    "isRss": false,
+    "dates": [
+     "November 13, 2026",
+     "October 13, 2026",
+     "October 9, 2026"
+    ]
+   }
+  ],
+  "New York": [
+   {
+    "url": "https://www.newyorkfed.org/rss/feeds/speeches",
+    "status": 200,
+    "len": 101240,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   },
+   {
+    "url": "https://www.newyorkfed.org/newsevents/speeches",
+    "status": 200,
+    "len": 604995,
+    "rss": [],
+    "isRss": false,
+    "dates": [
+     "May 28, 2026",
+     "May 22, 2026",
+     "May 19, 2026"
+    ]
+   }
+  ],
+  "Philadelphia": [
+   {
+    "url": "https://www.philadelphiafed.org/search-results?searchtype=speeches",
+    "status": 403,
+    "len": 400,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "Cleveland": [
+   {
+    "url": "https://www.clevelandfed.org/collections/speeches",
+    "status": 200,
+    "len": 150005,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "Richmond": [
+   {
+    "url": "https://www.richmondfed.org/press_room/speeches",
+    "status": 200,
+    "len": 81926,
+    "rss": [
+     "/press_room/speeches?cc_view=rss"
+    ],
+    "isRss": false,
+    "dates": [
+     "May 21, 2026",
+     "May 6, 2026",
+     "March 27, 2026"
+    ]
+   }
+  ],
+  "Atlanta": [
+   {
+    "url": "https://www.atlantafed.org/news/speeches",
+    "status": 200,
+    "len": 154402,
+    "rss": [],
+    "isRss": false,
+    "dates": [
+     "February 24, 2026",
+     "February 20, 2026",
+     "February 12, 2026"
+    ]
+   }
+  ],
+  "Chicago": [
+   {
+    "url": "https://www.chicagofed.org/publications/speeches/speech-archive",
+    "status": 200,
+    "len": 164400,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "St. Louis": [
+   {
+    "url": "https://www.stlouisfed.org/from-the-president/remarks",
+    "status": 200,
+    "len": 270935,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "Minneapolis": [
+   {
+    "url": "https://www.minneapolisfed.org/speeches",
+    "status": 200,
+    "len": 62244,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "Kansas City": [
+   {
+    "url": "https://www.kansascityfed.org/speeches/",
+    "status": 200,
+    "len": 623699,
+    "rss": [],
+    "isRss": false,
+    "dates": [
+     "December 14, 2026",
+     "November 19, 2026",
+     "November 15, 2026"
+    ]
+   }
+  ],
+  "Dallas": [
+   {
+    "url": "https://www.dallasfed.org/news/speeches",
+    "status": 200,
+    "len": 31014,
+    "rss": [],
+    "isRss": false,
+    "dates": []
+   }
+  ],
+  "San Francisco": [
+   {
+    "url": "https://www.frbsf.org/news-and-media/speeches/",
+    "status": 200,
+    "len": 118870,
+    "rss": [
+     "https://www.frbsf.org/feed/",
+     "https://www.frbsf.org/comments/feed/",
+     "https://www.frbsf.org/news-and-media/speeches/?feed=rss2"
+    ],
+    "isRss": false,
+    "dates": [
+     "November 19, 2026",
+     "November 12, 2026",
+     "September 29, 2026"
+    ]
+   }
+  ]
+ },
+ "bis": {
+  "status": 200,
+  "len": 234052
+ }
+}
