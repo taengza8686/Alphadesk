@@ -2422,7 +2422,7 @@ def main() -> None:
         cot = None
         try:
             import cot as _cot
-            cot = _cot.cot_positions(cpx, 3, warn)
+            cot = _cot.cot_positions({**cpx, **({"^VIX": lpx["^VIX"]} if "^VIX" in lpx else {})}, 10, warn)
             if cot:
                 print("   CFTC COT: " + ", ".join(f"{m['key']} 레버리지 펀드 {m['lev']:+,}계약({m['levUsd']}억$×10)" for m in cot["markets"]) + f" · 기준 {cot['asOf']} · {cot['src']}")
         except Exception as ex:  # noqa: BLE001
@@ -2565,6 +2565,32 @@ def main() -> None:
             print(f"   {epsr['asOf']}: {epsr['nFirms']}/{epsr['of']}개 · 내년 EPS 수정비율 30일 {p1['b30']}% (상향 {p1['up30']}/하향 {p1['dn30']}) · 시총가중 30일 {p1['cw30']}% 90일 {p1['cw90']}% · 올해 {p0['b30']}% · 이력 {epsr['histDays']}일")
     except Exception as ex:  # noqa: BLE001
         warn(f"이익 추정치 수정 비율 계산 실패: {str(ex)[:160]}")
+
+    print("⑥-0h 신용 심리(EBP·NFCI) · 밸류에이션(CAPE)")
+    credit = valu = None
+    try:
+        import credit as _cr
+        gpx = download_prices(["^GSPC"], 57).get("^GSPC")
+        try:
+            _ebp = _cr.load_ebp({"User-Agent": sec.s.headers.get("User-Agent", "AlphaMining research")})
+        except Exception as ex:  # noqa: BLE001
+            _ebp = None; warn(f"EBP(연준) 받기 실패: {str(ex)[:120]}")
+        _fr = _fred_api(["NFCI", "ANFCI", "NFCIRISK", "NFCICREDIT", "NFCILEVERAGE", "BAMLH0A0HYM2", "BAMLC0A0CM", "USREC", "DFII10"], 60)
+        credit = _cr.credit_sentiment(_ebp, _fr, gpx["Close"])
+        if credit:
+            print(f"   EBP {credit.get('ebp')} · NFCI {credit.get('nfci', {}).get('now')} ({credit.get('nfci', {}).get('asOf')}) · OAS {credit.get('oas', {}).get('hy')}/{credit.get('oas', {}).get('ig')} · 검증 " + ", ".join(f"{k} AUC {v['auc']} 기준 {v['base']}% 5분위 낙폭 {[q['dd'] for q in v['q']]}" for k, v in credit["tests"].items()))
+    except Exception as ex:  # noqa: BLE001
+        warn(f"신용 심리 계산 실패: {str(ex)[:160]}")
+    try:
+        import valuation as _va
+        _sh = _va.load_shiller(CACHE / "shiller_ie.xls")
+        by_t3 = {s_["ticker"]: s_ for s_ in stocks}
+        _mem = [by_t3[c["ticker"]] for c in (sp500_constituents() or []) if c["ticker"] in by_t3]
+        valu = _va.valuation(_sh, _mem, (locals().get("_fr") or {}).get("DFII10"))
+        if valu:
+            print(f"   CAPE {valu['cape']} · ECY {valu['ecy']} · 10년 실질 기대 {valu['model']} · P/E {valu.get('pe')}")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"밸류에이션 계산 실패: {str(ex)[:160]}")
 
     print("⑥-1 Macro Market")
     try:
@@ -2710,7 +2736,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "epsRev": epsr, "ndx100Members": ndx100_constituents(),
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "epsRev": epsr, "credit": credit, "valuation": valu, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

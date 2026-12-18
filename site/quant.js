@@ -273,6 +273,91 @@
     if (H.length >= 5) mount('eps-ch1', { id: 'eps1', d: hd, series: [{ v: H.map(h => h['+1y']?.[0]), color: '#60a5fa', label: '내년', fmt: z => z.toFixed(1) + '%' }, { v: H.map(h => h['0y']?.[0]), color: '#fb923c', label: '올해', fmt: z => z.toFixed(1) + '%' }], hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(0) + '%', minN: 5 });
   };
 
+  // ---------------------------------------------------------------- 00-13 신용 심리
+  const qTable = (T, unit, cur) => `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">구간</th><th class="text-right px-2">범위</th><th class="text-right px-2">3개월 안 −10% 하락 확률</th><th class="text-right px-2">12개월 수익률</th></tr></thead><tbody>${(T.q || []).map((q, i) => `<tr class="border-t border-slate-800/70 ${i + 1 === T.bucket ? 'bg-blue-900/30' : ''}"><td class="py-1.5 pr-2">${i + 1}분위${i + 1 === T.bucket ? ' <span class="text-[10px] text-blue-300">← 지금</span>' : ''}</td><td class="px-2 text-right font-mono text-slate-400">${fx(q.lo, 2)} ~ ${fx(q.hi, 2)}${unit}</td><td class="px-2 text-right font-mono ${q.dd >= T.base * 1.5 ? 'text-rose-300' : ''}">${fx(q.dd, 1)}%</td><td class="px-2 text-right font-mono ${pctCls(q.f12)}">${sgn(q.f12, 1)}%</td></tr>`).join('')}</tbody></table></div><div class="text-[11px] text-slate-500 mt-1.5">${esc(T.from || '').slice(0, 4)}~ 월말 ${T.n}개 · 전체 평균 −10% 하락 확률 ${fx(T.base, 1)}% · AUC ${fx(T.auc, 2)} (0.5 = 무작위, 1 = 완벽)</div>`;
+  window.renderCredit = function () {
+    const C = D().credit; if (!C) return empty('credit-root', '신용 심리 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const E = C.ebp || {}, N = C.nfci || {}, O = C.oas || {}, T = C.tests || {}, rec = C.usrec || {};
+    const read = [
+      E.ebp != null ? `<b class="text-white">초과 채권 프리미엄(EBP)</b>은 ${esc(E.asOf)} 기준 <b class="${E.ebp > 0.5 ? 'text-rose-300' : E.ebp < -0.3 ? 'text-lime-300' : 'text-white'}">${sgn(E.ebp, 2)}%p</b>(1973년 이후 백분위 ${fx(E.pct, 0)}%)로 3개월 전보다 ${sgn(E.chg3m, 2)}%p ${E.chg3m > 0 ? '<b class="text-rose-300">올랐습니다</b>(신용시장 위험선호 약화)' : '내렸습니다(위험선호 개선)'}. 연준 모델의 12개월 안 경기침체 확률은 <b class="text-white">${fx(E.prob, 1)}%</b>(3개월 ${sgn(E.probChg3m, 1)}%p)입니다.` : '',
+      N.now != null ? `<b class="text-white">시카고 연준 NFCI</b>는 ${sgn(N.now, 2)}(${esc(N.asOf)})로 ${N.now > 0 ? '평균보다 <b class="text-rose-300">긴축</b>' : '평균보다 완화'}된 금융여건입니다. 4주 변화 ${sgn(N.chg4w, 2)}.` : '',
+      O.hy != null ? `<b class="text-white">하이일드 회사채 스프레드</b> ${fx(O.hy, 2)}%p · 투자등급 ${fx(O.ig, 2)}%p (최근 3년 범위 ${fx(O.hyMin, 2)}~${fx(O.hyMax, 2)}).` : ''].filter(Boolean);
+    $('credit-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Credit Sentiment (신용 심리)', 'credit', `EBP ${esc(E.asOf || '-')} · NFCI ${esc(N.asOf || '-')} · OAS ${esc(O.asOf || '-')}`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed space-y-1">${read.map(x => `<div>${x}</div>`).join('')}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('초과 채권 프리미엄(EBP)', `${sgn(E.ebp, 2)}`, `백분위 ${fx(E.pct, 0)}% · 1개월 ${sgn(E.chg1m, 2)}`, E.ebp > 0.5 ? 'text-rose-300' : 'text-white')}
+          ${kpi('GZ 회사채 스프레드', `${fx(E.gz, 2)}%p`, `백분위 ${fx(E.gzPct, 0)}%`)}
+          ${kpi('12개월 침체 확률(연준 EBP 모델)', `${fx(E.prob, 1)}%`, `3개월 ${sgn(E.probChg3m, 1)}%p · 과거 최고 ${fx(E.probMax, 0)}%`, E.prob >= 40 ? 'text-rose-300' : 'text-white')}
+          ${kpi('NFCI (금융여건)', sgn(N.now, 2), `+ 긴축 / − 완화 · 백분위 ${fx(N.pct, 0)}%`, N.now > 0 ? 'text-rose-300' : 'text-white')}
+          ${kpi('하이일드 OAS', `${fx(O.hy, 2)}%p`, `1개월 ${sgn(O.hyChg1m, 2)}%p · 투자등급 ${fx(O.ig, 2)}%p`)}
+        </div>
+        ${howto(['<b class="text-slate-200">EBP</b>: 회사채 스프레드 중 기업의 부도 가능성으로 설명되지 않는 부분. Gilchrist·Zakrajšek(2012)은 이것이 채권 투자자의 위험선호(위험을 떠안을 여력)를 보여주며, 1980년대 중반 이후 신용 스프레드의 경기 예측력은 대부분 EBP에서 나온다고 보고했습니다. 연준이 매달 갱신하고, 과거 값도 매달 조금씩 수정될 수 있습니다.', '<b class="text-slate-200">NFCI</b>: 시카고 연준이 105개 금융지표(위험·신용·레버리지)로 만든 주간 지수. 0이 평균, +면 평균보다 긴축.', '<b class="text-slate-200">하이일드 OAS</b>: 투기등급 회사채의 국채 대비 가산금리(ICE BofA, FRED). FRED는 라이선스 때문에 최근 3년만 제공합니다.', '아래 검증에서 이 지표들은 <b class="text-slate-200">수익률 크기</b>보다 <b class="text-slate-200">큰 하락 위험</b>을 구분하는 데 더 쓸모가 있었습니다.'])}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('EBP와 12개월 침체 확률 (1973~)', `파란선 = EBP(왼쪽, %p) · 주황선 = 침체 확률(오른쪽, %) · 회색 음영 = NBER 경기침체 · ${wheelNote}`, '<div id="cr-ch1"></div>')}
+        ${card('시카고 연준 NFCI (주간, 1971~)', '보라선 = NFCI · 회색선 = 조정 NFCI(경기 영향 제거) · 0 = 평균', '<div id="cr-ch2"></div>')}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('EBP 5분위별 이후 S&P 500', '월말 EBP 기준 · 이후 3개월 안에 −10% 이상 하락한 비율과 12개월 수익률', qTable(T.ebp || {}, '%p'))}
+        ${card('NFCI 5분위별 이후 S&P 500', '월말 NFCI 기준', qTable(T.nfci || {}, ''))}
+      </div>
+      ${card('하이일드·투자등급 회사채 스프레드 (최근 3년)', '빨간선 = 하이일드 OAS · 파란선 = 투자등급 OAS (%p)', '<div id="cr-ch3"></div>')}
+      ${card('이 데이터로 다시 검증한 결과', '', `<div class="text-[12px] text-slate-300 leading-relaxed">EBP 최상위 분위(위험선호가 가장 약한 달) 뒤에는 3개월 안 −10% 이상 하락 확률이 ${fx(T.ebp?.q?.[4]?.dd, 0)}%로 평균(${fx(T.ebp?.base, 0)}%)의 약 ${isNum(T.ebp?.q?.[4]?.dd) && T.ebp?.base ? (T.ebp.q[4].dd / T.ebp.base).toFixed(1) : '-'}배였고, 12개월 수익률도 가장 낮았습니다(${sgn(T.ebp?.q?.[4]?.f12, 1)}%). 하지만 EBP 값을 그대로 넣은 수익률 회귀 예측은 과거 평균보다 나아지지 않았습니다(이전 검증: 표본 외 R² 음수). <b>수익률을 맞히는 지표가 아니라 큰 하락 위험이 커졌는지 보는 경고등</b>으로 쓰세요.</div>`)}`;
+    const H = C.histEbp; if (H) mount('cr-ch1', { id: 'cr1', d: H.d, n: Math.min(H.d.length, 240), series: [{ v: H.ebp, color: '#60a5fa', label: 'EBP', fmt: z => z.toFixed(2) }, { v: H.prob, color: '#fb923c', axis: 'R', label: '침체 확률', fmt: z => z.toFixed(1) + '%' }], shade: H.d.map(d => rec[d] ? 1 : 0), shadeColor: 'rgba(148,163,184,0.18)', shadeLabel: '경기침체', hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(1), rFmt: z => z.toFixed(0) + '%', minN: 24, W: 600, H: 280 });
+    const N2 = C.histNfci; if (N2) mount('cr-ch2', { id: 'cr2', d: N2.d, n: Math.min(N2.d.length, 520), series: [{ v: N2.v, color: '#a78bfa', label: 'NFCI', fmt: z => z.toFixed(2) }, ...(N2.anfci ? [{ v: N2.anfci, color: '#94a3b8', w: 1.2, label: '조정 NFCI', fmt: z => z.toFixed(2) }] : [])], shade: N2.d.map(d => rec[d.slice(0, 7)] ? 1 : 0), shadeColor: 'rgba(148,163,184,0.18)', shadeLabel: '경기침체', hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(1), minN: 26, W: 600, H: 280 });
+    const O2 = C.histOas; if (O2) mount('cr-ch3', { id: 'cr3', d: O2.d, series: [{ v: O2.hy, color: '#f43f5e', label: '하이일드', fmt: z => z.toFixed(2) + '%p' }, ...(O2.ig ? [{ v: O2.ig, color: '#60a5fa', axis: 'R', label: '투자등급', fmt: z => z.toFixed(2) + '%p' }] : [])], yFmt: z => z.toFixed(1), rFmt: z => z.toFixed(2), minN: 40, H: 220 });
+  };
+
+  // ---------------------------------------------------------------- 00-14 밸류에이션·장기 기대수익
+  function scatter(pts, nowX, b, o = {}) {
+    const W = o.W || 600, H = o.H || 300, pl = 44, pr = 12, pt = 12, pb = 30;
+    const xs = pts.map(p => p[0]).concat([nowX]), ys = pts.map(p => p[1]);
+    const x0 = 0, x1 = Math.ceil(Math.max(...xs) / 5) * 5, y0 = Math.floor(Math.min(...ys) / 5) * 5, y1 = Math.ceil(Math.max(...ys) / 5) * 5;
+    const X = v => pl + (v - x0) / (x1 - x0) * (W - pl - pr), Y = v => pt + (y1 - v) / (y1 - y0) * (H - pt - pb);
+    let s = '';
+    for (let v = y0; v <= y1; v += 5) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="#64748b">${v}%</text>`;
+    for (let v = 0; v <= x1; v += 5) s += `<text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#64748b">${v}</text>`;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#475569"/>`;
+    pts.forEach(p => { s += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.2" fill="${+p[2] >= 1990 ? '#60a5fa' : '#64748b'}" fill-opacity="0.55"><title>${p[2]} · CAPE ${p[0]} → 10년 실질 ${sgn(p[1], 1)}%/년</title></circle>`; });
+    let ln = []; for (let c = 5; c <= x1; c += 0.5) { const v = (b[0] * Math.log(c) + b[1]) * 100; if (v >= y0 && v <= y1) ln.push(`${X(c).toFixed(1)},${Y(v).toFixed(1)}`); }
+    s += `<polyline points="${ln.join(' ')}" fill="none" stroke="#fb923c" stroke-width="2"/>`;
+    s += `<line x1="${X(nowX)}" x2="${X(nowX)}" y1="${pt}" y2="${H - pb}" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(nowX) - 4}" y="${pt + 10}" text-anchor="end" font-size="10.5" fill="#f43f5e">지금 ${nowX}</text>`;
+    s += `<text x="${W - pr}" y="${H - 1}" text-anchor="end" font-size="10" fill="#64748b">CAPE →</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="w-full">${s}</svg>`;
+  }
+  window.renderValuation = function () {
+    const V = D().valuation; if (!V) return empty('val-root', '밸류에이션 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const C = V.cape || {}, M = V.model || {}, Y = V.ecy || {}, P = V.pe || {}, Q = V.quint || [];
+    const read = `Shiller CAPE는 <b class="text-white">${fx(C.now, 1)}배</b>(${esc(V.asOf)})로 ${esc(C.since)}년 이후 백분위 <b class="text-rose-300">${fx(C.pct, 0)}%</b>(1990년 이후 ${fx(C.pct1990, 0)}%)입니다. 과거 관계(로그 CAPE → 이후 10년 실질 총수익)로 보면 향후 10년 S&P 500 실질수익률은 연 <b class="${pctCls(M.implied)}">${sgn(M.implied, 1)}%</b>(±1표준편차 ${sgn(M.lo, 1)}% ~ ${sgn(M.hi, 1)}%) 정도가 예상됩니다. ${M.nearN ? `CAPE가 지금과 비슷했던(±10%) ${M.nearN}개월의 실제 10년 실질수익은 연 ${sgn(M.nearMin, 1)}% ~ ${sgn(M.nearMax, 1)}%(평균 ${sgn(M.nearMean, 1)}%)였습니다.` : 'CAPE가 지금 수준이었던 달 중 10년 결과가 확정된 경우는 없습니다(과거 최고 구간).'}`;
+    const qrow = (q, i) => { const on = C.now >= q.lo && C.now <= q.hi || (i === 4 && C.now > q.hi); return `<tr class="border-t border-slate-800/70 ${on ? 'bg-blue-900/30' : ''}"><td class="py-1.5 pr-2">${i + 1}분위${on ? ' <span class="text-[10px] text-blue-300">← 지금</span>' : ''}</td><td class="px-2 text-right font-mono text-slate-400">${fx(q.lo, 1)} ~ ${fx(q.hi, 1)}</td><td class="px-2 text-right font-mono ${pctCls(q.f10)}">${sgn(q.f10, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${sgn(q.min, 1)}% ~ ${sgn(q.max, 1)}%</td></tr>`; };
+    $('val-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Valuation & Long-run Return (밸류에이션·장기 기대수익)', 'valuation', `CAPE ${esc(V.asOf)} · 이익 ${esc(V.eAsOf)}까지 · Shiller 데이터`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">${read}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('Shiller CAPE', `${fx(C.now, 1)}배`, `백분위 ${fx(C.pct, 0)}% · 중앙값 ${fx(C.median, 1)} · 최고 ${fx(C.max, 1)}(${esc(C.maxDate)})`, C.pct >= 90 ? 'text-rose-300' : 'text-white')}
+          ${kpi('향후 10년 실질수익(CAPE 모델)', `${sgn(M.implied, 1)}%`, `연율 · 범위 ${sgn(M.lo, 1)} ~ ${sgn(M.hi, 1)}%`, pctCls(M.implied))}
+          ${kpi('초과 CAPE 수익률', `${sgn(Y.now, 2)}%`, `1/CAPE − 실질 10년 금리 · 백분위 ${fx(Y.pct, 0)}%`, Y.pct <= 10 ? 'text-rose-300' : 'text-white')}
+          ${kpi('S&P 500 선행 P/E', P.fwd ? `${fx(P.fwd, 1)}배` : '-', P.fwd ? `후행 ${fx(P.ttm, 1)}배 · ${P.nFwd}/${P.of}종목 합산` : '')}
+          ${kpi('주식 위험 프리미엄(선행)', P.erp != null ? `${sgn(P.erp, 2)}%p` : '-', P.erp != null ? `이익수익률 ${fx(P.ey, 2)}% − 10년 TIPS ${fx(P.tips, 2)}%` : '')}
+        </div>
+        ${howto(['<b class="text-slate-200">CAPE</b>: 주가 ÷ 최근 10년 평균 실질이익. 경기에 따라 크게 출렁이는 1년 이익 대신 10년 평균을 써서 밸류에이션을 봅니다(Campbell·Shiller).', '<b class="text-slate-200">기대수익 모델</b>: 1881년 이후 매달의 로그 CAPE와 그 뒤 10년 실질 총수익(배당 재투자)의 직선 관계. 표본 외 검증(1931~, 그때까지 결과가 확정된 데이터로만 추정)에서도 과거 평균보다 오차가 ' + fx(M.oos, 0) + '% 작았습니다.', '<b class="text-slate-200">주의</b>: 밸류에이션은 1년 이하 단기 예측력이 약합니다(Goyal·Welch 2008). 비싼 시장이 몇 년 더 비싸질 수 있습니다. "향후 10년 기대수익 범위"로만 보세요.', '<b class="text-slate-200">선행 P/E·위험 프리미엄</b>: 이 사이트 유니버스의 S&P 500 종목 시가총액 합 ÷ 선행 이익 합(적자 기업 제외). 과거 이력은 없습니다.'])}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('Shiller CAPE (1881~)', `파란선 = CAPE · 회색선 = 초과 CAPE 수익률(오른쪽, %) · ${wheelNote}`, '<div id="val-ch1"></div>')}
+        ${card('CAPE와 이후 10년 실질수익률', `점 = 매 분기 (파랑 = 1990년 이후) · 주황선 = 회귀선 · 설명력 ${fx(M.r2, 0)}% · 마지막 결과 ${esc(M.lastOutcome)}`, scatter(V.scatter || [], C.now, M.b || [0, 0]))}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('CAPE 5분위별 이후 10년 실질수익률 (연율)', `${esc(C.since)}~ 결과가 확정된 ${M.n || '-'}개월`, `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">구간</th><th class="text-right px-2">CAPE 범위</th><th class="text-right px-2">평균</th><th class="text-right px-2">최저 ~ 최고</th></tr></thead><tbody>${Q.map(qrow).join('')}</tbody></table></div>`)}
+        ${card('이 데이터로 다시 검증한 결과', '', `<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[12px]">
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">설명력(표본 내)</div><div class="mt-1 font-mono text-lg">${fx(M.r2, 0)}%</div><div class="text-[11px] text-slate-500">10년 실질수익 변동 중</div></div>
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">표본 외 R² (1931~)</div><div class="mt-1 font-mono text-lg ${M.oos > 0 ? 'text-lime-300' : 'text-rose-300'}">${sgn(M.oos, 1)}%</div><div class="text-[11px] text-slate-500">과거 평균 대비 오차 감소</div></div>
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">예측 오차(1표준편차)</div><div class="mt-1 font-mono text-lg">±${fx(M.sd, 1)}%p</div><div class="text-[11px] text-slate-500">연율 기준</div></div></div>
+          <div class="text-[11px] text-slate-500 mt-2 leading-relaxed">10년이라는 긴 기간에서는 CAPE가 표본 외에서도 쓸모가 있었습니다. 다만 1990년 이후 CAPE가 구조적으로 높아져(회계 기준 변화·이익률 상승 등), 같은 CAPE에서도 실제 수익이 회귀선보다 높게 나온 경우가 많았습니다(파란 점). 지금 CAPE는 과거 데이터 대부분보다 높아 회귀선 끝부분의 불확실성이 큽니다.</div>`)}
+      </div>`;
+    const H = V.hist; if (H) mount('val-ch1', { id: 'val1', d: H.d, series: [{ v: H.cape, color: '#60a5fa', label: 'CAPE', fmt: z => z.toFixed(1) }, { v: H.ecy, color: '#94a3b8', axis: 'R', w: 1.2, label: '초과 CAPE 수익률', fmt: z => z.toFixed(2) + '%' }], hlines: [{ y: C.median, color: '#94a3b8', label: `중앙값 ${fx(C.median, 1)}` }], yFmt: z => z.toFixed(0), rFmt: z => z.toFixed(0) + '%', minN: 60, W: 600, H: 300 });
+  };
+
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
   let RG_SUB = 'sum';
   window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); window.scrollTo({ top: 0 }); };

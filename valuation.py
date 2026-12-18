@@ -81,6 +81,7 @@ def valuation(sh: pd.DataFrame, members: list[dict], tips: pd.Series | None) -> 
            "hist": {"d": [str(d.date())[:7] for d in cape.index], "cape": [_r(v, 1) for v in cape], "ecy": [_r(v, 2) for v in ecy.reindex(cape.index)]},
            "scatter": [[_r(r.c, 1), _r(r.f * 100, 1), str(i.date())[:4]] for i, r in j.iloc[::3].iterrows()]}
     # 사이트 유니버스 기준 S&P 500 선행·후행 P/E (시가총액 합 ÷ 이익 합)
+    members = [m for m in members if m.get("ticker") not in ("GOOG", "FOX", "NWS")]   # 같은 회사의 두 번째 주식 종류(시가총액 중복) 제외
     fw = [(m["mktCap"], m["mktCap"] / m["fwdPe"]) for m in members if m.get("mktCap") and m.get("fwdPe") and m["fwdPe"] > 0]
     tt = [(m["mktCap"], m["mktCap"] / m["peTTM"]) for m in members if m.get("mktCap") and m.get("peTTM") and m["peTTM"] > 0]
     if fw:

@@ -65,6 +65,7 @@ jobs:
             .cache/twrev
             .cache/gex_hist.json
             .cache/epsrev_hist.json
+            .cache/shiller_ie.xls
             .cache/si
             .cache/fedwatch_last.json
             .cache/etf
