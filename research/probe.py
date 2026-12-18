@@ -12,3 +12,8 @@ t = time.time()
 out = fb.ask_json("다음 영어 금융 뉴스 문장들을 한국어로 번역하세요. 같은 순서·같은 개수의 JSON 문자열 배열만 출력.\n" + json.dumps(heads))
 print("번역", round(time.time() - t, 1), "초:", json.dumps(out, ensure_ascii=False), flush=True)
 print(fb.summary(), json.dumps(fb.used), flush=True)
+import os, requests
+for m in ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"]:
+    r = requests.post("https://models.github.ai/inference/chat/completions", headers={"Authorization": f"Bearer {os.environ.get('GITHUB_TOKEN','')}", "Content-Type": "application/json"},
+                      json={"model": m, "messages": [{"role": "user", "content": "Say OK in JSON {\"a\":\"ok\"}"}]}, timeout=60)
+    print("직접", m, r.status_code, r.text[:300], flush=True)
