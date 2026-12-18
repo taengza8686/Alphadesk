@@ -2595,6 +2595,8 @@ def main() -> None:
     print("⑥-0i 연준 위원 스탠스 (Fed Speak)", flush=True)
     fedspeak = None
     try:
+        if os.environ.get("FEDSPEAK_ENABLE", "0") != "1":
+            raise RuntimeError("일시 중지(빌드 지연 원인 점검 중)")
         import fedspeak as _fs
         import threading as _th
         _res, _dg = {}, _fred_api(["DGS2"], 3).get("DGS2")
