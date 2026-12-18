@@ -2502,6 +2502,55 @@ def main() -> None:
     else:
         warn("실적 캘린더: FINNHUB_API_KEY 없음")
 
+    print("⑥-0f 수급 캘린더 · 평균 상관관계")
+    flowc = avgc = None
+    try:
+        import flowcal as _fc
+        import fedwatch as _fw
+        _fomc = sorted(set(json.loads((ROOT / "fomc_dates.json").read_text())["dates"]) | set(_fw.FOMC))
+        fpx = download_prices(__import__("avgcorr").SECT, 28)
+        import yfinance as _yf
+        _bd = _yf.download("VBMFX", start="1987-01-01", auto_adjust=True, progress=False)["Close"].squeeze().dropna()   # 분배금 재투자(총수익) 기준
+        _bd.index = _bd.index.tz_localize(None) if getattr(_bd.index, "tz", None) else _bd.index
+        rel, miss = {}, 0
+        for c in (sp500_constituents() or []):
+            t = c["ticker"].upper()
+            cik = sec_map.get(t) or sec_map.get(t.replace(".", "-"))
+            if not cik:
+                miss += 1; continue
+            try:
+                sub = sec.get_json(f"https://data.sec.gov/submissions/CIK{cik}.json", f"sub/{cik}.json", 20)
+                rc = sub["filings"]["recent"]
+                rel[t] = sorted({rc["filingDate"][i] for i, f in enumerate(rc["form"]) if f in ("8-K", "8-K/A") and "2.02" in (rc.get("items", [""] * len(rc["form"]))[i] or "")})
+            except Exception:  # noqa: BLE001
+                miss += 1
+        upc = {}
+        for r_ in ((locals().get("ec") or {}).get("rows") or []):
+            if r_.get("d"):
+                upc.setdefault(r_["s"].replace("-", "."), []).append(r_["d"])
+        g_, t_ = lpx.get("^GSPC"), lpx.get("^SP500TR")
+        flowc = _fc.flow_calendar(g_["Close"], t_["Close"], _bd, rel, upc, _fomc, warn)
+        if flowc:
+            rb_, bo_ = flowc.get("rebal") or {}, flowc.get("blackout") or {}
+            print(f"   리밸런싱 {rb_.get('asOf')}: 월간 주식 {rb_.get('eqM')}% vs 채권 {rb_.get('bdM')}% → 추정 {rb_.get('flowM')}억$×10 · 분기 {rb_.get('flowQ')} · 검증 {rb_.get('stats', {}).get('all')}")
+            print(f"   블랙아웃 {bo_.get('now')}% (정점 {bo_.get('peak')}% {bo_.get('peakDate')} · 50% 해제 {bo_.get('release50')}) · 기업 {bo_.get('nCos')} (공시 없음 {miss}) · 일정 확인 {bo_.get('nUpcoming')} · 관계 {bo_.get('rel')}")
+            print(f"   월말효과 {flowc['tom']['early']} / {flowc['tom']['recent']} · FOMC {flowc['fomc']['early']} / {flowc['fomc']['recent']} · 다음 FOMC {flowc.get('nextFomc')}")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"수급 캘린더 계산 실패: {str(ex)[:160]}")
+    try:
+        import avgcorr as _ac
+        src_ = locals().get("allp") or prices
+        memc = {}
+        for c in (sp500_constituents() or []):
+            y_ = yahoo_symbol(c["ticker"])
+            if y_ in src_ and len(src_[y_]):
+                memc[y_] = src_[y_]["Close"]
+        avgc = _ac.avg_correlation({k: v["Close"] for k, v in fpx.items()}, lpx["^SP500TR"]["Close"], lpx["^IRX"]["Close"], memc)
+        if avgc:
+            print(f"   평균 상관 {avgc['asOf']}: 섹터 {avgc['sec']} · 종목 {avgc.get('stk')} · 검증 corr {avgc['test']['corr']} 표본외 {avgc['test']['oos2008']}/{avgc['test']['oos2012']} · 5분위 {[q['fx'] for q in avgc['test']['quint']]}")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"평균 상관관계 계산 실패: {str(ex)[:160]}")
+
     print("⑥-1 Macro Market")
     try:
         mac = macro_block(5)
@@ -2646,7 +2695,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "ndx100Members": ndx100_constituents(),
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

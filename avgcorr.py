@@ -106,7 +106,7 @@ def avg_correlation(sect: dict, tr: pd.Series, irx: pd.Series, members: dict) ->
         M = pd.concat([v.rename(k) for k, v in members.items() if v is not None and len(v) > WIN], axis=1)
         M = M[M.index >= M.index[-1] - pd.DateOffset(years=5, days=-10)]
         MR = M.pct_change().iloc[1:]
-        MR = MR.where(np.isfinite(MR))
+        MR = MR.where(np.isfinite(MR)).clip(-0.5, 0.5)   # 분할 미반영 등 데이터 오류로 보이는 ±50% 넘는 하루 변동은 잘라냄
         rs = rolling(MR, step=3)
         lastw = rolling(MR.iloc[-WIN:], step=WIN)
         rs = pd.concat([rs[rs.index < MR.index[-1]], lastw])

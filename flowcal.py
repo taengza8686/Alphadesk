@@ -164,7 +164,7 @@ def tom_fomc(spx: pd.Series, fomc: list[str]) -> dict:
 
 def calendar(spx: pd.Series, bo: dict | None, fomc: list[str], n=30) -> list[dict]:
     today = spx.index[-1]
-    days = future_sessions(today, n + 5)
+    days = future_sessions(today, n + 30)
     allx = list(spx.index[-3:]) + days
     bmap = dict(zip(bo["hist"]["d"], bo["hist"]["v"])) if bo else {}
     fset = set(fomc)

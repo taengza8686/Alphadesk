@@ -129,6 +129,112 @@
     mount('si-ch2', { id: 'si2', d: H.d, series: [{ v: H.dtc, color: '#a78bfa', label: '커버 일수', fmt: z => z.toFixed(2) }], yFmt: z => z.toFixed(2), minN: 8, W: 600, H: 280 });
   };
 
+  // ---------------------------------------------------------------- 00-10 수급 캘린더
+  const bn = v => !isNum(v) ? '-' : `${v < 0 ? '주식 매도' : '주식 매수'} 약 $${Math.abs(v).toLocaleString()}bn`;
+  const dLeft = (cal, d) => { const i = (cal || []).findIndex(c => c.d === d); return i < 0 ? null : i + 1; };
+  function bars(id, labels, vals, o = {}) {
+    const W = o.W || 600, H = o.H || 220, pl = 44, pr = 10, pt = 12, pb = 28, n = vals.length;
+    const v = vals.filter(isNum); let lo = Math.min(0, ...v), hi = Math.max(0, ...v); if (lo === hi) hi = lo + 1; const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const bw = (W - pl - pr) / n, y = z => pt + (hi - z) / (hi - lo) * (H - pt - pb);
+    let s = '';
+    for (let k = 0; k <= 4; k++) { const z = lo + (hi - lo) * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(z)}" y2="${y(z)}" stroke="#1e293b"/><text x="${pl - 6}" y="${y(z) + 3}" text-anchor="end" font-size="10" fill="#64748b">${(o.fmt || (q => q.toFixed(1)))(z)}</text>`; }
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#475569"/>`;
+    vals.forEach((z, i) => { if (!isNum(z)) return; const x = pl + i * bw + bw * 0.15, c = (o.color ? o.color(z, i) : (z >= 0 ? '#84cc16' : '#f43f5e'));
+      s += `<rect x="${x}" y="${Math.min(y(z), y(0))}" width="${bw * 0.7}" height="${Math.max(1, Math.abs(y(z) - y(0)))}" fill="${c}" rx="1.5"><title>${esc(labels[i])}: ${(o.tip || (q => q.toFixed(2)))(z, i)}</title></rect>`;
+      if (o.every ? i % o.every === 0 : true) s += `<text x="${x + bw * 0.35}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${esc(o.lab ? o.lab(labels[i], i) : labels[i])}</text>`; });
+    return `<svg id="${id}" viewBox="0 0 ${W} ${H}" class="w-full">${s}</svg>`;
+  }
+  window.renderFlowCal = function () {
+    const F = D().flowCal; if (!F) return empty('flow-root', '수급 캘린더 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const R = F.rebal || {}, B = F.blackout || {}, cal = F.cal || [], st = R.stats || {}, T = F.tom || {}, FO = F.fomc || {};
+    const nextTom = cal.find(c => c.tags.includes('월말')), nextT5 = cal.find(c => c.tags.includes('T-5'));
+    const fdl = dLeft(cal, F.nextFomc);
+    const read = [
+      `<b class="text-white">리밸런싱</b>: 이번 달 주식 ${sgn(R.eqM, 1)}% · 채권 ${sgn(R.bdM, 1)}%로 60/40 포트폴리오의 주식 비중이 ${sgn(R.driftM, 2)}%p 벗어났습니다. 연기금·TDF가 월말에 되돌린다면 <b class="${pctCls(R.flowM)}">${bn(R.flowM)}</b>(가정 기반 추정)입니다. 분기 기준으로는 ${bn(R.flowQ)}.`,
+      `<b class="text-white">자사주 블랙아웃</b>: 지금 S&P 500 기업의 약 <b class="text-white">${fx(B.now, 0)}%</b>가 매입 중단 기간으로 추정됩니다${isNum(B.peak) ? ` · 다음 정점 ${fx(B.peak, 0)}%(${esc(B.peakDate || '')})${B.release50 ? `, ${esc(B.release50)}쯤 50% 아래로 풀림` : ''}` : ''}.`,
+      `<b class="text-white">달력</b>: ${nextT5 ? `월말 직전 5거래일 구간 시작 ${esc(nextT5.d)} · ` : ''}${nextTom ? `월말 ${esc(nextTom.d)}` : ''}${F.nextFomc ? ` · 다음 FOMC ${esc(F.nextFomc)}${fdl ? ` (${fdl}거래일 뒤)` : ''}` : ''}.`];
+    // 달력 격자(월~금)
+    const cells = []; let wk = [];
+    cal.forEach((c, i) => { if (i === 0) for (let k = 0; k < c.dow; k++) wk.push(null); else if (c.dow <= cal[i - 1].dow) { while (wk.length < 5) wk.push(null); cells.push(wk); wk = []; for (let k = 0; k < c.dow; k++) wk.push(null); } wk.push(c); });
+    if (wk.length) { while (wk.length < 5) wk.push(null); cells.push(wk); }
+    const tagCls = t => t === 'FOMC' ? 'bg-violet-500/25 text-violet-200 border-violet-500/40' : t.startsWith('T-') ? 'bg-amber-500/15 text-amber-200 border-amber-500/30' : t === '월말' || t === '분기말' ? 'bg-rose-500/20 text-rose-200 border-rose-500/40' : 'bg-lime-500/15 text-lime-200 border-lime-500/30';
+    const tagLab = t => t.startsWith('T-') ? `리밸 ${t}` : t.startsWith('월초') ? `월초 ${t.slice(2)}일` : t;
+    const cell = c => !c ? '<div></div>' : `<div class="rounded-lg border border-slate-800 p-1.5 min-h-[64px]" style="background:rgba(244,63,94,${isNum(c.bo) ? (c.bo / 100 * 0.28).toFixed(3) : 0})"><div class="flex justify-between items-baseline"><span class="font-mono text-[11px] text-slate-200">${c.d.slice(5).replace('-', '/')}</span><span class="font-mono text-[10px] text-slate-400" title="블랙아웃 기업 비율(추정)">${isNum(c.bo) ? fx(c.bo, 0) + '%' : ''}</span></div><div class="flex flex-wrap gap-0.5 mt-1">${c.tags.map(t => `<span class="text-[9.5px] px-1 rounded border ${tagCls(t)}">${tagLab(t)}</span>`).join('')}</div></div>`;
+    const grid = `<div class="grid grid-cols-5 gap-1.5 text-center text-[10px] text-slate-500 mb-1">${['월', '화', '수', '목', '금'].map(x => `<div>${x}</div>`).join('')}</div><div class="space-y-1.5">${cells.map(w => `<div class="grid grid-cols-5 gap-1.5">${w.map(cell).join('')}</div>`).join('')}</div>
+      <div class="flex flex-wrap gap-2 mt-2 text-[10.5px] text-slate-400"><span><span class="px-1 rounded border ${tagCls('T-1')}">리밸 T-n</span> 월말 직전 5거래일</span><span><span class="px-1 rounded border ${tagCls('월말')}">월말</span>·<span class="px-1 rounded border ${tagCls('월초1')}">월초</span> 월말 효과 4일</span><span><span class="px-1 rounded border ${tagCls('FOMC')}">FOMC</span> 결정일</span><span>칸 색이 진할수록 자사주 매입 중단 기업이 많음(숫자 = 추정 비율)</span></div>`;
+    const rbRow = (l, x) => x ? `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2">${l}</td><td class="px-2 text-right font-mono">${x.n}</td><td class="px-2 text-right font-mono ${pctCls(x.lo)}">${sgn(x.lo, 2)}%</td><td class="px-2 text-right font-mono ${pctCls(x.mid)}">${sgn(x.mid, 2)}%</td><td class="px-2 text-right font-mono ${pctCls(x.hi)}">${sgn(x.hi, 2)}%</td><td class="px-2 text-right font-mono">${fx(x.corr, 2)}</td></tr>` : '';
+    const sRow = (l, a, b) => `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2">${l}</td><td class="px-2 text-right font-mono ${pctCls(a?.in)}">${sgn(a?.in, 3)}%</td><td class="px-2 text-right font-mono text-slate-400">${sgn(a?.out, 3)}%</td><td class="px-2 text-right font-mono ${pctCls(b?.in)}">${sgn(b?.in, 3)}%</td><td class="px-2 text-right font-mono text-slate-400">${sgn(b?.out, 3)}%</td></tr>`;
+    const BR = B.rel || {};
+    $('flow-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Flow Calendar (수급 캘린더)', 'flow', `${esc(F.asOf)} 종가 기준`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed space-y-1">${read.map(x => `<div>${x}</div>`).join('')}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('월말 리밸런싱 추정', isNum(R.flowM) ? `${R.flowM < 0 ? '−' : '+'}$${Math.abs(R.flowM)}bn` : '-', `주식−채권 ${sgn(R.sigM, 1)}%p · 이번 달`, pctCls(R.flowM))}
+          ${kpi('분기말 리밸런싱 추정', isNum(R.flowQ) ? `${R.flowQ < 0 ? '−' : '+'}$${Math.abs(R.flowQ)}bn` : '-', `주식−채권 ${sgn(R.sigQ, 1)}%p · 이번 분기`, pctCls(R.flowQ))}
+          ${kpi('자사주 블랙아웃', `${fx(B.now, 0)}%`, `1주 전 대비 ${sgn(B.chg1w, 0)}%p · ${B.nCos || '-'}개 기업`, B.now >= 60 ? 'text-rose-300' : B.now <= 20 ? 'text-lime-300' : 'text-white')}
+          ${kpi('다음 월말', nextTom ? nextTom.d.slice(5).replace('-', '/') : '-', nextTom ? `${dLeft(cal, nextTom.d)}거래일 뒤${nextTom.tags.includes('분기말') ? ' · 분기말' : ''}` : '')}
+          ${kpi('다음 FOMC', F.nextFomc ? F.nextFomc.slice(5).replace('-', '/') : '-', fdl ? `${fdl}거래일 뒤` : '')}
+        </div>
+        ${howto(['<b class="text-slate-200">리밸런싱</b>: 주식이 채권보다 많이 오르면 60/40 같은 고정 비중 펀드는 월말·분기말에 주식을 팔아 비중을 되돌립니다. Harvey·Mazzoleni·Melone(2025)은 이 매매가 예측 가능해 시장 수익률을 움직인다고 보고했습니다. 금액은 60/40·20조 달러 가정에 따른 대략적인 값입니다.', '<b class="text-slate-200">자사주 블랙아웃</b>: 기업은 보통 실적 발표 약 5주 전부터 발표 이틀 뒤까지 자사주를 사지 않습니다. 이 기간에는 하락장의 큰 매수 주체 하나가 빠집니다.', '<b class="text-slate-200">월말 효과</b>: 월 마지막 거래일~다음 달 3거래일에 수익이 몰리는 현상(McConnell·Xu 2008). 월말 현금 수요로 직전에 팔고 월초에 다시 사는 흐름이 원인으로 제시됩니다(Etula 외 2020).', '<b class="text-slate-200">FOMC</b>: 1994~2011년에는 발표 직전 상승이 뚜렷했지만(Lucca·Moench 2015), 2015년 이후 사라졌다는 연구가 있습니다. 아래 검증 표도 같은 결과입니다.'])}
+      </div>
+      ${card('앞으로 6주 수급 달력', '미국 거래일 기준(NYSE 휴장일 제외)', grid)}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('자사주 블랙아웃 비율 추이', `빨간선 = 실제 발표일 기준 · 점선 = 예정·추정 발표일 기준 앞으로 60거래일 · ${wheelNote}`, '<div id="flow-ch1"></div>')}
+        ${card('월별 "주식 − 채권" 수익률 차이 (최근 48개월)', '막대 = 그 달 S&P 500 총수익 − 채권 종합지수 수익률(%p) · + 이면 월말 주식 매도 압력', bars('flow-bars', R.hist?.m || [], R.hist?.sig || [], { color: z => z >= 0 ? '#f43f5e' : '#84cc16', fmt: q => q.toFixed(0) + '%', tip: (z, i) => `${sgn(z, 2)}%p · 마지막 5일 수익 ${sgn(R.hist.last5[i], 2)}%`, every: 6, lab: l => l.slice(2).replace('-', '.') }))}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('리밸런싱 검증 — 월말 5거래일 전 신호와 마지막 5거래일 수익률', `${esc(st.since || '')}~ · 매달 T−5 시점의 "주식 − 채권" 월간 수익률 차이를 3등분`, `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">기간</th><th class="text-right px-2">개월</th><th class="text-right px-2">채권 우위</th><th class="text-right px-2">중간</th><th class="text-right px-2">주식 우위</th><th class="text-right px-2">상관</th></tr></thead><tbody>${rbRow('전체', st.all)}${rbRow('2010년 이후', st.since2010)}${rbRow('분기말 달만', st.qEnd)}</tbody></table></div>
+          <div class="text-[11px] text-slate-500 mt-2 leading-relaxed">주식이 채권보다 많이 오른 달(주식 우위)은 월말 마지막 5거래일 수익률이 낮고, 채권이 앞선 달은 높았습니다. 리밸런싱 매매 방향과 일치하지만, 단기 반전 효과도 섞여 있을 수 있습니다.</div>`)}
+        ${card('월말 효과·FOMC 검증 (S&P 500 하루 평균 수익률)', '해당 날 / 나머지 날', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">구분</th><th class="text-right px-2" colspan="2">2015년 이전</th><th class="text-right px-2" colspan="2">2015·16년 이후</th></tr></thead><tbody>${sRow('월말·월초 4일', T.early, T.recent)}${sRow('FOMC 결정일', FO.early, FO.recent)}</tbody></table></div>
+          <div class="mt-3 text-[11px] text-slate-400">월말 기준 날짜별 평균 수익률 (막대 = 1990~ · 2015~는 툴팁)</div>
+          ${bars('flow-prof', (T.profile || []).map(p => p.k < 0 ? `T${p.k + 1 === 0 ? '' : p.k + 1}` : `+${p.k + 1}`), (T.profile || []).map(p => p.all), { H: 170, color: (z, i) => (T.profile[i].k === -1 || T.profile[i].k >= 0 && T.profile[i].k <= 2) ? '#60a5fa' : '#475569', fmt: q => q.toFixed(2), tip: (z, i) => `1990~ ${sgn(z, 3)}% · 2015~ ${sgn(T.profile[i].recent, 3)}%`, lab: l => l === 'T' ? '말일' : l })}
+          <div class="text-[11px] text-slate-500 mt-1 leading-relaxed">파란 막대 = 월말 효과 구간(말일 + 월초 3일). 월말 효과는 최근에도 남아 있지만 약해졌고, FOMC 결정일 효과는 2016년 이후 거의 없습니다.</div>`)}
+      </div>
+      ${card('블랙아웃과 다음 주 시장', '주간 평균 블랙아웃 비율로 나눠 본 다음 주 S&P 500 · 2019년~', `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
+          <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">블랙아웃 60% 이상인 주 (${BR.nHi || '-'}주)</div><div class="mt-1 font-mono">다음 주 수익 <b class="${pctCls(BR.hiRet)}">${sgn(BR.hiRet, 2)}%</b> · 변동성 ${fx(BR.hiVol, 1)}%</div></div>
+          <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">블랙아웃 30% 미만인 주 (${BR.nLo || '-'}주)</div><div class="mt-1 font-mono">다음 주 수익 <b class="${pctCls(BR.loRet)}">${sgn(BR.loRet, 2)}%</b> · 변동성 ${fx(BR.loVol, 1)}%</div></div></div>
+        <div class="text-[11px] text-slate-500 mt-2">약 8년이라 표본이 짧습니다. ${isNum(BR.hiVol) && isNum(BR.loVol) ? (BR.hiVol > BR.loVol ? '블랙아웃이 많은 주의 다음 주 변동성이 더 높아, GS 데스크 설명(블랙아웃 기간 변동성·분산 확대)과 같은 방향입니다.' : '이 기간에는 블랙아웃이 많은 주의 다음 주 변동성이 오히려 낮아, GS 데스크 설명(블랙아웃 기간 변동성 확대)과 다르게 나왔습니다.') : ''} 실적 시즌 자체의 영향이 섞여 있어 블랙아웃만의 효과로 보기는 어렵습니다.</div>`)}`;
+    const H = B.hist;
+    if (H) { const nh = H.nHist, rv = H.v.map((z, i) => i < nh ? z : null), fv = H.v.map((z, i) => i >= nh - 1 ? z : null);
+      mount('flow-ch1', { id: 'flow1', d: H.d, n: Math.min(H.d.length, 320), series: [{ v: rv, color: '#f43f5e', label: '블랙아웃', fmt: z => z.toFixed(0) + '%' }, { v: fv, color: '#fb923c', dash: '5 4', label: '예상', fmt: z => z.toFixed(0) + '%' }], hlines: [{ y: 50, color: '#94a3b8', label: '50%' }], yFmt: z => z.toFixed(0) + '%', minN: 40, W: 600, H: 260 }); }
+  };
+
+  // ---------------------------------------------------------------- 00-11 평균 상관관계
+  window.renderAvgCorr = function () {
+    const A = D().avgCorr; if (!A) return empty('corr-root', '평균 상관관계 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const S = A.sec || {}, K = A.stk || {}, T = A.test || {}, Q = T.quint || [], cur = Q[(S.bucket || 1) - 1] || {};
+    const lvl = p => p >= 80 ? '<b class="text-rose-300">높은 편</b>' : p <= 20 ? '<b class="text-lime-300">낮은 편</b>' : '중간 수준';
+    const read = `S&P 500 구성종목의 최근 63거래일 평균 상관관계는 <b class="text-white">${fx(K.now, 2)}</b>로 최근 5년 중 ${lvl(K.pct)}(백분위 ${fx(K.pct, 0)}%)입니다. 섹터 ETF 9개 기준으로는 ${fx(S.now, 2)}로 1999년 이후 백분위 ${fx(S.pct, 0)}%, 5분위 중 <b class="text-white">${S.bucket}분위</b>입니다. 과거 같은 분위였던 분기의 다음 분기 평균 초과수익은 <b class="${pctCls(cur.fx)}">${sgn(cur.fx, 2)}%</b>(상승 확률 ${fx(cur.hit, 0)}%)였습니다. ${S.pct <= 30 ? '상관이 낮다는 건 종목별 재료로 움직이는 장세라는 뜻으로, 분산 효과는 크지만 Pollet·Wilson(2010) 기준으로는 시장 전체 기대수익도 낮은 구간입니다.' : S.pct >= 70 ? '종목들이 한 방향으로 움직이는 위험 국면으로, 연구에 따르면 그만큼 이후 기대수익도 높았습니다.' : ''}`;
+    const qrow = (q, i) => `<tr class="border-t border-slate-800/70 ${i + 1 === S.bucket ? 'bg-blue-900/30' : ''}"><td class="py-1.5 pr-2">${i + 1}분위${i + 1 === S.bucket ? ' <span class="text-[10px] text-blue-300">← 지금</span>' : ''}</td><td class="px-2 text-right font-mono text-slate-400">${fx(q.lo, 2)} ~ ${fx(q.hi, 2)}</td><td class="px-2 text-right font-mono">${q.n}</td><td class="px-2 text-right font-mono ${pctCls(q.fx)}">${sgn(q.fx, 2)}%</td><td class="px-2 text-right font-mono text-slate-400">${fx(q.hit, 0)}%</td></tr>`;
+    $('corr-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Average Correlation (평균 상관관계·분산)', 'corr', `${esc(A.asOf)} 종가 · 63거래일`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">${read}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('종목 평균 상관(63일)', fx(K.now, 2), `5년 백분위 ${fx(K.pct, 0)}% · 중앙값 ${fx(K.median, 2)}`, K.pct >= 80 ? 'text-rose-300' : K.pct <= 20 ? 'text-lime-300' : 'text-white')}
+          ${kpi('종목 평균 상관(21일)', fx(K.ac21, 2), '최근 1개월 · 더 빠른 신호')}
+          ${kpi('섹터 ETF 평균 상관', fx(S.now, 2), `1999~ 백분위 ${fx(S.pct, 0)}% · 1개월 ${sgn(S.chg1m, 2)}`)}
+          ${kpi('평균 종목 변동성', `${fx(K.avgVol, 1)}%`, `동일가중 지수 ${fx(K.mktVol, 1)}% · 5년 백분위 ${fx(K.avgVolPct, 0)}%`)}
+          ${kpi('같은 분위 다음 분기', `${sgn(cur.fx, 1)}%`, `${S.bucket}분위 · 상승 ${fx(cur.hit, 0)}% (S&P 500 초과수익)`, pctCls(cur.fx))}
+        </div>
+        ${howto(['<b class="text-slate-200">평균 상관관계</b>: 종목 쌍마다 최근 63거래일 일별 수익률의 상관계수를 구해 평균한 값. 1이면 모두 똑같이, 0이면 제각각 움직입니다.', '<b class="text-slate-200">왜 보나</b>: 지수 변동성 ≈ 평균 상관 × 평균 종목 변동성². 지수가 조용해도 종목은 크게 움직일 수 있고(상관 하락), 위기 때는 상관이 급등합니다. Pollet·Wilson(2010)은 평균 상관이 높을수록 다음 분기 시장 초과수익이 높았다고 보고했습니다(위험이 클 때 보상도 큼).', '<b class="text-slate-200">두 기준</b>: S&P 500 구성종목(최근 5년, 현재 종목만이라 생존 편향)과 섹터 ETF 9개(1999년~, 긴 검증용). 섹터끼리의 상관이 종목끼리보다 높게 나오므로 각자의 과거 대비 위치로 보세요.'])}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('S&P 500 구성종목 평균 상관 · 변동성 (최근 5년)', `파란선 = 평균 상관(왼쪽) · 주황 = 평균 종목 변동성 · 회색 = 동일가중 지수 변동성(오른쪽, %) · ${wheelNote}`, '<div id="corr-ch1"></div>')}
+        ${card('섹터 ETF 9개 평균 상관 (1999~)', '63거래일 · 점선 = 전체 기간 중앙값', '<div id="corr-ch2"></div>')}
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('평균 상관 5분위별 다음 분기 S&P 500 초과수익', `섹터 ETF 기준 · ${esc(T.since || '')}~ 분기 ${T.n || '-'}개(겹치지 않음) · 초과수익 = 총수익 − 3개월 국채`, `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">구간</th><th class="text-right px-2">평균 상관 범위</th><th class="text-right px-2">분기</th><th class="text-right px-2">다음 분기</th><th class="text-right px-2">상승</th></tr></thead><tbody>${Q.map(qrow).join('')}</tbody></table></div>`)}
+        ${card('이 데이터로 다시 검증한 결과', 'Pollet·Wilson(2010) 결과가 1999년 이후 섹터 데이터에서도 유지되는지', `<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[12px]">
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">상관(다음 분기 초과수익과)</div><div class="mt-1 font-mono text-lg ${T.corr > 0 ? 'text-lime-300' : 'text-slate-300'}">${fx(T.corr, 2)}</div><div class="text-[11px] text-slate-500">2010년 이후 ${fx(T.corrPost2010, 2)} · 논문 방향: +</div></div>
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">표본 외 R² (2008~)</div><div class="mt-1 font-mono text-lg ${(T.oos2008 || 0) > 0 ? 'text-lime-300' : 'text-rose-300'}">${sgn(T.oos2008, 1)}%</div><div class="text-[11px] text-slate-500">과거 평균 대비 오차 감소율</div></div>
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3"><div class="text-slate-400 text-[11px]">표본 외 R² (2012~)</div><div class="mt-1 font-mono text-lg ${(T.oos2012 || 0) > 0 ? 'text-lime-300' : 'text-rose-300'}">${sgn(T.oos2012, 1)}%</div><div class="text-[11px] text-slate-500">금융위기 이후만</div></div></div>
+          <div class="text-[11px] text-slate-500 mt-2 leading-relaxed">상관이 높았던 분기 뒤 수익률이 높았고, 그때까지 데이터로만 추정한 표본 외 예측도 과거 평균보다 나았습니다(R² 양수). 다만 분기 표본이 ${T.n || '-'}개뿐이라 불확실성이 크고, 상위 분위 결과는 2008·2020년 같은 급락 뒤 반등 분기의 영향을 크게 받습니다.</div>
+          <div class="mt-2 text-[11px] text-slate-400">최근 분기: ${(T.recent || []).map(r => `${esc(r.q)} 상관 ${fx(r.ac, 2)} → 다음 분기 <span class="${pctCls(r.fx)}">${sgn(r.fx, 1)}%</span>`).join(' · ')}</div>`)}
+      </div>`;
+    const H1 = A.histStk; if (H1) mount('corr-ch1', { id: 'corr1', d: H1.d, series: [{ v: H1.ac, color: '#60a5fa', label: '평균 상관', fmt: z => z.toFixed(2) }, { v: H1.avgVol, color: '#fb923c', axis: 'R', label: '종목 변동성', fmt: z => z.toFixed(1) + '%' }, { v: H1.mktVol, color: '#94a3b8', axis: 'R', w: 1.3, label: '지수 변동성', fmt: z => z.toFixed(1) + '%' }], hlines: [{ y: K.median, color: '#60a5fa', label: `중앙값 ${fx(K.median, 2)}` }], yFmt: z => z.toFixed(2), rFmt: z => z.toFixed(0) + '%', minN: 40, W: 600, H: 280 });
+    const H2 = A.histSec; if (H2) mount('corr-ch2', { id: 'corr2', d: H2.d, series: [{ v: H2.ac, color: '#a78bfa', label: '섹터 평균 상관', fmt: z => z.toFixed(2) }], hlines: [{ y: S.median, color: '#94a3b8', label: `중앙값 ${fx(S.median, 2)}` }], yFmt: z => z.toFixed(2), minN: 40, W: 600, H: 280 });
+  };
+
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
   let RG_SUB = 'sum';
   window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); window.scrollTo({ top: 0 }); };
