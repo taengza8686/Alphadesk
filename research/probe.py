@@ -75,7 +75,7 @@ try:
     R["shillerLinks"] = links[:20]; R["shillerStatus"] = h.status_code
     cand = [l for l in links if "ie_data" in l.lower()] or links
     for l in cand[:3]:
-        u = l if l.startswith("http") else "https://shillerdata.com" + ("" if l.startswith("/") else "/") + l
+        u = ("https:" + l) if l.startswith("//") else l if l.startswith("http") else "https://shillerdata.com" + ("" if l.startswith("/") else "/") + l
         r = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=120)
         R.setdefault("shillerTry", []).append([u, r.status_code, len(r.content), r.headers.get("content-type")])
         if r.status_code == 200 and len(r.content) > 100000:
