@@ -1058,17 +1058,101 @@ NDX_WIKI = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
 _NDX_MEMO: list | None = None
+NDX_NAME_HINT: dict = {}   # 유니버스 티커→회사명(N-PORT 회사명 매칭용)
+SEC_MAIN = None   # 메인에서 접속에 성공한 SEC 클라이언트(Nasdaq-100 구성종목 조회에 재사용)
+_NAME_STOP = {"inc", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "n", "v", "nv", "sa", "se", "ag", "holdings", "holding",
+              "group", "the", "class", "a", "b", "c", "common", "stock", "ordinary", "shares", "adr", "sponsored", "incorporated",
+              "international", "intl", "technologies", "technology", "uk", "de", "md", "new"}
+
+
+def _norm_name(x: str) -> str:
+    x = re.sub(r"\(.*?\)", "", str(x).lower().replace("&", " and "))
+    x = re.sub(r"/[a-z]{2,3}/?$", "", x.strip())
+    return " ".join(w for w in re.sub(r"[^a-z0-9 ]", " ", x).split() if w not in _NAME_STOP)
+
+
+def ndx100_from_sec_nport(stock_names: dict | None = None) -> tuple[list[str], str] | None:
+    """Nasdaq-100 추종 ETF Invesco QQQM의 SEC N-PORT(보유종목 공시)에서 구성종목 추출.
+    N-PORT에는 티커가 없어 회사명 → 티커로 맞춤: ① 유니버스 종목명 ② SEC company_tickers.json 회사명.
+    분기 말 기준·공개 약 60일 지연(구성종목은 매년 12월 정기 변경 외에는 거의 안 바뀜)."""
+    sec = SEC_MAIN
+    if sec is None:
+        return None
+    mf = sec.get_json("https://www.sec.gov/files/company_tickers_mf.json", "etf/company_tickers_mf.json", 24 * 7)
+    f = mf["fields"]
+    q = next((dict(zip(f, r)) for r in mf["data"] if dict(zip(f, r)).get("symbol") == "QQQM"), None)
+    if not q:
+        return None
+    cik, sid = int(q["cik"]), q["seriesId"]
+    sub = sec.get_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", f"sub/{cik}.json", 20)
+    rc = sub["filings"]["recent"]
+    idx = [i for i, fm in enumerate(rc["form"]) if fm in ("NPORT-P", "NPORT-P/A")]
+    seen_p = CACHE / "ndx_nport_seen.json"
+    seen = json.loads(seen_p.read_text()) if seen_p.exists() else {}   # accession → 시리즈 ID (다른 펀드 공시는 다시 안 받음)
+    doc, rep_date = None, None
+    for i in idx[:60]:
+        acc = rc["accessionNumber"][i].replace("-", "")
+        if seen.get(acc) not in (None, sid):
+            continue
+        time.sleep(0.12)
+        r = sec.s.get(f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc}/primary_doc.xml", timeout=120)
+        if r.status_code != 200:
+            continue
+        m = re.search(r"<seriesId>(S\d+)</seriesId>", r.text[:30000])
+        seen[acc] = m.group(1) if m else (sid if sid in r.text[:30000] else "?")
+        if seen[acc] == sid:
+            doc, rep_date = r.text, rc["reportDate"][i]
+            break
+    CACHE.mkdir(exist_ok=True)
+    seen_p.write_text(json.dumps(seen))
+    if not doc:
+        return None
+    names = []
+    for blk in re.findall(r"<invstOrSec>(.*?)</invstOrSec>", doc, re.S):
+        if (re.search(r"<assetCat>(.*?)</assetCat>", blk) or [None, ""])[1] != "EC":
+            continue
+        nm = (re.search(r"<name>(.*?)</name>", blk, re.S) or [None, ""])[1]
+        tt = (re.search(r"<title>(.*?)</title>", blk, re.S) or [None, ""])[1]
+        names.append((nm, tt))
+    # 회사명 → 티커 사전
+    lut: dict[str, list[str]] = {}
+    for t, nm in (stock_names or {}).items():
+        lut.setdefault(_norm_name(nm), []).append(t)
+    try:
+        for v in sec.get_json("https://www.sec.gov/files/company_tickers.json", "company_tickers.json", 24).values():
+            lut.setdefault(_norm_name(v["title"]), []).append(str(v["ticker"]).upper())
+    except Exception:  # noqa: BLE001
+        pass
+    out, miss = [], []
+    for nm, tt in names:
+        c = lut.get(_norm_name(nm)) or []
+        c = list(dict.fromkeys(c))
+        if not c:
+            miss.append(nm)
+            continue
+        if len(c) > 1 and re.search(r"class\s*c|non-?voting", tt or "", re.I):   # 예: Alphabet Class C → GOOG
+            pick = next((x for x in c if x == "GOOG"), c[-1])
+        elif len(c) > 1 and re.search(r"class\s*a", tt or "", re.I):
+            pick = next((x for x in c if x == "GOOGL"), c[0])
+        else:
+            pick = c[0]
+        if pick in out and len(c) > 1:
+            pick = next((x for x in c if x not in out), pick)
+        out.append(pick)
+    if miss:
+        print(f"    N-PORT 회사명 매칭 실패 {len(miss)}개: {', '.join(miss[:8])}")
+    return sorted(set(out)), f"SEC N-PORT QQQM {rep_date} 기준"
 
 
 def ndx100_constituents() -> list[str]:
     global _NDX_MEMO
     if _NDX_MEMO is not None:   # 한 번의 빌드 안에서는 한 번만 조회(실패 시 같은 대기를 반복하지 않음)
         return _NDX_MEMO
-    _NDX_MEMO = _ndx100_fetch()
+    _NDX_MEMO = _ndx100_fetch(NDX_NAME_HINT)
     return _NDX_MEMO
 
 
-def _ndx100_fetch() -> list[str]:
+def _ndx100_fetch(stock_names: dict | None = None) -> list[str]:
     """Nasdaq-100 구성종목 티커 (7일 캐시).
     순서: ① Invesco QQQ 보유종목 CSV(운용사 공식 다운로드) ② Nasdaq 공식 목록 API ③ Wikipedia 표.
     (2026-12 현재 Wikipedia 'Nasdaq-100' 문서에 구성종목 표가 없어 ①·②를 먼저 씀)"""
@@ -1087,6 +1171,16 @@ def _ndx100_fetch() -> list[str]:
         seen.append(f"{src} {len(rows)}개")
         return None
 
+    try:   # ⓪ SEC N-PORT (QQQM 보유종목 공시) — 공식·안정적
+        res = ndx100_from_sec_nport(stock_names)
+        if res:
+            got = ok(res[0], res[1])
+            if got:
+                return got
+        else:
+            seen.append("SEC N-PORT 없음")
+    except Exception as ex:  # noqa: BLE001
+        seen.append(f"SEC N-PORT 오류 {str(ex)[:80]}")
     ua = {"User-Agent": "Mozilla/5.0 (AlphaDesk personal dashboard)", "Accept": "*/*"}
     try:   # ① Invesco QQQ 보유종목
         r = requests.get("https://www.invesco.com/us/financial-products/etfs/holdings/main/holdings/0",
@@ -1986,6 +2080,7 @@ def main() -> None:
         try:
             tmap_raw = cand.get_json("https://www.sec.gov/files/company_tickers.json", "company_tickers.json", 24)
             sec = cand
+            globals()["SEC_MAIN"] = cand
             print(f"   SEC 접속 성공 (형식 {vi + 1}번)")
             break
         except requests.HTTPError as ex:
@@ -2228,6 +2323,10 @@ def main() -> None:
     adr = None
     try:
         import adr as _adr
+        try:
+            NDX_NAME_HINT.update({x["ticker"]: x.get("name") or "" for x in stocks})
+        except Exception:  # noqa: BLE001
+            pass
         mem = {"spx": [yahoo_symbol(c["ticker"]) for c in (sp500_constituents() or [])], "ndx": [yahoo_symbol(t) for t in ndx100_constituents()]}
         need = sorted({t for v in mem.values() for t in v} - set(prices))
         extra = download_prices(need, years) if need else {}
