@@ -46,7 +46,7 @@
   function nice(lo, hi, m0) { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / m0 || 1))); const m = [1, 2, 2.5, 5, 10].find(m => (hi - lo) / (st * m) <= m0) * st; const o = []; for (let v = Math.ceil(lo / m) * m; v <= hi + 1e-9; v += m) o.push(+v.toFixed(6)); return o; }
   function lineSvg(id, dates, series, fmt, refY) {
     const N = dates.length;
-    const all = series.flatMap(s => s.v.filter(isNum)); if (!all.length) return '<div class="py-16 text-center text-slate-500 text-sm">데이터 없음</div>';
+    const all = series.flatMap(s => s.v.filter(isNum)); if (!all.length) return '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">데이터 없음</div>';
     let lo = Math.min(...all), hi = Math.max(...all); if (isNum(refY)) { lo = Math.min(lo, refY); hi = Math.max(hi, refY); }
     const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.02 || 1; lo -= pad; hi += pad;
     const x = i => PL + (N > 1 ? i / (N - 1) : 0.5) * (W - PL - PR), y = v => PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB);
@@ -94,8 +94,8 @@
     const a = S.hist[S.sel], b = S.hist[S.cmp], A = item(S.sel), B = item(S.cmp);
     const perBtns = PERS.map(([k]) => `<button onclick="etfPer('${k}')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${!S.n && S.per === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
     const opts = (S.data.items || []).filter(x => isNum(x.px)).map(x => `<option value="${x.t}" ${x.t === S.cmp ? 'selected' : ''}>${x.t} · ${esc((x.tag || x.sub || '').slice(0, 22))}</option>`).join('');
-    let left = '<div class="py-16 text-center text-slate-500 text-sm">가격 불러오는 중…</div>', right = left, lstat = '', rstat = '';
-    if (a === false) left = right = '<div class="py-16 text-center text-slate-500 text-sm">가격 데이터가 없습니다</div>';
+    let left = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">가격 불러오는 중…</div>', right = left, lstat = '', rstat = '';
+    if (a === false) left = right = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">가격 데이터가 없습니다</div>';
     if (a) {
       const i0 = startIdx(a.d), d = a.d.slice(i0), c = a.c.slice(i0), base = c[0], last = c[c.length - 1];
       const series = [{ v: c, color: '#60a5fa', area: true, w: 2 }];
@@ -107,7 +107,7 @@
         const mb = new Map(b.d.map((x, i) => [x, b.c[i]]));
         // 기준점: 두 ETF 모두 가격이 있는 첫 날(선택 기간 시작일 또는 비교 ETF 상장일)
         let j0 = d.findIndex(x => mb.has(x));
-        if (j0 < 0) right = '<div class="py-16 text-center text-slate-500 text-sm">겹치는 기간이 없습니다</div>';
+        if (j0 < 0) right = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">겹치는 기간이 없습니다</div>';
         else {
           const dd = d.slice(j0), ca = c.slice(j0), cb = dd.map(x => mb.get(x) ?? null);
           // 비교 ETF 빈 날짜는 직전 값으로
@@ -120,8 +120,8 @@
           const L = ia.length - 1, rr = ratio[L];
           rstat = `<span class="font-num text-violet-300 text-base font-bold">${isNum(rr) ? rr.toFixed(1) : '-'}</span><span class="text-slate-400">${S.sel} <span class="font-num ${heat(ia[L] - 100)}">${pct(ia[L] - 100)}</span> vs ${S.cmp} <span class="font-num ${heat(ib[L] - 100)}">${pct(ib[L] - 100)}</span> → <span class="font-num ${heat(ia[L] - ib[L])} font-semibold">${(ia[L] - ib[L] >= 0 ? '+' : '') + (ia[L] - ib[L]).toFixed(1)}%p</span></span><span class="text-slate-500">· 기준일 ${dd[0]} = 100</span>`;
         }
-      } else if (S.cmp === S.sel) right = '<div class="py-16 text-center text-slate-500 text-sm">비교 대상으로 다른 ETF를 고르세요</div>';
-      else if (b === false) right = '<div class="py-16 text-center text-slate-500 text-sm">비교 ETF 가격 데이터가 없습니다</div>';
+      } else if (S.cmp === S.sel) right = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">비교 대상으로 다른 ETF를 고르세요</div>';
+      else if (b === false) right = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">비교 ETF 가격 데이터가 없습니다</div>';
     }
     const relBtns = [['ratio', '상대지수 (선택 ÷ 비교)'], ['both', '두 ETF 각각 100 기준']].map(([k, l]) => `<button onclick="etfRel('${k}')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${S.rel === k ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
     return `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-xs text-slate-400">조회 기간 <span class="text-slate-500">(차트 위에서 마우스 휠로 확대·축소)</span></div><div class="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">${perBtns}${S.n ? `<span class="px-2 py-0.5 text-[11px] text-amber-300">${S.n}거래일</span>` : ''}</div></div>
@@ -202,7 +202,7 @@
   async function render() {
     const root = $('etf-root'); if (!root) return;
     if (!S.data && !S.loading) {
-      S.loading = true; root.innerHTML = '<div class="py-16 text-center text-slate-500 text-sm">ETF 데이터 불러오는 중…</div>';
+      S.loading = true; root.innerHTML = '<div class="flex items-center justify-center text-slate-500 text-sm" style="aspect-ratio:720/230">ETF 데이터 불러오는 중…</div>';
       try { const r = await fetch('data/etf.json?ts=' + (window.DATA?.generatedAt || Date.now()), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status === 404 ? '다음 자동 갱신 후 표시됩니다' : 'HTTP ' + r.status); S.data = await r.json(); }
       catch (e) { S.err = e.message; }
       S.loading = false;
@@ -213,6 +213,7 @@
     if (!item(S.cmp) || S.cmp === S.sel) S.cmp = S.sel === 'SPY' ? 'QQQ' : 'SPY';
     const need = [S.sel, S.cmp].filter(t => S.hist[t] === undefined);
     const y = window.scrollY;
+    root.style.overflowAnchor = 'none';   // 다시 그릴 때 브라우저가 스크롤 위치를 임의로 옮기지 않도록
     root.innerHTML = `<div class="space-y-4">
       ${card(`<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 class="text-base font-bold text-white">ETF Monitoring</h3>${typeof methBtn === 'function' ? methBtn('etf') : ''}</div><div class="text-[11px] text-slate-500">${S.data.items.length}개 ETF · 기준 ${esc(S.data.asOf || '-')} 종가 · ${esc(S.data.source || '')}</div></div>`)}
       <div id="etf-charts">${chartsHtml()}</div>
@@ -234,14 +235,20 @@
   window.renderETF = render;
   window.etfPer = k => { S.per = k; S.n = null; drawCharts(); };
   window.etfRel = k => { S.rel = k; drawCharts(); };
-  window.etfCmp = async t => { S.cmp = t; if (S.hist[t] === undefined) await loadHist(t); drawCharts(); const l = $('etf-list'); if (l) l.innerHTML = listHtml(); };
+  // 목록을 다시 그려도 보던 위치(페이지 스크롤·표 안 스크롤)를 그대로 유지
+  function keepPos(fn) {
+    const box = document.querySelector('#etf-list .overflow-auto'), st = box ? [box.scrollTop, box.scrollLeft] : null, y = window.scrollY;
+    fn();
+    const nb = document.querySelector('#etf-list .overflow-auto'); if (nb && st) { nb.scrollTop = st[0]; nb.scrollLeft = st[1]; }
+    window.scrollTo(0, y);
+  }
+  window.etfCmp = async t => { S.cmp = t; if (S.hist[t] === undefined) await loadHist(t); keepPos(() => { drawCharts(); const l = $('etf-list'); if (l) l.innerHTML = listHtml(); }); };
   window.etfPick = async t => { S.sel = t; if (S.cmp === t) S.cmp = t === 'SPY' ? 'QQQ' : 'SPY';
-    const l = $('etf-list'); if (l) l.innerHTML = listHtml(); const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); drawCharts();
-    const ch = $('etf-charts'); if (ch) { const top = ch.getBoundingClientRect().top; if (top < 0 || top > window.innerHeight * 0.6) window.scrollTo({ top: window.scrollY + top - 120, behavior: 'smooth' }); }
-    await Promise.all([S.sel, S.cmp].map(loadHist)); drawCharts(); };
+    keepPos(() => { const l = $('etf-list'); if (l) l.innerHTML = listHtml(); const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); drawCharts(); });
+    await Promise.all([S.sel, S.cmp].map(loadHist)); keepPos(drawCharts); };
   window.etfToggleInfo = () => { S.info = !S.info; try { localStorage.setItem('etfInfoOpen', S.info ? '1' : '0'); } catch (e) { /* 무시 */ } const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); };
   window.etfLang = k => { S.lang = k; const inf = $('etf-info'); if (inf) inf.innerHTML = infoHtml(); };
-  const relist = () => { const l = $('etf-list'); if (l) l.innerHTML = listHtml(); };
+  const relist = () => keepPos(() => { const l = $('etf-list'); if (l) l.innerHTML = listHtml(); });
   window.etfCat = k => { S.cat = k; S.sub = 'ALL'; relist(); };
   window.etfSub = k => { S.sub = k; relist(); };
   window.etfType = k => { S.type = k; relist(); };
