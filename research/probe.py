@@ -14,9 +14,15 @@ print("번역", round(time.time() - t, 1), "초:", json.dumps(out, ensure_ascii=
 print(fb.summary(), json.dumps(fb.used), flush=True)
 import os, requests
 tok = os.environ.get("GITHUB_TOKEN", "")
-body = {"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Reply with JSON {\"a\": 1}"}]}
-for u, h in [("https://models.github.ai/inference/chat/completions", {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}),
-             ("https://models.github.ai/inference/chat/completions", {"Accept": "application/json"}),
-             ("https://models.inference.ai.azure.com/chat/completions", {})]:
-    r = requests.post(u, headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", **h}, json=body if "azure" not in u else {**body, "model": "gpt-4o-mini"}, timeout=60)
-    print("직접", u[:45], h.get("Accept"), r.status_code, r.headers.get("content-type"), repr(r.text[:300]), flush=True)
+print("토큰 길이", len(tok), flush=True)
+body = {"model": "openai/gpt-4o-mini", "stream": False, "messages": [{"role": "user", "content": "Reply with JSON {\"a\": 1}"}]}
+for u in ["https://models.github.ai/inference/chat/completions", "https://models.github.ai/orgs/taengza8686/inference/chat/completions",
+          "https://models.inference.ai.azure.com/chat/completions"]:
+    try:
+        r = requests.post(u, headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "Accept": "application/json", "X-GitHub-Api-Version": "2026-03-10"},
+                          data=json.dumps(body if "azure" not in u else {**body, "model": "gpt-4o-mini"}), timeout=60, allow_redirects=False)
+        print("직접", u[8:60], r.status_code, dict(list(r.headers.items())[:8]), repr(r.text[:200]), flush=True)
+    except Exception as e:
+        print("직접", u[8:60], "오류", e, flush=True)
+r = requests.post("https://models.github.ai/inference/chat/completions", headers={"Authorization": "Bearer x"}, json=body, timeout=30)
+print("직접 잘못된토큰", r.status_code, repr(r.text[:150]), flush=True)
