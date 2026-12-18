@@ -1,0 +1,744 @@
+[
+{
+"name": "Space Exploration Technologies Corp.",
+"cusip": "84615Q103",
+"ticker": null,
+"pct": "1.211230803444",
+"cat": "EC"
+},
+{
+"name": "Take-Two Interactive Software, Inc.",
+"cusip": "874054109",
+"ticker": null,
+"pct": "0.179329678856",
+"cat": "EC"
+},
+{
+"name": "Honeywell International Inc.",
+"cusip": "438516205",
+"ticker": null,
+"pct": "0.297535249863",
+"cat": "EC"
+},
+{
+"name": "Adobe Inc.",
+"cusip": "00724F101",
+"ticker": null,
+"pct": "0.520494492401",
+"cat": "EC"
+},
+{
+"name": "DoorDash, Inc.",
+"cusip": "25809K105",
+"ticker": null,
+"pct": "0.419237697968",
+"cat": "EC"
+},
+{
+"name": "Teradyne, Inc.",
+"cusip": "880770102",
+"ticker": null,
+"pct": "0.240856899082",
+"cat": "EC"
+},
+{
+"name": "Cisco Systems, Inc.",
+"cusip": "17275R102",
+"ticker": null,
+"pct": "1.915275240680",
+"cat": "EC"
+},
+{
+"name": "Thomson Reuters Corp.",
+"cusip": "884903881",
+"ticker": null,
+"pct": "0.179864129302",
+"cat": "EC"
+},
+{
+"name": "KLA Corp.",
+"cusip": "482480100",
+"ticker": null,
+"pct": "1.007952603283",
+"cat": "EC"
+},
+{
+"name": "Netflix, Inc.",
+"cusip": "64110L106",
+"ticker": null,
+"pct": "1.500966531327",
+"cat": "EC"
+},
+{
+"name": "Ross Stores, Inc.",
+"cusip": "778296103",
+"ticker": null,
+"pct": "0.323745299031",
+"cat": "EC"
+},
+{
+"name": "Astera Labs, Inc.",
+"cusip": "04626A103",
+"ticker": null,
+"pct": "0.223884579036",
+"cat": "EC"
+},
+{
+"name": "Western Digital Corp.",
+"cusip": "958102105",
+"ticker": null,
+"pct": "0.682909644033",
+"cat": "EC"
+},
+{
+"name": "Ferrovial N.V.",
+"cusip": "N3168P101",
+"ticker": null,
+"pct": "0.185189922151",
+"cat": "EC"
+},
+{
+"name": "Vertex Pharmaceuticals Inc.",
+"cusip": "92532F100",
+"ticker": null,
+"pct": "0.607809704837",
+"cat": "EC"
+},
+{
+"name": "Tesla, Inc.",
+"cusip": "88160R101",
+"ticker": null,
+"pct": "2.928207344106",
+"cat": "EC"
+},
+{
+"name": "Synopsys, Inc.",
+"cusip": "871607107",
+"ticker": null,
+"pct": "0.370144956709",
+"cat": "EC"
+},
+{
+"name": "Honeywell Aerospace Inc.",
+"cusip": "43849R105",
+"ticker": null,
+"pct": "0.220232681860",
+"cat": "EC"
+},
+{
+"name": "GE HealthCare Technologies Inc.",
+"cusip": "36266G107",
+"ticker": null,
+"pct": "0.142498499554",
+"cat": "EC"
+},
+{
+"name": "Nebius Group N.V.",
+"cusip": "N97284108",
+"ticker": null,
+"pct": "0.200012000856",
+"cat": "EC"
+},
+{
+"name": "Regeneron Pharmaceuticals, Inc.",
+"cusip": "75886F107",
+"ticker": null,
+"pct": "0.362078545803",
+"cat": "EC"
+},
+{
+"name": "AppLovin Corp.",
+"cusip": "03831W108",
+"ticker": null,
+"pct": "0.419671720849",
+"cat": "EC"
+},
+{
+"name": "Costco Wholesale Corp.",
+"cusip": "22160K105",
+"ticker": null,
+"pct": "1.841670130399",
+"cat": "EC"
+},
+{
+"name": "Airbnb, Inc.",
+"cusip": "009066101",
+"ticker": null,
+"pct": "0.336771888488",
+"cat": "EC"
+},
+{
+"name": "Gilead Sciences, Inc.",
+"cusip": "375558103",
+"ticker": null,
+"pct": "0.799079283251",
+"cat": "EC"
+},
+{
+"name": "Diamondback Energy, Inc.",
+"cusip": "25278X109",
+"ticker": null,
+"pct": "0.248054798871",
+"cat": "EC"
+},
+{
+"name": "Linde PLC",
+"cusip": "G54950103",
+"ticker": null,
+"pct": "0.995513098970",
+"cat": "EC"
+},
+{
+"name": "Alphabet Inc.",
+"cusip": "02079K305",
+"ticker": null,
+"pct": "3.148514994677",
+"cat": "EC"
+},
+{
+"name": "Amazon.com, Inc.",
+"cusip": "023135106",
+"ticker": null,
+"pct": "4.451652728642",
+"cat": "EC"
+},
+{
+"name": "Palo Alto Networks, Inc.",
+"cusip": "697435105",
+"ticker": null,
+"pct": "1.371371829960",
+"cat": "EC"
+},
+{
+"name": "PACCAR Inc.",
+"cusip": "693718108",
+"ticker": null,
+"pct": "0.287314830781",
+"cat": "EC"
+},
+{
+"name": "Advanced Micro Devices, Inc.",
+"cusip": "007903107",
+"ticker": null,
+"pct": "3.375695350625",
+"cat": "EC"
+},
+{
+"name": "Comcast Corp.",
+"cusip": "20030N101",
+"ticker": null,
+"pct": "0.417112513735",
+"cat": "EC"
+},
+{
+"name": "Autodesk, Inc.",
+"cusip": "052769106",
+"ticker": null,
+"pct": "0.239917611013",
+"cat": "EC"
+},
+{
+"name": "Keurig Dr Pepper Inc.",
+"cusip": "49271V100",
+"ticker": null,
+"pct": "0.190639150350",
+"cat": "EC"
+},
+{
+"name": "Rocket Lab Corp.",
+"cusip": "773121108",
+"ticker": null,
+"pct": "0.162646715046",
+"cat": "EC"
+},
+{
+"name": "Workday, Inc.",
+"cusip": "98138H101",
+"ticker": null,
+"pct": "0.174481445329",
+"cat": "EC"
+},
+{
+"name": "Monolithic Power Systems, Inc.",
+"cusip": "609839105",
+"ticker": null,
+"pct": "0.273969226475",
+"cat": "EC"
+},
+{
+"name": "Cadence Design Systems, Inc.",
+"cusip": "127387108",
+"ticker": null,
+"pct": "0.411004453452",
+"cat": "EC"
+},
+{
+"name": "Broadcom Inc.",
+"cusip": "11135F101",
+"ticker": null,
+"pct": "2.797257684360",
+"cat": "EC"
+},
+{
+"name": "Intuitive Surgical, Inc.",
+"cusip": "46120E602",
+"ticker": null,
+"pct": "0.586998491304",
+"cat": "EC"
+},
+{
+"name": "Automatic Data Processing, Inc.",
+"cusip": "053015103",
+"ticker": null,
+"pct": "0.503075109450",
+"cat": "EC"
+},
+{
+"name": "Lam Research Corp.",
+"cusip": "512807306",
+"ticker": null,
+"pct": "1.658203929929",
+"cat": "EC"
+},
+{
+"name": "Baker Hughes Co.",
+"cusip": "05722G100",
+"ticker": null,
+"pct": "0.277309908030",
+"cat": "EC"
+},
+{
+"name": "Seagate Technology Holdings PLC",
+"cusip": "G7997R103",
+"ticker": null,
+"pct": "0.816920603403",
+"cat": "EC"
+},
+{
+"name": "Xcel Energy Inc.",
+"cusip": "98389B100",
+"ticker": null,
+"pct": "0.207750288751",
+"cat": "EC"
+},
+{
+"name": "T-Mobile US, Inc.",
+"cusip": "872590104",
+"ticker": null,
+"pct": "0.858816253904",
+"cat": "EC"
+},
+{
+"name": "Warner Bros. Discovery, Inc.",
+"cusip": "934423104",
+"ticker": null,
+"pct": "0.314583367953",
+"cat": "EC"
+},
+{
+"name": "Applied Materials, Inc.",
+"cusip": "038222105",
+"ticker": null,
+"pct": "1.600621413461",
+"cat": "EC"
+},
+{
+"name": "CSX Corp.",
+"cusip": "126408103",
+"ticker": null,
+"pct": "0.412772706204",
+"cat": "EC"
+},
+{
+"name": "Alphabet Inc.",
+"cusip": "02079K107",
+"ticker": null,
+"pct": "2.915311506035",
+"cat": "EC"
+},
+{
+"name": "Walmart Inc.",
+"cusip": "931142103",
+"ticker": null,
+"pct": "2.249905024268",
+"cat": "EC"
+},
+{
+"name": "Paychex, Inc.",
+"cusip": "704326107",
+"ticker": null,
+"pct": "0.200650688250",
+"cat": "EC"
+},
+{
+"name": "NVIDIA Corp.",
+"cusip": "67066G104",
+"ticker": null,
+"pct": "8.512016021723",
+"cat": "EC"
+},
+{
+"name": "Marriott International, Inc.",
+"cusip": "571903202",
+"ticker": null,
+"pct": "0.396345560724",
+"cat": "EC"
+},
+{
+"name": "PayPal Holdings, Inc.",
+"cusip": "70450Y103",
+"ticker": null,
+"pct": "0.204310788413",
+"cat": "EC"
+},
+{
+"name": "MercadoLibre, Inc.",
+"cusip": "58733R102",
+"ticker": null,
+"pct": "0.432355857373",
+"cat": "EC"
+},
+{
+"name": "Shopify Inc.",
+"cusip": "82509L107",
+"ticker": null,
+"pct": "0.790453562431",
+"cat": "EC"
+},
+{
+"name": "PDD Holdings Inc.",
+"cusip": "722304102",
+"ticker": null,
+"pct": "0.246708194509",
+"cat": "EC"
+},
+{
+"name": "Cintas Corp.",
+"cusip": "172908105",
+"ticker": null,
+"pct": "0.355077463357",
+"cat": "EC"
+},
+{
+"name": "Meta Platforms, Inc.",
+"cusip": "30303M102",
+"ticker": null,
+"pct": "2.700091797534",
+"cat": "EC"
+},
+{
+"name": "Fortinet, Inc.",
+"cusip": "34959E109",
+"ticker": null,
+"pct": "0.550769116534",
+"cat": "EC"
+},
+{
+"name": "PepsiCo, Inc.",
+"cusip": "713448108",
+"ticker": null,
+"pct": "0.843593694985",
+"cat": "EC"
+},
+{
+"name": "Mondelez International, Inc.",
+"cusip": "609207105",
+"ticker": null,
+"pct": "0.350386339441",
+"cat": "EC"
+},
+{
+"name": "Invesco Private Prime Fund",
+"cusip": "N/A",
+"ticker": null,
+"pct": "0.824827891510",
+"cat": "STIV"
+},
+{
+"name": "Amgen Inc.",
+"cusip": "031162100",
+"ticker": null,
+"pct": "1.020379467318",
+"cat": "EC"
+},
+{
+"name": "Exelon Corp.",
+"cusip": "30161N101",
+"ticker": null,
+"pct": "0.196695970245",
+"cat": "EC"
+},
+{
+"name": "N/A",
+"cusip": "N/A",
+"ticker": "NQU6",
+"pct": "-0.00142299994",
+"cat": "DE"
+},
+{
+"name": "Microchip Technology Inc.",
+"cusip": "595017104",
+"ticker": null,
+"pct": "0.175037625975",
+"cat": "EC"
+},
+{
+"name": "Palantir Technologies Inc.",
+"cusip": "69608A108",
+"ticker": null,
+"pct": "1.882085916600",
+"cat": "EC"
+},
+{
+"name": "Booking Holdings Inc.",
+"cusip": "09857L108",
+"ticker": null,
+"pct": "0.678474331232",
+"cat": "EC"
+},
+{
+"name": "Kraft Heinz Co. (The)",
+"cusip": "500754106",
+"ticker": null,
+"pct": "0.133873868367",
+"cat": "EC"
+},
+{
+"name": "Old Dominion Freight Line, Inc.",
+"cusip": "679580100",
+"ticker": null,
+"pct": "0.182842725342",
+"cat": "EC"
+},
+{
+"name": "Fastenal Co.",
+"cusip": "311900104",
+"ticker": null,
+"pct": "0.248946107075",
+"cat": "EC"
+},
+{
+"name": "Sandisk Corp.",
+"cusip": "80004C200",
+"ticker": null,
+"pct": "1.020415583113",
+"cat": "EC"
+},
+{
+"name": "Roper Technologies, Inc.",
+"cusip": "776696106",
+"ticker": null,
+"pct": "0.188380425857",
+"cat": "EC"
+},
+{
+"name": "Apple Inc.",
+"cusip": "037833100",
+"ticker": null,
+"pct": "7.414004275428",
+"cat": "EC"
+},
+{
+"name": "Copart, Inc.",
+"cusip": "217204106",
+"ticker": null,
+"pct": "0.134360477763",
+"cat": "EC"
+},
+{
+"name": "Analog Devices, Inc.",
+"cusip": "032654105",
+"ticker": null,
+"pct": "0.775784905167",
+"cat": "EC"
+},
+{
+"name": "Datadog, Inc.",
+"cusip": "23804L103",
+"ticker": null,
+"pct": "0.344852102665",
+"cat": "EC"
+},
+{
+"name": "Monster Beverage Corp.",
+"cusip": "61174X109",
+"ticker": null,
+"pct": "0.395028614228",
+"cat": "EC"
+},
+{
+"name": "Coca-Cola Europacific Partners PLC",
+"cusip": "G25839104",
+"ticker": null,
+"pct": "0.211881136933",
+"cat": "EC"
+},
+{
+"name": "Invesco Government &amp; Agency Portfolio",
+"cusip": "825252885",
+"ticker": null,
+"pct": "0.124679750606",
+"cat": "STIV"
+},
+{
+"name": "DexCom, Inc.",
+"cusip": "252131107",
+"ticker": null,
+"pct": "0.154534135056",
+"cat": "EC"
+},
+{
+"name": "Starbucks Corp.",
+"cusip": "855244109",
+"ticker": null,
+"pct": "0.532566348980",
+"cat": "EC"
+},
+{
+"name": "Constellation Energy Corp.",
+"cusip": "21037T109",
+"ticker": null,
+"pct": "0.436482258375",
+"cat": "EC"
+},
+{
+"name": "CrowdStrike Holdings, Inc.",
+"cusip": "22788C105",
+"ticker": null,
+"pct": "1.034554034841",
+"cat": "EC"
+},
+{
+"name": "IDEXX Laboratories, Inc.",
+"cusip": "45168D104",
+"ticker": null,
+"pct": "0.193141333820",
+"cat": "EC"
+},
+{
+"name": "Invesco Private Government Fund",
+"cusip": "N/A",
+"ticker": null,
+"pct": "0.317258455192",
+"cat": "STIV"
+},
+{
+"name": "ARM Holdings PLC",
+"cusip": "042068205",
+"ticker": null,
+"pct": "0.451110562414",
+"cat": "EC"
+},
+{
+"name": "Intel Corp.",
+"cusip": "458140100",
+"ticker": null,
+"pct": "1.978560264955",
+"cat": "EC"
+},
+{
+"name": "Microsoft Corp.",
+"cusip": "594918104",
+"ticker": null,
+"pct": "6.003419497713",
+"cat": "EC"
+},
+{
+"name": "Strategy Inc.",
+"cusip": "594972408",
+"ticker": null,
+"pct": "0.193410764793",
+"cat": "EC"
+},
+{
+"name": "O'Reilly Automotive, Inc.",
+"cusip": "67103H107",
+"ticker": null,
+"pct": "0.323593122640",
+"cat": "EC"
+},
+{
+"name": "ASML Holding N.V.",
+"cusip": "N07059210",
+"ticker": null,
+"pct": "0.683572844964",
+"cat": "EC"
+},
+{
+"name": "Axon Enterprise, Inc.",
+"cusip": "05464C101",
+"ticker": null,
+"pct": "0.200858728754",
+"cat": "EC"
+},
+{
+"name": "Marvell Technology, Inc.",
+"cusip": "573874104",
+"ticker": null,
+"pct": "0.814325846157",
+"cat": "EC"
+},
+{
+"name": "Lumentum Holdings Inc.",
+"cusip": "55024U109",
+"ticker": null,
+"pct": "0.313005143276",
+"cat": "EC"
+},
+{
+"name": "NXP Semiconductors N.V.",
+"cusip": "N6596X109",
+"ticker": null,
+"pct": "0.249409786730",
+"cat": "EC"
+},
+{
+"name": "American Electric Power Co., Inc.",
+"cusip": "025537101",
+"ticker": null,
+"pct": "0.293027718991",
+"cat": "EC"
+},
+{
+"name": "QUALCOMM Inc.",
+"cusip": "747525103",
+"ticker": null,
+"pct": "0.790255089867",
+"cat": "EC"
+},
+{
+"name": "CoreWeave, Inc.",
+"cusip": "21873S108",
+"ticker": null,
+"pct": "0.167091386189",
+"cat": "EC"
+},
+{
+"name": "Alnylam Pharmaceuticals, Inc.",
+"cusip": "02043Q107",
+"ticker": null,
+"pct": "0.141336450877",
+"cat": "EC"
+},
+{
+"name": "Micron Technology, Inc.",
+"cusip": "595112103",
+"ticker": null,
+"pct": "4.755106966905",
+"cat": "EC"
+},
+{
+"name": "Texas Instruments Inc.",
+"cusip": "882508104",
+"ticker": null,
+"pct": "1.044316494588",
+"cat": "EC"
+},
+{
+"name": "Intuit Inc.",
+"cusip": "461202103",
+"ticker": null,
+"pct": "0.432223716124",
+"cat": "EC"
+}
+]
