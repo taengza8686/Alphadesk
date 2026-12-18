@@ -45,9 +45,22 @@ class Gem:
     def __init__(self, key: str | None, warn=print, budget=480):
         self.key, self.warn, self.calls, self.fail = (key or "").strip(), warn, 0, 0
         self.deadline = time.time() + budget
+        from llm_fallback import Fallback
+        self.fb = Fallback(); self.g_run = 0; self.fb_n = 0
 
     def ask(self, prompt: str, timeout=180):
-        if not self.key or time.time() > self.deadline:
+        if time.time() > self.deadline:
+            return None
+        out = self._gemini(prompt, timeout) if self.key and self.g_run < 2 else None
+        self.g_run = 0 if out is not None else self.g_run + 1
+        if out is None and self.fb.available:
+            out = self.fb.ask_json(prompt, deadline=self.deadline)
+            if out is not None:
+                self.fb_n += 1
+        return out
+
+    def _gemini(self, prompt: str, timeout=180):
+        if not self.key:
             return None
         for model in [os.environ.get("GEMINI_MODEL") or "gemini-flash-lite-latest", "gemini-flash-latest"]:
             for attempt in range(3):
@@ -250,6 +263,8 @@ def score_heads(g: Gem, items: list[dict], cap_calls: int) -> int:
         payload = [{"i": k, "official": x["who"], "text": x["t"]} for k, x in enumerate(chunk)]
         out = g.ask(RULE + "Each text is a news headline. Return a JSON array of {\"i\": index, \"score\": -2..2 or null, \"why\": 한국어 15자 이내 근거}.\n" + json.dumps(payload, ensure_ascii=False))
         done += 1
+        if isinstance(out, dict):
+            out = next((v for v in out.values() if isinstance(v, list)), None)
         if not isinstance(out, list):
             continue
         for o in out:
@@ -436,6 +451,6 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
     lap("반대표·저장 끝")
     cur = {m["name"] for m in mem}
     out = build(mem, [v for v in C["items"].values() if v.get("who") in cur], diss, dgs2, today)
-    out["gem"] = {"calls": g.calls, "fail": g.fail, "pending": sum(1 for v in C["items"].values() if v["k"] == "h" and "s" not in v),
+    out["gem"] = {"calls": g.calls, "fail": g.fail, "fallback": g.fb_n, "fbInfo": g.fb.summary(), "pending": sum(1 for v in C["items"].values() if v["k"] == "h" and "s" not in v),
                   "backfillDone": sum(1 for v in C["backfill"].values() if len(v) >= 12), "of": len(mem)}
     return out

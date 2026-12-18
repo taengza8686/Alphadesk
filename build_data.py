@@ -1287,6 +1287,10 @@ class KoTranslator:
         self.last_err = ""
         self.deadline = time.time() + float(os.environ.get("TRANSLATE_BUDGET", "900"))   # 번역 전체 시간 상한(초) — 넘으면 남은 건 다음 빌드에
         self.skipped = 0
+        from llm_fallback import Fallback
+        self.fb = Fallback()          # Gemini 실패 시 GitHub Models → Groq
+        self.g_fail_run = 0           # Gemini 연속 실패 묶음 수(2번 이어지면 이번 빌드는 대체 AI로 바로)
+        self.fb_n = 0
 
     def save(self):
         if len(self.cache) > 6000:   # 오래된 항목 정리
@@ -1372,18 +1376,30 @@ class KoTranslator:
 
     def translate(self, texts: list[str]) -> dict:
         todo = list(dict.fromkeys(t for t in texts if t and t not in self.cache))
-        if todo and self.gkey:
+        if todo and (self.gkey or self.fb.available):
             nb = 0
             for i in range(0, len(todo), 40):
                 part = todo[i:i + 40]
                 if time.time() > self.deadline:
                     self.skipped += len(part); continue
                 nb += 1
-                got = self._gemini(part)
+                got = self._gemini(part) if self.gkey and self.g_fail_run < 2 else None
+                self.g_fail_run = 0 if got else self.g_fail_run + 1
                 if got:
                     self.cache.update(dict(zip(part, got)))
                     self.provider = "Gemini"
-                time.sleep(3)
+                    time.sleep(3)
+                    continue
+                if self.fb.available:
+                    out = self.fb.ask_json("다음 영어 금융·경제 뉴스 문장들을 자연스러운 한국어로 번역하세요. 기업명·티커·고유명사는 원문 표기를 유지하고, "
+                                           "숫자와 단위는 정확히 옮기세요. 입력과 같은 순서·같은 개수의 JSON 문자열 배열만 출력하세요.\n"
+                                           + json.dumps(part, ensure_ascii=False), deadline=self.deadline)
+                    if isinstance(out, dict):   # {"translations": [...]} 형태로 오는 모델 대비
+                        out = next((v for v in out.values() if isinstance(v, list)), None)
+                    if isinstance(out, list) and len(out) == len(part):
+                        self.cache.update(dict(zip(part, [str(x) for x in out])))
+                        self.fb_n += len(part)
+                        self.provider = self.provider or "대체 AI"
             if self.fail_batches:   # 경고는 묶음마다가 아니라 한 번만
                 warn(f"Gemini 일시 과부하로 번역 {self.fail_batches}/{nb}묶음을 MyMemory로 대체 (재시도·대체 모델까지 실패: {self.last_err})")
             todo = [t for t in todo if t not in self.cache]
@@ -2752,7 +2768,7 @@ def main() -> None:
             pass
     brief = market_brief(tr.gkey, benchmarks, sectors, movers, market_news_all or market_news, fg, stocks, big_news)
     n_ok = sum(1 for n_ in market_news + mover_news if n_.get("headlineKo"))
-    print(f"   번역: {tr.provider or '없음'} · 시간 초과로 미룬 {tr.skipped}건 · 메인 헤드라인 {n_ok}/{len(market_news) + len(mover_news)} · MyMemory {tr.chars}자")
+    print(f"   번역: {tr.provider or '없음'} · 대체 AI {tr.fb_n}건({tr.fb.summary()}) · 시간 초과로 미룬 {tr.skipped}건 · 메인 헤드라인 {n_ok}/{len(market_news) + len(mover_news)} · MyMemory {tr.chars}자")
 
     now = dt.datetime.now(dt.timezone.utc)
     dump(out / "summary.json", {
