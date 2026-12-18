@@ -18,6 +18,7 @@ MARKETS = [  # key, 이름, CFTC 코드 후보(통합 우선), 승수, 가격 �
     ("NQ", "Nasdaq-100 (E-mini+Micro 통합)", ["20974+", "209742"], 20, "^NDX"),
     ("RTY", "Russell 2000 E-mini", ["239742"], 50, "^RUT"),
     ("ZN", "미 10년 국채 선물", ["043602"], 1000, "ZN=F"),
+    ("VX", "VIX 선물 (Cboe)", ["1170E1"], 1000, "^VIX"),
 ]
 SOCRATA = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 UA = {"User-Agent": "AlphaMining research (contact: taengza8686@users.noreply.github.com)"}
@@ -94,13 +95,20 @@ def cot_positions(px: dict, years: int = 3, warn=print) -> dict | None:
             price = c.reindex(c.index.union(d.index)).ffill().reindex(d.index)
         usd = (lambda s: s * mult * price / 1e9) if price is not None else (lambda s: s * float("nan"))
         lev_usd, am_usd = usd(lev), usd(am)
-        pct = float((lev <= lev.iloc[-1]).mean() * 100)
+        pct = float((lev[lev.index >= lev.index[-1] - pd.DateOffset(years=3)] <= lev.iloc[-1]).mean() * 100)
+        pctL = float((lev <= lev.iloc[-1]).mean() * 100)
+        amPct = float((am[am.index >= am.index[-1] - pd.DateOffset(years=3)] <= am.iloc[-1]).mean() * 100)
+        amPctL = float((am <= am.iloc[-1]).mean() * 100)
+        oi = d["open_interest_all"]
         out.append({"key": key, "name": name, "code": code, "asOf": str(d.index[-1].date()), "oi": int(d["open_interest_all"].iloc[-1]),
                     "lev": int(lev.iloc[-1]), "levChg": int(lev.iloc[-1] - lev.iloc[-2]) if len(lev) > 1 else None,
                     "levUsd": round(float(lev_usd.iloc[-1]), 1) if pd.notna(lev_usd.iloc[-1]) else None,
                     "levUsdChg": round(float(lev_usd.iloc[-1] - lev_usd.iloc[-2]), 1) if len(lev) > 1 and pd.notna(lev_usd.iloc[-2]) else None,
                     "am": int(am.iloc[-1]), "amUsd": round(float(am_usd.iloc[-1]), 1) if pd.notna(am_usd.iloc[-1]) else None,
-                    "pct": round(pct), "levPctOI": round(float(lev.iloc[-1] / d["open_interest_all"].iloc[-1] * 100), 1),
+                    "pct": round(pct), "pctL": round(pctL), "amPct": round(amPct), "amPctL": round(amPctL), "yrs": round((d.index[-1] - d.index[0]).days / 365.25, 1),
+                    "amChg": int(am.iloc[-1] - am.iloc[-2]) if len(am) > 1 else None, "lev4w": int(lev.iloc[-1] - lev.iloc[-5]) if len(lev) > 5 else None,
+                    "am4w": int(am.iloc[-1] - am.iloc[-5]) if len(am) > 5 else None, "amPctOI": round(float(am.iloc[-1] / oi.iloc[-1] * 100), 1),
+                    "levPctOI": round(float(lev.iloc[-1] / d["open_interest_all"].iloc[-1] * 100), 1),
                     "hist": {"d": [x.strftime("%Y-%m-%d") for x in d.index], "lev": [int(x) for x in lev], "am": [int(x) for x in am],
                              "levUsd": [None if pd.isna(x) else round(float(x), 1) for x in lev_usd],
                              "amUsd": [None if pd.isna(x) else round(float(x), 1) for x in am_usd]}})
