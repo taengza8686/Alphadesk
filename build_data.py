@@ -1285,6 +1285,8 @@ class KoTranslator:
         self.used_models: set[str] = set()
         self.fail_batches = 0
         self.last_err = ""
+        self.deadline = time.time() + float(os.environ.get("TRANSLATE_BUDGET", "900"))   # 번역 전체 시간 상한(초) — 넘으면 남은 건 다음 빌드에
+        self.skipped = 0
 
     def save(self):
         if len(self.cache) > 6000:   # 오래된 항목 정리
@@ -1315,9 +1317,11 @@ class KoTranslator:
         last = ""
         for model in self._models():
             for attempt in range(3):
+                if time.time() > self.deadline:
+                    break
                 try:
                     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                                      params={"key": self.gkey}, timeout=90,
+                                      params={"key": self.gkey}, timeout=(10, 60),
                                       json={"contents": [{"parts": [{"text": prompt}]}],
                                             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}})
                     if r.status_code in (429, 500, 502, 503, 504):   # 일시 과부하·한도: 잠시 기다렸다 다시
@@ -1372,6 +1376,8 @@ class KoTranslator:
             nb = 0
             for i in range(0, len(todo), 40):
                 part = todo[i:i + 40]
+                if time.time() > self.deadline:
+                    self.skipped += len(part); continue
                 nb += 1
                 got = self._gemini(part)
                 if got:
@@ -1382,6 +1388,8 @@ class KoTranslator:
                 warn(f"Gemini 일시 과부하로 번역 {self.fail_batches}/{nb}묶음을 MyMemory로 대체 (재시도·대체 모델까지 실패: {self.last_err})")
             todo = [t for t in todo if t not in self.cache]
         for t in todo:
+            if time.time() > self.deadline:
+                self.skipped += 1; continue
             ko = self._mymemory(t)
             if ko:
                 self.cache[t] = ko
@@ -2595,7 +2603,7 @@ def main() -> None:
     print("⑥-0i 연준 위원 스탠스 (Fed Speak)", flush=True)
     fedspeak = None
     try:
-        if os.environ.get("FEDSPEAK_ENABLE", "0") != "1":
+        if os.environ.get("FEDSPEAK_ENABLE", "1") != "1":
             raise RuntimeError("일시 중지(빌드 지연 원인 점검 중)")
         import fedspeak as _fs
         import threading as _th
@@ -2744,7 +2752,7 @@ def main() -> None:
             pass
     brief = market_brief(tr.gkey, benchmarks, sectors, movers, market_news_all or market_news, fg, stocks, big_news)
     n_ok = sum(1 for n_ in market_news + mover_news if n_.get("headlineKo"))
-    print(f"   번역: {tr.provider or '없음'} · 메인 헤드라인 {n_ok}/{len(market_news) + len(mover_news)} · MyMemory {tr.chars}자")
+    print(f"   번역: {tr.provider or '없음'} · 시간 초과로 미룬 {tr.skipped}건 · 메인 헤드라인 {n_ok}/{len(market_news) + len(mover_news)} · MyMemory {tr.chars}자")
 
     now = dt.datetime.now(dt.timezone.utc)
     dump(out / "summary.json", {

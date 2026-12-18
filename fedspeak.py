@@ -377,6 +377,11 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         if stop_bf:
             break
     lap("과거 헤드라인 채우기 끝")
+    # 3) 헤드라인 채점
+    hl = [v for v in items.values() if v["k"] == "h" and "s" not in v]
+    hl.sort(key=lambda v: v["d"], reverse=True)
+    hcalls = score_heads(g, hl, cap_calls)
+    lap(f"헤드라인 채점 {hcalls}회")
     # 2) 연설 전문
     sp = []
     try:
@@ -402,7 +407,7 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         sid = hashlib.md5(x["u"].encode()).hexdigest()[:12]
         if sid in items:
             continue
-        if sp_calls >= cap_calls // 2:
+        if sp_calls >= 6:
             break
         if time.time() - t0 > 420:
             break
@@ -419,11 +424,6 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
             continue
         items[sid] = {"id": sid, "who": x["who"], "d": x["d"], "t": x.get("title") or "연설", "u": x["u"], "src": "연설 전문", "k": "s", **res}
     lap(f"연설 채점 {sp_calls}건")
-    # 3) 헤드라인 채점
-    hl = [v for v in items.values() if v["k"] == "h" and "s" not in v]
-    hl.sort(key=lambda v: v["d"], reverse=True)
-    score_heads(g, hl, max(1, cap_calls - sp_calls))
-    lap("헤드라인 채점 끝")
     # 4) 반대표
     try:
         diss = dissents(s, (today - dt.timedelta(days=730)).isoformat())
