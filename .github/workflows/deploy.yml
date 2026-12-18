@@ -60,6 +60,7 @@ jobs:
             .cache/holdings_IWM.json
             .cache/company_tickers.json
             .cache/sp500.json
+            .cache/ndx100.json
             .cache/tr_ko.json
             .cache/twrev
             .cache/gex_hist.json

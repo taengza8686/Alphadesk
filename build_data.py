@@ -1096,17 +1096,19 @@ def ndx100_constituents() -> list[str]:
             seen.append(f"Invesco HTTP {r.status_code}")
     except Exception as ex:  # noqa: BLE001
         seen.append(f"Invesco 오류 {str(ex)[:80]}")
-    try:   # ② Nasdaq 공식 목록
-        r = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100", headers={**ua, "Accept": "application/json"}, timeout=30)
-        if r.status_code == 200:
-            rows = [x.get("symbol") for x in (((r.json() or {}).get("data") or {}).get("data") or {}).get("rows") or []]
-            got = ok(rows, "Nasdaq API")
-            if got:
-                return got
-        else:
+    for att in range(3):   # ② Nasdaq 공식 목록 — 응답이 느린 날이 있어 최대 3번, 넉넉한 대기 시간
+        try:
+            r = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100", headers={**ua, "Accept": "application/json"}, timeout=75)
+            if r.status_code == 200:
+                rows = [x.get("symbol") for x in (((r.json() or {}).get("data") or {}).get("data") or {}).get("rows") or []]
+                got = ok(rows, "Nasdaq API")
+                if got:
+                    return got
+                break
             seen.append(f"Nasdaq API HTTP {r.status_code}")
-    except Exception as ex:  # noqa: BLE001
-        seen.append(f"Nasdaq API 오류 {str(ex)[:80]}")
+        except Exception as ex:  # noqa: BLE001
+            seen.append(f"Nasdaq API 오류({att + 1}) {str(ex)[:60]}")
+        time.sleep(5 * (att + 1))
     try:   # ③ Wikipedia
         r = requests.get(NDX_WIKI, timeout=30, headers={"User-Agent": "AlphaDesk/1.0 (personal dashboard)"})
         for tb in pd.read_html(io.StringIO(r.text)) if r.status_code == 200 else []:
@@ -1120,8 +1122,11 @@ def ndx100_constituents() -> list[str]:
         seen.append(f"Wikipedia 표 없음(HTTP {r.status_code})")
     except Exception as ex:  # noqa: BLE001
         seen.append(f"Wikipedia 오류 {str(ex)[:80]}")
+    if p.exists():   # 모든 출처 실패 → 마지막으로 성공한 목록 사용(연 1회 12월 정기 변경 외에는 거의 안 바뀜)
+        warn("Nasdaq-100 구성종목 갱신 실패 → 직전 목록 사용: " + " | ".join(seen)[:300])
+        return json.loads(p.read_text())
     warn("Nasdaq-100 구성종목을 찾지 못함: " + " | ".join(seen)[:500])
-    return json.loads(p.read_text()) if p.exists() else []
+    return []
 
 
 def sp500_movers(prices: dict, n: int = 20) -> dict | None:
