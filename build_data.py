@@ -1288,7 +1288,7 @@ class KoTranslator:
         self.deadline = time.time() + float(os.environ.get("TRANSLATE_BUDGET", "900"))   # 번역 전체 시간 상한(초) — 넘으면 남은 건 다음 빌드에
         self.skipped = 0
         from llm_fallback import Fallback
-        self.fb = Fallback()          # Gemini 실패 시 GitHub Models → Groq
+        self.fb = Fallback()          # Gemini 실패 시 Groq → Workers AI(키 있을 때)
         self.g_fail_run = 0           # Gemini 연속 실패 묶음 수(2번 이어지면 이번 빌드는 대체 AI로 바로)
         self.fb_n = 0
 

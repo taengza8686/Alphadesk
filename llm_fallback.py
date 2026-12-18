@@ -1,7 +1,8 @@
 """Gemini가 과부하·한도로 실패했을 때 쓰는 대체 AI (OpenAI 호환 API).
 
-순서: GitHub Models(빌드의 GITHUB_TOKEN, 별도 가입 없음) → Groq(GROQ_API_KEY가 있을 때).
-키가 없는 단계는 건너뛴다. 각 단계는 한도(429)·오류가 이어지면 그 빌드 동안 꺼진다.
+순서: Groq(GROQ_API_KEY) → Cloudflare Workers AI(CF_AI_TOKEN + CLOUDFLARE_ACCOUNT_ID, 선택).
+키가 없는 단계는 건너뛴다. 인증 오류·한도(429)가 이어지면 그 빌드 동안 꺼진다.
+(GitHub Models는 2026-07-30 서비스 종료로 제외)
 """
 from __future__ import annotations
 
@@ -12,13 +13,13 @@ import time
 
 import requests
 
+_ACC = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
 PROVIDERS = [
-    {"name": "GitHub Models", "env": "GITHUB_TOKEN", "url": "https://models.github.ai/inference/chat/completions",
-     "catalog": "https://models.github.ai/catalog/models",
-     "prefer": ["openai/gpt-4.1-mini", "openai/gpt-4o-mini", "meta/Llama-3.3-70B-Instruct", "openai/gpt-4.1-nano"]},
     {"name": "Groq", "env": "GROQ_API_KEY", "url": "https://api.groq.com/openai/v1/chat/completions",
      "catalog": "https://api.groq.com/openai/v1/models",
      "prefer": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "qwen/qwen3-32b", "llama-3.1-8b-instant"]},
+    {"name": "Workers AI", "env": "CF_AI_TOKEN", "url": f"https://api.cloudflare.com/client/v4/accounts/{_ACC}/ai/v1/chat/completions",
+     "catalog": None, "prefer": ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-120b"]},
 ]
 
 
@@ -49,6 +50,9 @@ class Fallback:
     def _models(self, p) -> list[str]:
         if p["models"] is None:
             ids = []
+            if not p["catalog"]:
+                p["models"] = p["prefer"][:2]
+                return p["models"]
             try:
                 r = requests.get(p["catalog"], headers={"Authorization": f"Bearer {p['key']}"}, timeout=20)
                 j = r.json()
@@ -79,6 +83,9 @@ class Fallback:
                         if p["fails"] >= 3:
                             p["dead"] = True
                         break           # 한도: 이 제공자 다음 모델 대신 다음 제공자로
+                    if r.status_code in (401, 403):
+                        p["dead"] = True
+                        break
                     if r.status_code >= 400:
                         continue        # 모델 없음 등: 다음 모델
                     out = _extract_json(r.json()["choices"][0]["message"]["content"])
