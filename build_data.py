@@ -1057,7 +1057,18 @@ def sp500_constituents() -> list[dict]:
 NDX_WIKI = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
+_NDX_MEMO: list | None = None
+
+
 def ndx100_constituents() -> list[str]:
+    global _NDX_MEMO
+    if _NDX_MEMO is not None:   # 한 번의 빌드 안에서는 한 번만 조회(실패 시 같은 대기를 반복하지 않음)
+        return _NDX_MEMO
+    _NDX_MEMO = _ndx100_fetch()
+    return _NDX_MEMO
+
+
+def _ndx100_fetch() -> list[str]:
     """Nasdaq-100 구성종목 티커 (7일 캐시).
     순서: ① Invesco QQQ 보유종목 CSV(운용사 공식 다운로드) ② Nasdaq 공식 목록 API ③ Wikipedia 표.
     (2026-12 현재 Wikipedia 'Nasdaq-100' 문서에 구성종목 표가 없어 ①·②를 먼저 씀)"""
@@ -1096,9 +1107,9 @@ def ndx100_constituents() -> list[str]:
             seen.append(f"Invesco HTTP {r.status_code}")
     except Exception as ex:  # noqa: BLE001
         seen.append(f"Invesco 오류 {str(ex)[:80]}")
-    for att in range(3):   # ② Nasdaq 공식 목록 — 응답이 느린 날이 있어 최대 3번, 넉넉한 대기 시간
+    for att in range(2):   # ② Nasdaq 공식 목록 — 응답이 느린 날이 있어 최대 2번
         try:
-            r = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100", headers={**ua, "Accept": "application/json"}, timeout=75)
+            r = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100", headers={**ua, "Accept": "application/json"}, timeout=45)
             if r.status_code == 200:
                 rows = [x.get("symbol") for x in (((r.json() or {}).get("data") or {}).get("data") or {}).get("rows") or []]
                 got = ok(rows, "Nasdaq API")
