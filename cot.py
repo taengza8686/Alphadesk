@@ -92,6 +92,12 @@ def cot_positions(px: dict, years: int = 3, warn=print) -> dict | None:
             bad = (~ok_[d.index]).to_numpy().nonzero()[0]
             if len(bad):
                 d = d.iloc[bad[-1] + 1:]
+        # 통합 코드 이력이 짧으면 그 이전은 E-mini 단독 코드로 이어 붙임(마이크로 비중이 작아 수준 차이 작음)
+        if code.endswith("+") and len(codes) > 1 and (d.index[-1] - d.index[0]).days < 365 * (years - 1):
+            alt = raw[raw["code"] == codes[1]].drop_duplicates("date").set_index("date").sort_index()
+            alt = alt[alt.index < d.index[0]]
+            if len(alt):
+                d = pd.concat([alt, d])
         lev = d["lev_money_positions_long"] - d["lev_money_positions_short"]
         am = d["asset_mgr_positions_long"] - d["asset_mgr_positions_short"]
         p = px.get(psym)
