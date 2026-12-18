@@ -274,21 +274,6 @@
       <div id="page-head-tab0"></div>
       <div data-sub="overview" class="space-y-5">
         <div id="sum-brief" class="bg-gradient-to-br from-blue-950/40 to-terminal-panel border border-blue-500/25 rounded-2xl p-5"></div>
-        <div id="sum-index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div class="xl:col-span-5 bg-terminal-panel border border-terminal-border rounded-2xl p-4">
-            <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-white">섹터별 수익률 · 1D</span><button onclick="switchTab('tab0','sector')" class="text-[11px] text-blue-400 hover:text-blue-300">자세히 →</button></div>
-            <div id="sum-sector"></div>
-          </div>
-          <div class="xl:col-span-7 bg-terminal-panel border border-terminal-border rounded-2xl p-4">
-            <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-white">S&P 500 전일 수익률 상위 5 · 하위 5</span><button onclick="switchTab('tab0','movers')" class="text-[11px] text-blue-400 hover:text-blue-300">상·하위 20 보기 →</button></div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="sum-movers"></div>
-          </div>
-        </div>
-        <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-white">시장 주요 뉴스 헤드라인 · 최신 6건</span><button onclick="switchTab('tab0','news')" class="text-[11px] text-blue-400 hover:text-blue-300">전체 보기 →</button></div>
-          <div id="sum-news" class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs"></div>
-        </div>
       </div>
       <div data-sub="index" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -1227,7 +1212,7 @@
   // ---------------------------------------------------------------- navigation
   const NAV = [
     { id: 'tabH', no: '00', title: 'Market Analysis', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime'], ['timing', 'Trading Signal'], ['cta', 'Projected CTA Flows'], ['adr', 'ADR'], ['gamma', 'Market Gamma'], ['vrp', 'Variance Risk Premium'], ['shortint', 'Short Interest'], ['flow', '수급 캘린더'], ['corr', '평균 상관관계·분산'], ['epsrev', '이익 추정치 수정 비율'], ['credit', '신용 심리'], ['valuation', '밸류에이션·장기 기대수익']] },
-    { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '통합'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
+    { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '시황'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability']] },
     { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마·섹터 로테이션, ETF 모니터링', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션'], ['secrot', '섹터 로테이션'], ['etf', 'ETF Monitoring']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
     { id: 'tab3', no: '04', title: '모델 포트폴리오', desc: '내 포트폴리오와 최적 조합 비교', subs: [['overview', '통합'], ['custom', '모델 포트폴리오'], ['optimal', '최적 포트폴리오 탐색']] },
@@ -1712,18 +1697,6 @@
       <div class="text-base sm:text-lg font-bold text-white mt-1.5">${esc(head)}</div>
       <ul class="mt-2 space-y-1 text-xs text-slate-300 list-disc pl-4">${bullets.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     }
-    $('sum-index-cards').innerHTML = INDEX_CARDS.map(([k, label]) => { const x = benchmarkData[k] || {};
-      return `<button onclick="marketIndexKey='${k}'; renderIndexCards(); switchTab('tab0','index')" class="text-left bg-terminal-panel border border-terminal-border hover:border-slate-600 rounded-2xl p-4">
-        <div class="text-xs font-bold text-white">${label}</div><div class="font-num text-lg font-bold text-white mt-1">${isNum(x.level) ? x.level.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-'}</div>
-        <div class="flex gap-3 text-[11px] mt-0.5"><span>1D ${fmtPctHtml(x.r1D)}</span><span>1W ${fmtPctHtml(x.r1W)}</span><span>YTD ${fmtPctHtml(x.rYTD)}</span></div></button>`; }).join('');
-    const mx = Math.max(...sec.map(x => Math.abs(x.r1D)), 0.01);
-    $('sum-sector').innerHTML = sec.map(x => `<div class="flex items-center gap-2 text-[11px] py-0.5"><span class="w-20 shrink-0 text-slate-300">${esc(x.name)}</span>
-      <div class="flex-1 flex items-center h-3"><div class="w-1/2 flex justify-end">${x.r1D < 0 ? `<div class="h-3 rounded-l bg-rose-500/80" style="width:${Math.abs(x.r1D) / mx * 100}%"></div>` : ''}</div><div class="w-px h-4 bg-slate-600"></div><div class="w-1/2">${x.r1D >= 0 ? `<div class="h-3 rounded-r bg-emerald-500/80" style="width:${x.r1D / mx * 100}%"></div>` : ''}</div></div>
-      <span class="w-14 text-right font-mono font-bold ${x.r1D >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtPct(x.r1D, 2)}</span></div>`).join('') || '<div class="text-slate-500 text-xs">데이터 없음</div>';
-    const mrow = (m, up) => `<button onclick="openAdhocChart('${esc(m.ticker)}')" class="w-full flex items-center justify-between py-1.5 border-b border-slate-800/70 text-left hover:bg-slate-800/40"><span><span class="font-mono font-bold text-white">${esc(m.ticker)}</span> <span class="text-[10px] text-slate-500">${esc((m.name || '').slice(0, 22))}</span></span><span class="font-mono font-bold ${up ? 'text-emerald-400' : 'text-rose-400'}">${fmtPct(m.r1D, 2)}</span></button>`;
-    const mv = DATA?.movers;
-    $('sum-movers').innerHTML = mv ? `<div><div class="text-[11px] font-bold text-emerald-300 mb-1">▲ 상위 5</div>${mv.gainers.slice(0, 5).map(m => mrow(m, true)).join('')}</div><div><div class="text-[11px] font-bold text-rose-300 mb-1">▼ 하위 5</div>${mv.losers.slice(0, 5).map(m => mrow(m, false)).join('')}</div>` : '<div class="text-slate-500 text-xs">데이터 없음</div>';
-    $('sum-news').innerHTML = (DATA?.news?.market || []).slice(0, 6).map(n => newsCard(n, true)).join('') || '<div class="text-slate-500">뉴스 없음</div>';
   }
 
   // ---------------------------------------------------------------- 01-5 Macro Market
