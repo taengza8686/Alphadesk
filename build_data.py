@@ -2592,6 +2592,17 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"밸류에이션 계산 실패: {str(ex)[:160]}")
 
+    print("⑥-0i 연준 위원 스탠스 (Fed Speak)")
+    fedspeak = None
+    try:
+        import fedspeak as _fs
+        fedspeak = _fs.fed_speak(CACHE / "fedspeak.json", (os.environ.get("GEMINI_API_KEY") or "").strip() or None,
+                                 os.environ.get("SEC_USER_AGENT") or "AlphaMining research dashboard", _fred_api(["DGS2"], 3).get("DGS2"), last_closed_session(), warn)
+        if fedspeak:
+            print(f"   {fedspeak['asOf']}: 위원 {len(fedspeak['cards'])}명 · 지수 {fedspeak['sum']} · 수집 {fedspeak['counts']} · Gemini {fedspeak['gem']}")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"연준 위원 스탠스 계산 실패: {str(ex)[:160]}")
+
     print("⑥-1 Macro Market")
     try:
         mac = macro_block(5)
@@ -2736,7 +2747,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "epsRev": epsr, "credit": credit, "valuation": valu, "ndx100Members": ndx100_constituents(),
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "epsRev": epsr, "credit": credit, "valuation": valu, "fedSpeak": fedspeak, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

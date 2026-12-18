@@ -358,6 +358,66 @@
     const H = V.hist; if (H) mount('val-ch1', { id: 'val1', d: H.d, series: [{ v: H.cape, color: '#60a5fa', label: 'CAPE', fmt: z => z.toFixed(1) }, { v: H.ecy, color: '#94a3b8', axis: 'R', w: 1.2, label: '초과 CAPE 수익률', fmt: z => z.toFixed(2) + '%' }], hlines: [{ y: C.median, color: '#94a3b8', label: `중앙값 ${fx(C.median, 1)}` }], yFmt: z => z.toFixed(0), rFmt: z => z.toFixed(0) + '%', minN: 60, W: 600, H: 300 });
   };
 
+  // ---------------------------------------------------------------- 01-9 연준 위원 스탠스
+  const fsTone = v => !isNum(v) ? ['발언 부족', 'text-slate-500'] : v >= 0.75 ? ['매파', 'text-rose-300'] : v >= 0.25 ? ['약한 매파', 'text-rose-200'] : v <= -0.75 ? ['비둘기파', 'text-sky-300'] : v <= -0.25 ? ['약한 비둘기파', 'text-sky-200'] : ['중립', 'text-slate-300'];
+  const fsIni = n => { const p = n.replace(/\./g, '').split(' ').filter(Boolean); return (p[0][0] + p[p.length - 1][0]).toUpperCase(); };
+  const fsCol = c => c.board ? '#3b82f6' : '#14b8a6';
+  let fsSort = 'role', fsOpen = new Set();
+  window.fsSet = function (k) { fsSort = k; renderFedSpeak(); };
+  window.fsToggle = function (n) { fsOpen.has(n) ? fsOpen.delete(n) : fsOpen.add(n); renderFedSpeak(); };
+  window.renderFedSpeak = function () {
+    const F = D().fedSpeak; if (!F) return empty('fs-root', '연준 위원 스탠스 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const S = F.sum || {}, C = F.cards || [], I = F.index || {}, N = F.counts || {}, G = F.gem || {};
+    const rank = c => (c.title === '의장' ? 0 : c.title.startsWith('부의장') ? 1 : c.voter ? (c.board ? 2 : 3) : 4);
+    const cards = [...C].sort((a, b) => fsSort === 'hawk' ? (b.now ?? -9) - (a.now ?? -9) : fsSort === 'chg' ? (b.chg30 ?? -9) - (a.chg30 ?? -9) : rank(a) - rank(b) || (b.now ?? -9) - (a.now ?? -9));
+    const idxTone = v => !isNum(v) ? '' : v >= 25 ? '매파 쪽' : v <= -25 ? '비둘기 쪽' : '중립 부근';
+    // 스펙트럼: −2~+2, 같은 위치는 위아래로 쌓음
+    const W = 1000, H = 190, pl = 30, pr = 30, X = v => pl + (Math.max(-2, Math.min(2, v)) + 2) / 4 * (W - pl - pr);
+    const placed = []; let dots = '', ghosts = '';
+    [...C].filter(c => isNum(c.now)).sort((a, b) => a.now - b.now).forEach(c => {
+      const x = X(c.now); let lvl = 0; while (placed.some(p => p.l === lvl && Math.abs(p.x - x) < 34)) lvl++; placed.push({ x, l: lvl });
+      const y = 108 - lvl * 34, col = fsCol(c);
+      if (isNum(c.prior)) ghosts += `<line x1="${X(c.prior)}" y1="${y}" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${X(c.prior)}" cy="${y}" r="6" fill="${col}" fill-opacity="0.3"/>`;
+      dots += `<g><title>${esc(c.name)} · ${esc(c.title)}${c.bank ? ' · ' + esc(c.bank) : ''} · 최근 ${sgn(c.now, 2)}${isNum(c.prior) ? ' · 기존 ' + sgn(c.prior, 2) : ''}</title><circle cx="${x}" cy="${y}" r="15" fill="${col}" ${c.voter ? 'stroke="#e2e8f0" stroke-width="2.5"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${fsIni(c.name)}</text></g>`;
+    });
+    const spec = `<svg viewBox="0 0 ${W} ${H}" class="w-full"><defs><linearGradient id="fsg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#64748b"/><stop offset="1" stop-color="#f43f5e"/></linearGradient></defs>
+      <rect x="${pl}" y="140" width="${W - pl - pr}" height="6" rx="3" fill="url(#fsg)"/>${[-2, -1, 0, 1, 2].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="134" y2="152" stroke="#475569"/><text x="${X(v)}" y="170" text-anchor="middle" font-size="12" fill="#94a3b8">${v > 0 ? '+' + v : v}</text>`).join('')}
+      <text x="${pl}" y="186" font-size="12" fill="#38bdf8">◀ 비둘기 (인하 선호)</text><text x="${W - pr}" y="186" text-anchor="end" font-size="12" fill="#f43f5e">매 (인상·긴축 선호) ▶</text>${ghosts}${dots}</svg>`;
+    const chip = v => `<span class="inline-block min-w-[34px] text-center px-1 rounded text-[10.5px] font-mono font-bold ${v >= 0.5 ? 'bg-rose-500/20 text-rose-200' : v <= -0.5 ? 'bg-sky-500/20 text-sky-200' : 'bg-slate-700/40 text-slate-300'}">${sgn(v, 1)}</span>`;
+    const card = c => { const [tl, tc] = fsTone(c.now), [pl_, pc] = fsTone(c.prior), open = fsOpen.has(c.name), rec = (c.recent || []).slice(0, open ? 8 : 3);
+      return `<div class="bg-slate-900/40 border border-slate-800 rounded-xl p-3">
+        <div class="flex items-center gap-2.5"><div class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[12px] font-bold text-white" style="background:${fsCol(c)};${c.voter ? 'box-shadow:0 0 0 2px #e2e8f0' : ''}" title="${esc(c.name)}">${fsIni(c.name)}</div>
+          <div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-white truncate">${esc(c.name)}${c.voter ? ' <span class="text-[10px] px-1.5 py-px rounded bg-slate-700/60 text-slate-200 align-middle">' + esc((F.asOf || '').slice(0, 4)) + ' 투표</span>' : ''}</div><div class="text-[11px] text-slate-400">${esc(c.title)}${c.bank ? ' · ' + esc(c.bank) + ' 연은' : ' · 연준 이사회'}${c.nameSrc ? ' · 이름: ' + esc(c.nameSrc) : ''}</div></div>
+          <div class="text-right"><div class="font-mono text-lg font-bold ${tc}">${isNum(c.now) ? sgn(c.now, 2) : '-'}</div><div class="text-[10.5px] ${tc}">최근 ${tl}</div></div></div>
+        <div class="text-[11.5px] text-slate-400 mt-2 leading-relaxed">기존 성향: <b class="${pc}">${pl_}</b>${isNum(c.prior) ? ` (지난 1년 평균 ${sgn(c.prior, 2)}, ${c.priorN}일)` : ''}${isNum(c.chg30) ? ` · 30일 변화 <span class="${c.chg30 >= 0.3 ? 'text-rose-300' : c.chg30 <= -0.3 ? 'text-sky-300' : 'text-slate-300'}">${sgn(c.chg30, 2)}${c.chg30 >= 0.3 ? ' 매파 쪽' : c.chg30 <= -0.3 ? ' 비둘기 쪽' : ''}</span>` : ''} · 최근 60일 발언 ${c.n}일</div>
+        ${(c.dissents || []).length ? `<div class="text-[11px] mt-1 text-amber-200">FOMC 반대표: ${c.dissents.map(d => `${esc(d.d)} ${esc(d.dir)}`).join(' · ')}</div>` : ''}
+        <div class="mt-2 space-y-1.5">${rec.map(r => `<div class="text-[11.5px] leading-snug flex gap-1.5"><span class="shrink-0 font-mono text-[10.5px] text-slate-500 w-[64px]">${esc(r.d.slice(2))}</span>${chip(r.s)}<div class="min-w-0"><a href="${esc(r.u || '#')}" target="_blank" rel="noopener" class="text-slate-200 hover:text-blue-300">${esc(r.q ? '“' + r.q + '”' : r.t)}</a><div class="text-[10.5px] text-slate-500">${r.k === 's' ? '연설 전문' : esc(r.src || '뉴스')}${r.why ? ' · ' + esc(r.why) : ''}</div></div></div>`).join('') || '<div class="text-[11px] text-slate-500">최근 통화정책 관련 발언이 없습니다.</div>'}</div>
+        ${(c.recent || []).length > 3 ? `<button onclick="fsToggle('${esc(c.name)}')" class="mt-1.5 text-[11px] text-blue-400 hover:text-blue-300">${open ? '접기' : '발언 더 보기'}</button>` : ''}</div>`; };
+    const sortBtn = (k, l) => `<button onclick="fsSet('${k}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${fsSort === k ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`;
+    const D2 = (F.dissents || []).filter(d => d.dis.length).slice(-8).reverse();
+    $('fs-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Fed Speak (연준 위원 스탠스)', 'fedspeak', `${esc(F.asOf)}까지 발언 · 연설 ${N.speeches || 0}건 · 헤드라인 ${(N.heads || 0).toLocaleString()}건 · 채점 ${(N.scored || 0).toLocaleString()}건`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">최근 60일 발언 기준 Fed Tone Index는 <b class="${(S.all || 0) >= 0 ? 'text-rose-300' : 'text-sky-300'}">${sgn(S.all, 0)}</b>(${idxTone(S.all)}, 1개월 전 ${sgn(S.all1m, 0)})이고, 올해 투표권자만 보면 ${sgn(S.voters, 0)}입니다. 19명 중 매파 성향 <b class="text-rose-300">${S.hawks}명</b>, 비둘기 성향 <b class="text-sky-300">${S.doves}명</b>이며, 최근 30일 동안 ${S.toHawk}명이 매파 쪽으로, ${S.toDove}명이 비둘기 쪽으로 이동했습니다.</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('Fed Tone Index (19명)', sgn(S.all, 0), `−100 비둘기 ~ +100 매 · 1개월 전 ${sgn(S.all1m, 0)}`, (S.all || 0) >= 25 ? 'text-rose-300' : (S.all || 0) <= -25 ? 'text-sky-300' : 'text-white')}
+          ${kpi('투표권자 12명', sgn(S.voters, 0), `1개월 전 ${sgn(S.voters1m, 0)}`, (S.voters || 0) >= 25 ? 'text-rose-300' : (S.voters || 0) <= -25 ? 'text-sky-300' : 'text-white')}
+          ${kpi('의장', sgn(S.chair, 0), esc((C.find(c => c.title === '의장') || {}).name || ''))}
+          ${kpi('매파 / 비둘기 위원', `${S.hawks} / ${S.doves}`, '최근 점수 ±0.5 이상')}
+          ${kpi('30일 이동', `매 ${S.toHawk} · 비 ${S.toDove}`, '점수 ±0.3 이상 변화')}
+        </div>
+        ${howto(['<b class="text-slate-200">점수</b>: 위원 본인의 통화정책 견해를 −2(강한 비둘기: 빠른 인하 선호) ~ +2(강한 매: 인상·긴축 유지 선호)로 AI(Gemini)가 채점. 정책과 무관한 발언(규제·결제·정치 등)은 빼고, 같은 날 여러 기사는 하나로 묶습니다. 연설 전문은 헤드라인의 2배 가중.', '<b class="text-slate-200">최근 스탠스</b> = 최근 60일 발언 점수의 가중 평균(최근일수록 큰 가중, 반감기 21일). <b class="text-slate-200">기존 성향</b> = 그 이전 1년(60일~1년 전) 평균. FOMC 성명서의 공식 반대표도 함께 표시합니다.', '<b class="text-slate-200">Fed Tone Index</b> = 그날 기준 위원들 최근 스탠스의 평균 × 50(−100~+100). Bloomberg Economics의 Fed 심리지수(헤드라인 기반)·JPMorgan Hawk-Dove Score와 같은 발상이며, 계산은 이 사이트가 직접 합니다.', '아이콘: 파랑 = 연준 이사, 청록 = 지역 연은 총재, 흰 테두리 = 올해 투표권. 흐린 점과 점선 = 기존 성향 위치 → 진한 점 = 최근 위치.'])}
+      </div>
+      ${card('위원 스탠스 스펙트럼', `최근 60일 기준 · 마우스를 올리면 이름 · 흐린 점 = 기존 성향(1년 평균)`, spec)}
+      ${card('Fed Tone Index 추이', `빨간선 = 19명 전체 · 주황 = 투표권자 · 보라 = 의장 · 회색 = 2년 국채금리(오른쪽, %) · ${wheelNote}`, '<div id="fs-ch1"></div>')}
+      <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-bold text-white">위원별 카드 (${C.length}명)</div><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border">${sortBtn('role', '직책순')}${sortBtn('hawk', '매파순')}${sortBtn('chg', '30일 변화순')}</div></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">${cards.map(card).join('')}</div>
+      </div>
+      ${card('최근 FOMC 반대표', '연준 FOMC 성명서의 "Voting against" 기록 · 최근 2년', D2.length ? `<div class="space-y-1 text-[12px]">${D2.map(d => `<div class="flex gap-3 border-t border-slate-800/70 pt-1"><a href="${esc(d.u)}" target="_blank" rel="noopener" class="font-mono text-slate-400 hover:text-blue-300 w-24 shrink-0">${esc(d.d)}</a><div>${d.dis.map(x => `<b class="text-slate-200">${esc(x.name)}</b> <span class="${x.sign < 0 ? 'text-sky-300' : x.sign > 0 ? 'text-rose-300' : 'text-slate-300'}">${esc(x.dir)}</span>`).join(' · ')}</div></div>`).join('')}</div>` : '<div class="text-[12px] text-slate-500">최근 2년 반대표 없음</div>')}
+      <div class="text-[11px] text-slate-500 px-1">수집: 연준 이사회 연설 전문 · 뉴욕·리치먼드 연은 연설 전문 · 구글 뉴스 헤드라인(위원별 검색) · ${esc(N.since || '')}부터. 채점 대기 ${G.pending || 0}건 · 과거 12개월 헤드라인 채우기 ${G.backfillDone || 0}/${G.of || '-'}명 완료(매일 조금씩 채움).</div>`;
+    if (I.d) mount('fs-ch1', { id: 'fs1', d: I.d, series: [{ v: I.all, color: '#f43f5e', label: '전체', fmt: z => z.toFixed(0) }, { v: I.voters, color: '#fb923c', w: 1.4, label: '투표권자', fmt: z => z.toFixed(0) }, { v: I.chair, color: '#a78bfa', w: 1.2, label: '의장', fmt: z => z.toFixed(0) }, ...(I.dgs2 ? [{ v: I.dgs2, color: '#94a3b8', axis: 'R', w: 1.2, label: '2년 국채', fmt: z => z.toFixed(2) + '%' }] : [])], hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(0), rFmt: z => z.toFixed(1) + '%', minN: 20, H: 260 });
+  };
+
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델
   let RG_SUB = 'sum';
   window.rgSub = k => { RG_SUB = k; window.renderRegimeBar(); window.scrollTo({ top: 0 }); };

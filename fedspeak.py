@@ -92,7 +92,7 @@ def members(s: requests.Session, warn=print) -> list[dict]:
             continue
         voter = m.start() < alt_i if alt_i > 0 else True
         board = role.startswith("Board of Governors")
-        bank = None if board else role.replace("Interim President,", "").strip()
+        bank = None if board else role.replace("Interim President,", "").split(",")[0].strip()
         title = "의장" if re.search(r"Chair(man)?$", role) and board else ("부의장(뉴욕 연은 총재)" if "Vice Chair" in role else ("이사" if board else "총재"))
         if "Interim" in role:
             title = "임시 총재"
@@ -241,10 +241,10 @@ def dissents(s: requests.Session, since: str) -> list[dict]:
 def score_heads(g: Gem, items: list[dict], cap_calls: int) -> int:
     todo = [x for x in items if "s" not in x]
     done = 0
-    for i in range(0, len(todo), 40):
+    for i in range(0, len(todo), 60):
         if done >= cap_calls:
             break
-        chunk = todo[i:i + 40]
+        chunk = todo[i:i + 60]
         payload = [{"i": k, "official": x["who"], "text": x["t"]} for k, x in enumerate(chunk)]
         out = g.ask(RULE + "Each text is a news headline. Return a JSON array of {\"i\": index, \"score\": -2..2 or null, \"why\": 한국어 15자 이내 근거}.\n" + json.dumps(payload, ensure_ascii=False))
         done += 1
@@ -339,7 +339,7 @@ def build(mem: list[dict], items: list[dict], diss: list[dict], dgs2: pd.Series 
                        "since": min([x["d"] for x in items] or [today.isoformat()])}}
 
 
-def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, today: dt.date, warn=print, cap_calls=40, budget=480, bf_per_run=2) -> dict | None:
+def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, today: dt.date, warn=print, cap_calls=60, budget=600, bf_per_run=1) -> dict | None:
     s = requests.Session(); s.headers["User-Agent"] = ua
     C = json.loads(cache.read_text()) if cache.exists() else {"items": {}, "speech": {}, "backfill": {}}
     items: dict = C["items"]
@@ -351,11 +351,12 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         try:
             for x in gnews(s, m, days=30):
                 heads_all.append(x["t"]); items.setdefault(x["id"], x)
-            time.sleep(0.6)
+            time.sleep(1.5)
         except Exception as ex:  # noqa: BLE001
             warn(f"Fed speak 뉴스({m['name']}) 실패: {str(ex)[:80]}")
     refresh_fallback(heads_all, mem)
     bf = C.setdefault("backfill", {})
+    stop_bf = False
     for m in mem:
         done = set(bf.get(m["name"], []))
         months = [(today.replace(day=1) - pd.DateOffset(months=k)).strftime("%Y-%m") for k in range(1, 13)]
@@ -364,10 +365,13 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
             try:
                 for x in gnews(s, m, a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d")):
                     items.setdefault(x["id"], x)
-                done.add(ym); time.sleep(0.6)
+                done.add(ym); time.sleep(1.5)
             except Exception:  # noqa: BLE001
+                stop_bf = True
                 break
         bf[m["name"]] = sorted(done)
+        if stop_bf:
+            break
     # 2) 연설 전문
     sp = []
     try:
