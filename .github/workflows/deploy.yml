@@ -64,6 +64,7 @@ jobs:
             .cache/tr_ko.json
             .cache/twrev
             .cache/gex_hist.json
+            .cache/epsrev_hist.json
             .cache/si
             .cache/fedwatch_last.json
             .cache/etf

@@ -213,7 +213,7 @@
           ${kpi('종목 평균 상관(63일)', fx(K.now, 2), `5년 백분위 ${fx(K.pct, 0)}% · 중앙값 ${fx(K.median, 2)}`, K.pct >= 80 ? 'text-rose-300' : K.pct <= 20 ? 'text-lime-300' : 'text-white')}
           ${kpi('종목 평균 상관(21일)', fx(K.ac21, 2), '최근 1개월 · 더 빠른 신호')}
           ${kpi('섹터 ETF 평균 상관', fx(S.now, 2), `1999~ 백분위 ${fx(S.pct, 0)}% · 1개월 ${sgn(S.chg1m, 2)}`)}
-          ${kpi('평균 종목 변동성', `${fx(K.avgVol, 1)}%`, `동일가중 지수 ${fx(K.mktVol, 1)}% · 5년 백분위 ${fx(K.avgVolPct, 0)}%`)}
+          ${kpi('종목 변동성(분산 평균)', `${fx(K.avgVol, 1)}%`, `동일가중 지수 ${fx(K.mktVol, 1)}% · 5년 백분위 ${fx(K.avgVolPct, 0)}%`)}
           ${kpi('같은 분위 다음 분기', `${sgn(cur.fx, 1)}%`, `${S.bucket}분위 · 상승 ${fx(cur.hit, 0)}% (S&P 500 초과수익)`, pctCls(cur.fx))}
         </div>
         ${howto(['<b class="text-slate-200">평균 상관관계</b>: 종목 쌍마다 최근 63거래일 일별 수익률의 상관계수를 구해 평균한 값. 1이면 모두 똑같이, 0이면 제각각 움직입니다.', '<b class="text-slate-200">왜 보나</b>: 지수 변동성 ≈ 평균 상관 × 평균 종목 변동성². 지수가 조용해도 종목은 크게 움직일 수 있고(상관 하락), 위기 때는 상관이 급등합니다. Pollet·Wilson(2010)은 평균 상관이 높을수록 다음 분기 시장 초과수익이 높았다고 보고했습니다(위험이 클 때 보상도 큼).', '<b class="text-slate-200">두 기준</b>: S&P 500 구성종목(최근 5년, 현재 종목만이라 생존 편향)과 섹터 ETF 9개(1999년~, 긴 검증용). 섹터끼리의 상관이 종목끼리보다 높게 나오므로 각자의 과거 대비 위치로 보세요.'])}
@@ -233,6 +233,44 @@
       </div>`;
     const H1 = A.histStk; if (H1) mount('corr-ch1', { id: 'corr1', d: H1.d, series: [{ v: H1.ac, color: '#60a5fa', label: '평균 상관', fmt: z => z.toFixed(2) }, { v: H1.avgVol, color: '#fb923c', axis: 'R', label: '종목 변동성', fmt: z => z.toFixed(1) + '%' }, { v: H1.mktVol, color: '#94a3b8', axis: 'R', w: 1.3, label: '지수 변동성', fmt: z => z.toFixed(1) + '%' }], hlines: [{ y: K.median, color: '#60a5fa', label: `중앙값 ${fx(K.median, 2)}` }], yFmt: z => z.toFixed(2), rFmt: z => z.toFixed(0) + '%', minN: 40, W: 600, H: 280 });
     const H2 = A.histSec; if (H2) mount('corr-ch2', { id: 'corr2', d: H2.d, series: [{ v: H2.ac, color: '#a78bfa', label: '섹터 평균 상관', fmt: z => z.toFixed(2) }], hlines: [{ y: S.median, color: '#94a3b8', label: `중앙값 ${fx(S.median, 2)}` }], yFmt: z => z.toFixed(2), minN: 40, W: 600, H: 280 });
+  };
+
+  // ---------------------------------------------------------------- 00-12 이익 추정치 수정 비율
+  window.renderEpsRev = function () {
+    const E = D().epsRev; if (!E) return empty('eps-root', '이익 추정치 데이터가 아직 없습니다. 다음 자동 갱신 때 처음 계산됩니다.');
+    const P = E.per || {}, y1 = P['+1y'] || {}, y0 = P['0y'] || {}, q0 = P['0q'] || {}, q1 = P['+1q'] || {};
+    const tone = v => !isNum(v) ? '' : v >= 20 ? '<b class="text-lime-300">상향이 뚜렷하게 많음</b>' : v >= 5 ? '<b class="text-lime-300">상향 우위</b>' : v <= -20 ? '<b class="text-rose-300">하향이 뚜렷하게 많음</b>' : v <= -5 ? '<b class="text-rose-300">하향 우위</b>' : '상향·하향이 비슷함';
+    const read = `최근 30일 동안 S&P 500 ${E.nFirms}개 기업의 <b class="text-white">내년 EPS</b> 추정치는 애널리스트 상향 ${y1.up30?.toLocaleString()}건 · 하향 ${y1.dn30?.toLocaleString()}건으로 수정 비율 <b class="${pctCls(y1.b30)}">${sgn(y1.b30, 1)}%</b>(${tone(y1.b30)})입니다. 시가총액 가중으로 본 내년 EPS 컨센서스는 30일 전보다 ${sgn(y1.cw30, 2)}%, 90일 전보다 ${sgn(y1.cw90, 2)}% 바뀌었습니다. 올해 EPS ${sgn(y0.b30, 1)}% · 이번 분기 ${sgn(q0.b30, 1)}% · 다음 분기 ${sgn(q1.b30, 1)}%.`;
+    const pr = (p, e) => `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2">${esc(e.label)} <span class="text-slate-500 font-mono text-[10px]">${p}</span></td><td class="px-2 text-right font-mono ${pctCls(e.b30)}">${sgn(e.b30, 1)}%</td><td class="px-2 text-right font-mono ${pctCls(e.b7)}">${sgn(e.b7, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${e.up30} / ${e.dn30}</td><td class="px-2 text-right font-mono text-slate-400">${e.firmsUp} / ${e.firmsDn}</td>${['7', '30', '60', '90'].map(k => `<td class="px-2 text-right font-mono ${pctCls(e['cw' + k])}">${sgn(e['cw' + k], 2)}%</td>`).join('')}</tr>`;
+    const S = E.sec || [];
+    const secBars = S.map(s => { const v = s.b30 || 0, w = Math.min(100, Math.abs(v)); return `<div class="flex items-center gap-2 text-[11.5px]"><div class="w-36 shrink-0 truncate text-slate-300" title="${esc(s.sec)}">${esc(s.sec)} <span class="text-slate-500">${s.n}</span></div><div class="flex-1 flex items-center"><div class="w-1/2 flex justify-end">${v < 0 ? `<div class="h-3 rounded-l bg-rose-500/70" style="width:${w}%"></div>` : ''}</div><div class="w-px h-4 bg-slate-600"></div><div class="w-1/2">${v > 0 ? `<div class="h-3 rounded-r bg-lime-500/70" style="width:${w}%"></div>` : ''}</div></div><div class="w-14 text-right font-mono ${pctCls(s.b30)}">${sgn(s.b30, 0)}%</div><div class="w-16 text-right font-mono text-slate-400" title="시총가중 내년 EPS 30일 변화">${sgn(s.cw30, 1)}%</div></div>`; }).join('');
+    const tr = r => `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 font-mono text-white">${esc(r.t)}</td><td class="pr-2 text-slate-400 truncate max-w-[150px]">${esc(r.sec)}</td><td class="px-2 text-right font-mono ${pctCls(r.chg)}">${sgn(r.chg, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${r.up} / ${r.dn}</td></tr>`;
+    const th = '<thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">티커</th><th class="text-left">섹터</th><th class="text-right px-2">30일 변화</th><th class="text-right px-2">상향/하향</th></tr></thead>';
+    const path = ['+1y', '0y'].map(p => { const e = P[p] || {}; return { p, lab: e.label, v: [e.cw90, e.cw60, e.cw30, e.cw7] }; });
+    const H = E.hist || [], hd = H.map(h => h.d);
+    $('eps-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
+        ${head('Earnings Revisions (이익 추정치 수정 비율)', 'epsrev', `${esc(E.asOf)} · Yahoo 컨센서스 · S&P 500 ${E.nFirms}/${E.of}개`)}
+        <div class="text-[13px] text-slate-300 mt-3 leading-relaxed">${read}</div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-3">
+          ${kpi('내년 EPS 수정 비율(30일)', `${sgn(y1.b30, 1)}%`, `상향 ${y1.up30} · 하향 ${y1.dn30}`, pctCls(y1.b30))}
+          ${kpi('내년 EPS 수정 비율(7일)', `${sgn(y1.b7, 1)}%`, `상향 ${y1.up7} · 하향 ${y1.dn7}`, pctCls(y1.b7))}
+          ${kpi('내년 EPS 변화(30일)', `${sgn(y1.cw30, 2)}%`, `시총가중 · 중앙값 ${sgn(y1.md30, 2)}%`, pctCls(y1.cw30))}
+          ${kpi('내년 EPS 변화(90일)', `${sgn(y1.cw90, 2)}%`, `시총가중 · 중앙값 ${sgn(y1.md90, 2)}%`, pctCls(y1.cw90))}
+          ${kpi('올해 EPS 수정 비율(30일)', `${sgn(y0.b30, 1)}%`, `시총가중 30일 ${sgn(y0.cw30, 2)}%`, pctCls(y0.b30))}
+        </div>
+        ${howto(['<b class="text-slate-200">수정 비율</b> = (최근 30일 EPS 추정치를 올린 애널리스트 수 − 내린 수) ÷ (올린 수 + 내린 수). +면 상향이 많음. Citi Earnings Revision Index와 같은 방식이며 범위는 −100~+100%입니다.', '<b class="text-slate-200">EPS 변화</b>: 종목별 컨센서스 EPS가 7·30·60·90일 전보다 몇 % 바뀌었는지를 시가총액으로 가중 평균(±50% 밖은 자름).', '<b class="text-slate-200">근거</b>: Howe·Unlu·Yan(2009)은 시장 전체로 합친 애널리스트 의견 변화가 이후 시장 초과수익과 다음 분기 이익 성장을 예측했다고 보고했습니다. 다만 Kothari·Lewellen·Warner(2006)에 따르면 미국은 이익이 감소한 분기에 오히려 주가가 더 올랐습니다. 매수 신호보다 "이익 모멘텀이 어느 쪽인가"를 보는 용도입니다.', '회계연도는 기업마다 다릅니다(올해·내년 = 각 기업의 이번·다음 회계연도). 12월 결산 기업은 연말에 "올해" 추정치가 거의 확정치가 되므로 내년 값을 중심으로 보세요.'])}
+      </div>
+      ${card('기간별 수정 현황', '수정 비율은 애널리스트 건수 기준 · 상향/하향 기업 = 상향 건수가 더 많은 기업 수 / 하향이 더 많은 기업 수 · EPS 변화는 시총가중', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">기간</th><th class="text-right px-2">수정 비율 30일</th><th class="text-right px-2">7일</th><th class="text-right px-2">상향/하향 건</th><th class="text-right px-2">상향/하향 기업</th><th class="text-right px-2">EPS 7일</th><th class="text-right px-2">30일</th><th class="text-right px-2">60일</th><th class="text-right px-2">90일</th></tr></thead><tbody>${['+1y', '0y', '+1q', '0q'].map(p => P[p] ? pr(p, P[p]) : '').join('')}</tbody></table></div>`)}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('섹터별 내년 EPS 수정 비율 (30일)', '막대 = 수정 비율 · 오른쪽 숫자 = 시총가중 내년 EPS 30일 변화', `<div class="space-y-1.5">${secBars}</div>`)}
+        ${card('EPS 컨센서스 변화 경로 (시총가중)', '각 시점 대비 지금까지 바뀐 비율 · 왼쪽부터 90·60·30·7일 전 대비', `<div class="grid grid-cols-2 gap-3">${path.map(o => `<div><div class="text-[11px] text-slate-400 mb-1">${esc(o.lab || '')} EPS</div>${bars('eps-path-' + o.p.replace('+', 'n'), ['90일 전 대비', '60일 전 대비', '30일 전 대비', '7일 전 대비'], o.v, { W: 300, H: 180, fmt: q => q.toFixed(1) + '%', tip: z => sgn(z, 2) + '%', lab: l => l.replace(' 전 대비', '') })}</div>`).join('')}</div>`)}
+      </div>
+      ${card('수정 비율 추이', H.length >= 5 ? `파란선 = 내년 EPS · 주황선 = 올해 EPS (30일 수정 비율) · ${wheelNote}` : `과거 수정 비율은 무료로 받을 수 없어 ${esc(H[0]?.d || E.asOf)}부터 매일 쌓고 있습니다(현재 ${H.length}일). 5일 이상 쌓이면 추이 차트가 나타납니다.`, H.length >= 5 ? '<div id="eps-ch1"></div>' : '')}
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        ${card('내년 EPS 상향폭 상위 (시총 상위 250개 중)', '30일 전 대비 컨센서스 변화', `<div class="overflow-x-auto"><table class="w-full text-xs">${th}<tbody>${(E.topUp || []).map(tr).join('')}</tbody></table></div>`)}
+        ${card('내년 EPS 하향폭 상위 (시총 상위 250개 중)', '30일 전 대비 컨센서스 변화', `<div class="overflow-x-auto"><table class="w-full text-xs">${th}<tbody>${(E.topDn || []).map(tr).join('')}</tbody></table></div>`)}
+      </div>`;
+    if (H.length >= 5) mount('eps-ch1', { id: 'eps1', d: hd, series: [{ v: H.map(h => h['+1y']?.[0]), color: '#60a5fa', label: '내년', fmt: z => z.toFixed(1) + '%' }, { v: H.map(h => h['0y']?.[0]), color: '#fb923c', label: '올해', fmt: z => z.toFixed(1) + '%' }], hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(0) + '%', minN: 5 });
   };
 
   // ---------------------------------------------------------------- 00-3-2 통계적 점프 모델

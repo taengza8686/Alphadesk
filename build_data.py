@@ -2551,6 +2551,21 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"평균 상관관계 계산 실패: {str(ex)[:160]}")
 
+    print("⑥-0g 이익 추정치 수정 비율 (S&P 500)")
+    epsr = None
+    try:
+        import epsrev as _er
+        by_t2 = {s_["ticker"]: s_ for s_ in stocks}
+        spm = sp500_constituents() or []
+        sp_t = [c["ticker"] for c in spm]
+        epsr = _er.eps_revisions(sp_t, {t: by_t2[t]["mktCap"] for t in sp_t if t in by_t2 and by_t2[t].get("mktCap")},
+                                 {c["ticker"]: c.get("sector") or "" for c in spm}, CACHE / "epsrev_hist.json", last_closed_session(), warn)
+        if epsr:
+            p1 = epsr["per"]["+1y"]; p0 = epsr["per"]["0y"]
+            print(f"   {epsr['asOf']}: {epsr['nFirms']}/{epsr['of']}개 · 내년 EPS 수정비율 30일 {p1['b30']}% (상향 {p1['up30']}/하향 {p1['dn30']}) · 시총가중 30일 {p1['cw30']}% 90일 {p1['cw90']}% · 올해 {p0['b30']}% · 이력 {epsr['histDays']}일")
+    except Exception as ex:  # noqa: BLE001
+        warn(f"이익 추정치 수정 비율 계산 실패: {str(ex)[:160]}")
+
     print("⑥-1 Macro Market")
     try:
         mac = macro_block(5)
@@ -2695,7 +2710,7 @@ def main() -> None:
         "defaultPortfolio": cfg.get("default_portfolio", []),
         "benchmarks": benchmarks, "stocks": stocks, "movers": movers,
         "news": {"market": market_news}, "fearGreed": fg,
-        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "ndx100Members": ndx100_constituents(),
+        "sp500Members": [[c["ticker"], c.get("sector") or "", c.get("sub") or ""] for c in (sp500_constituents() or [])], "sectors": sectors, "optimal": opt, "brief": brief, "riskRegime": regime, "timing": timing, "cta": cta, "adr": adr, "gamma": gamma, "vrp": vrp, "jumpRegime": jumpr, "shortInt": shortint, "recession": recession, "flowCal": flowc, "avgCorr": avgc, "epsRev": epsr, "ndx100Members": ndx100_constituents(),
     })
     print(f"완료 → {out} ({len(stocks)}종목, 경고 {len(WARNINGS)}건)")
 

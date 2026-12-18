@@ -95,7 +95,7 @@ def summarize(df: pd.DataFrame, caps: dict, sectors: dict) -> dict:
         sec.append({"sec": s, "n": int(len(x)), "b30": _r((u - d) / (u + d) * 100) if u + d else None, "cw30": _r(cw, 2), "cw90": _r(cw90, 2)})
     sec.sort(key=lambda z: -(z["b30"] if z["b30"] is not None else -999))
     # 종목별 30일 수정폭 상·하위 (내년 EPS)
-    g = g[(g.d30.abs() > 0.05) & g.cur.notna()].copy()
+    g = g[(g.d30.abs() > 0.5) & g.cur.notna() & (g.cur * g.d30 > 0)].copy()   # EPS가 너무 작거나 부호가 바뀐 종목은 변화율이 무의미해 제외
     g["chg"] = (g.cur - g.d30) / g.d30.abs() * 100
     g["net"] = g.up30.fillna(0) - g.dn30.fillna(0)
     big = g[g.t.map(lambda t: caps.get(t, 0)).rank(ascending=False) <= 250]
