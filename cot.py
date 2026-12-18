@@ -85,6 +85,13 @@ def cot_positions(px: dict, years: int = 3, warn=print) -> dict | None:
         if not code:
             continue
         d = raw[raw["code"] == code].drop_duplicates("date").set_index("date").sort_index()
+        # 통합 코드(E-mini+Micro)는 집계 기준이 바뀐 시점 이전 값이 작게 잡혀 있어, 미결제약정이 최근 1년 중앙값의 30%도 안 되는 앞부분은 버림
+        oi_ = d["open_interest_all"]; ok_ = oi_ >= 0.3 * oi_[oi_.index >= oi_.index[-1] - pd.DateOffset(years=1)].median()
+        if ok_.any():
+            d = d[d.index >= ok_[ok_].index[0]]
+            bad = (~ok_[d.index]).to_numpy().nonzero()[0]
+            if len(bad):
+                d = d.iloc[bad[-1] + 1:]
         lev = d["lev_money_positions_long"] - d["lev_money_positions_short"]
         am = d["asset_mgr_positions_long"] - d["asset_mgr_positions_short"]
         p = px.get(psym)
