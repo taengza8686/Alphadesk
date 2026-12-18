@@ -1067,7 +1067,7 @@ _NAME_STOP = {"inc", "corp", "corporation", "co", "company", "ltd", "limited", "
 
 def _norm_name(x: str) -> str:
     x = re.sub(r"\(.*?\)", "", str(x).lower().replace("&", " and "))
-    x = re.sub(r"/[a-z]{2,3}/?$", "", x.strip())
+    x = re.sub(r"\s*/\s*[a-z]{2,3}\s*/?\s*$", "", x.strip())
     return " ".join(w for w in re.sub(r"[^a-z0-9 ]", " ", x).split() if w not in _NAME_STOP)
 
 
