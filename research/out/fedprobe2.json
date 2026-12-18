@@ -1,0 +1,348 @@
+{
+ "fomcRaw": "Committee Members| | ||Kevin Warsh|, Board of Governors, Chairman| ||John C. Williams|, New York, Vice Chair| ||Michael S. Barr|, Board of Governors| ||Michelle W. Bowman|, Board of Governors| ||Lisa D. Cook|, Board of Governors| ||Beth M. Hammack|, Cleveland| ||Philip N. Jefferson|, Board of Governors| ||Neel Kashkari|, Minneapolis| ||Lorie K. Logan|, Dallas| ||Anna Paulson|, Philadelphia| ||Jerome H. Powell|, Board of Governors| ||Christopher J. Waller|, Board of Governors| | |Alternate Members| | ||Thomas I. Barkin|, Richmond| ||Mary C. Daly|, San Francisco| ||Austan D. Goolsbee|, Chicago| ||Sushmita Shukla|, First Vice President, New York| ||Cheryl Venable|, Interim President, Atlanta| | |Federal Reserve Bank Rotation on the FOMC| |Committee membership changes at the first regularly scheduled meeting of the year.| | | | |&nbsp;| |2027| |2028| |2029| | | |Members| |New York| Chicago| Richmond| Atlanta| San Francisco| &nbsp;| |New York| Cleveland| Boston| St. Louis| Kansas City| &nbsp;| |New York| Chicago| Philadelphia| Dallas| Minneapolis| &nbsp;| | | |Alternate| Members| |New York||â ||| Cleveland| Boston| St. Louis| Kansas City| |New York||â ||| Chicago| Philadelphia| Dallas| Minneapolis| |New York||â ||||| Cleveland| Richmond| Atlanta| San Francisco| | | | || | |â For the Federal Reserve Bank of New York, the First Vice President is the alternate for the President. |Return to table|| |For additional information, please use the |FOMC FOIA request form|.| | | ||Back to Top|| | |Last Update: December 09, 2026 | | || | | | ||Board of Governors| |of the| |Federal Reserve System|",
+ "presPages": [
+  [
+   "https://www.federalreserve.gov/aboutthefed/federal-reserve-system.htm",
+   200,
+   [],
+   ""
+  ],
+  [
+   "https://www.federalreserve.gov/aboutthefed/structure-federal-reserve-banks.htm",
+   200,
+   [],
+   "President of the United States and confirmed in their positions by the U.S. Senate;| |includes a Chairman and Vice Chair, who may be appointed for one or more additional four-year terms;| |guides the operation of the Federal Reserve System to promote the goals and fulfill the responsibilities given to the Federal Reserve by the Federal Reserve Act;| |oversees the operations of the 12 Reserve Banks"
+  ],
+  [
+   "https://www.federalreserve.gov/aboutthefed/bios/banks/default.htm",
+   200,
+   [],
+   ""
+  ],
+  [
+   "https://www.federalreserve.gov/monetarypolicy/fomc-participants.htm",
+   404,
+   [],
+   ""
+  ]
+ ],
+ "boardYear": {
+  "2024": {
+   "status": 200,
+   "n": 107,
+   "who": [
+    "barr",
+    "bowman",
+    "cook",
+    "jefferson",
+    "kugler",
+    "powell",
+    "waller"
+   ]
+  },
+  "2025": {
+   "status": 200,
+   "n": 122,
+   "who": [
+    "barr",
+    "bowman",
+    "cook",
+    "jefferson",
+    "kugler",
+    "miran",
+    "powell",
+    "waller"
+   ]
+  },
+  "2026": {
+   "status": 200,
+   "n": 95,
+   "who": [
+    "barr",
+    "bowman",
+    "cook",
+    "jefferson",
+    "miran",
+    "powell",
+    "waller",
+    "warsh"
+   ]
+  }
+ },
+ "banks": {
+  "New York": {
+   "status": 200,
+   "len": 604996,
+   "speechLinks": 110,
+   "sample": [
+    "/newsevents/speeches/2026/wil261215",
+    "/newsevents/speeches/2026/ath261204",
+    "/newsevents/speeches/2026/wil261123",
+    "/newsevents/speeches/2026/nor261116"
+   ],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Cleveland": {
+   "status": 200,
+   "len": 156067,
+   "speechLinks": 1,
+   "sample": [
+    "/collections/speeches/2026/sp-20261117-lessons-from-a-burning-river"
+   ],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Atlanta": {
+   "status": 200,
+   "len": 154402,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Chicago": {
+   "status": 200,
+   "len": 164400,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "St. Louis": {
+   "status": 200,
+   "len": 270935,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Minneapolis": {
+   "status": 200,
+   "len": 62244,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Dallas": {
+   "status": 200,
+   "len": 31014,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Kansas City": {
+   "status": 200,
+   "len": 623699,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Boston": {
+   "status": 200,
+   "len": 14707,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  },
+  "Richmond": {
+   "status": 200,
+   "len": 200602,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 298,
+   "rssSample": [
+    [
+     "The Rooms Driving the Economy",
+     "<![CDATA[Mon, 9 "
+    ],
+    [
+     "Why Hike?",
+     "<![CDATA[Tue, 22"
+    ],
+    [
+     "The Mysterious U.S. Economy",
+     "<![CDATA[Thu, 13"
+    ]
+   ]
+  },
+  "San Francisco": {
+   "status": 404,
+   "len": 103950,
+   "speechLinks": 0,
+   "sample": [],
+   "rssItems": 0,
+   "rssSample": []
+  }
+ },
+ "gnews": {
+  "Waller": {
+   "status": 200,
+   "n": 70,
+   "sample": [
+    [
+     "Fed’s Waller Says He Read Trump’s Email and Then Deleted It - Bloomberg",
+     "Fri, 11 Dec 2026"
+    ],
+    [
+     "Fed’s Waller says he ‘deleted’ Trump email demanding interest rate cut - CFO Dive",
+     "Fri, 11 Dec 2026"
+    ],
+    [
+     "The Federal Reserve’s Christopher Waller on where interest rates are headed in 2027 - Atlantic Council",
+     "Fri, 11 Dec 2026"
+    ],
+    [
+     "Fed governor on Trump’s email: ‘I read it and deleted it’ - The Hill",
+     "Fri, 11 Dec 2026"
+    ]
+   ]
+  },
+  "Hammack": {
+   "status": 200,
+   "n": 29,
+   "sample": [
+    [
+     "Cleveland Fed President Beth Hammack: Fed will need to raise rates 'a few more times in 2027' - CNBC",
+     "Thu, 17 Dec 2026"
+    ],
+    [
+     "Fed’s Hammack Says ‘a Few More’ Rate Hikes Needed in 2027 - Bloomberg",
+     "Thu, 17 Dec 2026"
+    ],
+    [
+     "Cleveland Federal Reserve Bank's Hammack signals more rate hikes as inflation remains stubborn - News 5 Clevel",
+     "Thu, 17 Dec 2026"
+    ],
+    [
+     "Fed's Hammack sees more 2027 rate hikes - mpamag.com",
+     "Thu, 17 Dec 2026"
+    ]
+   ]
+  },
+  "Logan": {
+   "status": 200,
+   "n": 40,
+   "sample": [
+    [
+     "Fed’s Logan Warns US Oil Production Won’t Fill Global Supply Gap - EnergyNow.com",
+     "Tue, 15 Dec 2026"
+    ],
+    [
+     "North Texas high school students hit a high note with research on the economics of Christmas music - Federal R",
+     "Tue, 08 Dec 2026"
+    ],
+    [
+     "Extra Words? In this Economy?? - Columbia Political Review",
+     "Mon, 07 Dec 2026"
+    ],
+    [
+     "The 19 People in the Room When the Fed Sets Interest Rates - WSJ",
+     "Mon, 07 Dec 2026"
+    ]
+   ]
+  },
+  "Kashkari": {
+   "status": 200,
+   "n": 43,
+   "sample": [
+    [
+     "Fed's Kashkari says he is not seeing signs AI industry is a bubble - Reuters",
+     "Sun, 13 Dec 2026"
+    ],
+    [
+     "Kashkari Says Fed Is Committed to Addressing ‘Way Too High’ Inflation - Barron's",
+     "Sun, 13 Dec 2026"
+    ],
+    [
+     "Transcript: Neel Kashkari, Minneapolis Fed president and CEO, on \"Face the Nation with Margaret Brennan,\" Dec.",
+     "Sun, 13 Dec 2026"
+    ],
+    [
+     "Fed’s Kashkari Says Officials Will Work to Bring Down Inflation - Bloomberg.com",
+     "Sun, 13 Dec 2026"
+    ]
+   ]
+  },
+  "Paulson": {
+   "status": 200,
+   "n": 8,
+   "sample": [
+    [
+     "The 19 People in the Room When the Fed Sets Interest Rates - WSJ",
+     "Mon, 07 Dec 2026"
+    ],
+    [
+     "After the Black Swan - Tax Credit Advisor",
+     "Thu, 17 Dec 2026"
+    ],
+    [
+     "Fed’s Williams Says More Rate Hikes Needed to Curb Inflation - Yahoo Finance UK",
+     "Tue, 15 Dec 2026"
+    ],
+    [
+     "JPMorgan, Microsoft leaders warn Congress of AI's growing cyberthreat - Axios",
+     "Fri, 11 Dec 2026"
+    ]
+   ]
+  },
+  "Warsh": {
+   "status": 200,
+   "n": 100,
+   "sample": [
+    [
+     "Liesman: Amid renewed pressure, Warsh is set to defy Trump on rates…again - CNBC",
+     "Wed, 09 Dec 2026"
+    ],
+    [
+     "WATCH: Fed chair Warsh holds news conference after key interest rate hike - PBS",
+     "Tue, 08 Dec 2026"
+    ],
+    [
+     "Trump 'disappointed so far' with Fed's Warsh, says rate cuts could help pay down debt - Reuters",
+     "Thu, 17 Dec 2026"
+    ],
+    [
+     "Fed Raises Interest Rates Despite Trump’s Call for a Cut - Time Magazine",
+     "Wed, 09 Dec 2026"
+    ]
+   ]
+  },
+  "Musalem": {
+   "status": 200,
+   "n": 32,
+   "sample": [
+    [
+     "St. Louis Fed President Musalem sees 'a few more' rate hikes to control inflation - CNBC",
+     "Mon, 14 Dec 2026"
+    ],
+    [
+     "Fed's Musalem tells CNBC that interest rates need to rise - Reuters",
+     "Mon, 14 Dec 2026"
+    ],
+    [
+     "Fed’s Musalem Says a ‘Few More’ Rate Hikes Needed to Tame Prices - Bloomberg",
+     "Mon, 14 Dec 2026"
+    ],
+    [
+     "St. Louis Fed's Alberto Musalem sees more rate hikes through spring - Quartz",
+     "Mon, 14 Dec 2026"
+    ]
+   ]
+  }
+ },
+ "gemini": [
+  [
+   "gemini-flash-latest",
+   503
+  ],
+  [
+   "gemini-flash-lite-latest",
+   503
+  ]
+ ]
+}
