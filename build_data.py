@@ -2592,12 +2592,25 @@ def main() -> None:
     except Exception as ex:  # noqa: BLE001
         warn(f"밸류에이션 계산 실패: {str(ex)[:160]}")
 
-    print("⑥-0i 연준 위원 스탠스 (Fed Speak)")
+    print("⑥-0i 연준 위원 스탠스 (Fed Speak)", flush=True)
     fedspeak = None
     try:
         import fedspeak as _fs
-        fedspeak = _fs.fed_speak(CACHE / "fedspeak.json", (os.environ.get("GEMINI_API_KEY") or "").strip() or None,
-                                 os.environ.get("SEC_USER_AGENT") or "AlphaMining research dashboard", _fred_api(["DGS2"], 3).get("DGS2"), last_closed_session(), warn)
+        import threading as _th
+        _res, _dg = {}, _fred_api(["DGS2"], 3).get("DGS2")
+
+        def _run_fs():
+            try:
+                _res["v"] = _fs.fed_speak(CACHE / "fedspeak.json", (os.environ.get("GEMINI_API_KEY") or "").strip() or None,
+                                          os.environ.get("SEC_USER_AGENT") or "AlphaMining research dashboard", _dg, last_closed_session(), warn)
+            except Exception as ex_:  # noqa: BLE001
+                _res["e"] = ex_
+        _t = _th.Thread(target=_run_fs, daemon=True); _t.start(); _t.join(900)   # 최대 15분 — 넘으면 이번 빌드는 건너뜀
+        if _t.is_alive():
+            warn("연준 위원 스탠스: 15분 안에 끝나지 않아 이번 빌드에서는 건너뜀")
+        elif "e" in _res:
+            raise _res["e"]
+        fedspeak = _res.get("v")
         if fedspeak:
             print(f"   {fedspeak['asOf']}: 위원 {len(fedspeak['cards'])}명 · 지수 {fedspeak['sum']} · 수집 {fedspeak['counts']} · Gemini {fedspeak['gem']}")
     except Exception as ex:  # noqa: BLE001

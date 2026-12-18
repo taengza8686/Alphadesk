@@ -51,8 +51,10 @@ class Gem:
             return None
         for model in [os.environ.get("GEMINI_MODEL") or "gemini-flash-lite-latest", "gemini-flash-latest"]:
             for attempt in range(3):
+                if time.time() > self.deadline:
+                    return None
                 try:
-                    r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", params={"key": self.key}, timeout=timeout,
+                    r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", params={"key": self.key}, timeout=(10, min(timeout, 75)),
                                       json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}})
                     self.calls += 1
                     if r.status_code in (429, 500, 502, 503, 504):
@@ -73,8 +75,8 @@ RULE = ("Score the monetary-policy stance of the named Federal Reserve official 
 
 
 # ---------------------------------------------------------------- 위원 명단
-def _get(s: requests.Session, u: str, t=40):
-    r = s.get(u, timeout=t); r.raise_for_status(); return r.text
+def _get(s: requests.Session, u: str, t=25):
+    r = s.get(u, timeout=(10, t)); r.raise_for_status(); return r.text
 
 
 def members(s: requests.Session, warn=print) -> list[dict]:
@@ -202,7 +204,7 @@ def richmond_speeches(s: requests.Session) -> list[dict]:
 
 
 def speech_text(s: requests.Session, u: str) -> str:
-    h = _get(s, u, 60)
+    h = _get(s, u, 30)
     for mk in ('id="article"', 'class="ts-article-text"', "<main", "<article"):
         i = h.find(mk)
         if i > 0:
