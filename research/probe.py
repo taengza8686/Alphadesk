@@ -40,17 +40,21 @@ for nm in ["Waller", "Hammack", "Logan", "Kashkari", "Paulson", "Warsh", "Musale
     items = re.findall(r"<item><title>(.*?)</title>.*?<pubDate>(.*?)</pubDate>", h or "", re.S)
     R.setdefault("gnews", {})[nm] = {"status": st, "n": len(items), "sample": [(t[:110], d[:16]) for t, d in items[:4]]}
     time.sleep(1)
+Path("research/out/fedprobe2.json").write_text(json.dumps(R, indent=1, ensure_ascii=False))
 # Gemini 채점 시험
 key = (os.environ.get("GEMINI_API_KEY") or "").strip()
 if key:
     heads = [x[0] for v in R["gnews"].values() for x in v["sample"]][:12]
     prompt = ("Rate each headline about a Federal Reserve official for monetary policy stance. Score -2 (strongly dovish: favors rate cuts/easing) to +2 (strongly hawkish: favors hikes/holding tight), 0 neutral; null if not about monetary policy. Return JSON array of {\"i\":index,\"score\":number|null,\"why\":short Korean reason}.\n"
               + json.dumps(list(enumerate(heads)), ensure_ascii=False))
-    for model in ["gemini-flash-latest", "gemini-flash-lite-latest"]:
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", params={"key": key}, timeout=120,
+    for model in ["gemini-flash-lite-latest", "gemini-flash-latest"]:
+      try:
+        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", params={"key": key}, timeout=240,
                           json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}})
         R.setdefault("gemini", []).append([model, r.status_code])
         if r.status_code == 200:
             R["geminiOut"] = {"heads": heads, "out": json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])}
             break
+      except Exception as e:
+        R.setdefault("gemini", []).append([model, str(e)[:80]])
 Path("research/out/fedprobe2.json").write_text(json.dumps(R, indent=1, ensure_ascii=False))
