@@ -256,10 +256,10 @@ def dissents(s: requests.Session, since: str) -> list[dict]:
 def score_heads(g: Gem, items: list[dict], cap_calls: int) -> int:
     todo = [x for x in items if "s" not in x]
     done = 0
-    for i in range(0, len(todo), 60):
+    for i in range(0, len(todo), 30):
         if done >= cap_calls:
             break
-        chunk = todo[i:i + 60]
+        chunk = todo[i:i + 30]
         payload = [{"i": k, "official": x["who"], "text": x["t"]} for k, x in enumerate(chunk)]
         out = g.ask(RULE + "Each text is a news headline. Return a JSON array of {\"i\": index, \"score\": -2..2 or null, \"why\": 한국어 15자 이내 근거}.\n" + json.dumps(payload, ensure_ascii=False))
         done += 1

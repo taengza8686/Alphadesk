@@ -17,7 +17,8 @@ _ACC = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
 PROVIDERS = [
     {"name": "Groq", "env": "GROQ_API_KEY", "url": "https://api.groq.com/openai/v1/chat/completions",
      "catalog": "https://api.groq.com/openai/v1/models",
-     "prefer": ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "qwen/qwen3-32b", "llama-3.1-8b-instant"]},
+     # 무료: 모델마다 하루 100회·분당 8,000토큰(2026-12 확인) → 모델 3개를 돌려 씀
+     "prefer": ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"]},
     {"name": "Workers AI", "env": "CF_AI_TOKEN", "url": f"https://api.cloudflare.com/client/v4/accounts/{_ACC}/ai/v1/chat/completions",
      "catalog": None, "prefer": ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-120b"]},
 ]
@@ -61,46 +62,74 @@ class Fallback:
             except Exception:  # noqa: BLE001
                 pass
             low = {i.lower(): i for i in ids}
-            p["models"] = [low[m.lower()] for m in p["prefer"] if m.lower() in low] or p["prefer"][:2]
+            p["models"] = [low[m.lower()] for m in p["prefer"] if m.lower() in low] or p["prefer"][:3]
         return p["models"]
+
+    def _post(self, p, model, prompt, timeout):
+        body = {"model": model, "temperature": 0.1, "max_completion_tokens": 4096, "messages": [
+            {"role": "system", "content": "Reply with valid JSON only, no commentary."},
+            {"role": "user", "content": prompt}]}
+        if "gpt-oss" in model:
+            body["reasoning_effort"] = "low"      # 생각 토큰을 줄여 분당 토큰 한도를 아낌
+        if "qwen3" in model:
+            body["reasoning_effort"] = "none"
+        return requests.post(p["url"], timeout=(10, timeout), headers={"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"}, json=body)
 
     def ask_json(self, prompt: str, timeout: float = 60, deadline: float | None = None):
         """JSON(배열·객체)을 돌려받는다. 모든 단계가 실패하면 None."""
         for p in self.p:
             if p["dead"]:
                 continue
+            p.setdefault("mdead", set())
             for model in self._models(p):
-                if deadline and time.time() > deadline:
-                    return None
-                try:
-                    r = requests.post(p["url"], timeout=(10, timeout), headers={"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"},
-                                      json={"model": model, "temperature": 0.1, "messages": [
-                                          {"role": "system", "content": "Reply with valid JSON only, no commentary."},
-                                          {"role": "user", "content": prompt}]})
-                    p["calls"] += 1
-                    if r.status_code == 429:
+                if model in p["mdead"]:
+                    continue
+                for attempt in range(3):
+                    if deadline and time.time() > deadline:
+                        return None
+                    try:
+                        r = self._post(p, model, prompt, timeout)
+                        p["calls"] += 1
+                    except Exception:  # noqa: BLE001
                         p["fails"] += 1
-                        if p["fails"] >= 3:
-                            p["dead"] = True
-                        break           # 한도: 이 제공자 다음 모델 대신 다음 제공자로
+                        break
+                    if r.status_code == 429:
+                        txt = r.text.lower()
+                        if "per day" in txt or "(rpd)" in txt or "tpd" in txt:
+                            p["mdead"].add(model)       # 이 모델 하루 한도 소진 → 다음 모델
+                            break
+                        try:
+                            wait = float(r.headers.get("retry-after") or 20)
+                        except ValueError:
+                            wait = 20
+                        if deadline and time.time() + wait > deadline:
+                            return None
+                        time.sleep(min(wait, 65) + 1)   # 분당 한도: 잠깐 기다렸다 다시
+                        continue
                     if r.status_code in (401, 403):
                         p["dead"] = True
                         break
                     if r.status_code >= 400:
-                        continue        # 모델 없음 등: 다음 모델
-                    out = _extract_json(r.json()["choices"][0]["message"]["content"])
+                        p["mdead"].add(model) if r.status_code in (400, 404) and "model" in r.text.lower() else None
+                        p["fails"] += 1
+                        break
+                    try:
+                        out = _extract_json(r.json()["choices"][0]["message"]["content"] or "")
+                    except Exception:  # noqa: BLE001
+                        out = None
                     if out is not None:
                         p["ok"] += 1
                         self.used[f"{p['name']}:{model}"] = self.used.get(f"{p['name']}:{model}", 0) + 1
                         return out
-                except Exception:  # noqa: BLE001
                     p["fails"] += 1
-                    if p["fails"] >= 5:
-                        p["dead"] = True
                     break
+                if p["dead"]:
+                    break
+            if len(p["mdead"]) >= len(self._models(p)):
+                p["dead"] = True
         return None
 
     def summary(self) -> str:
         if not self.p:
             return "대체 AI 없음"
-        return " · ".join(f"{p['name']} 성공 {p['ok']}/{p['calls']}{' (한도 도달)' if p['dead'] else ''}" for p in self.p)
+        return " · ".join(f"{p['name']} 성공 {p['ok']}/{p['calls']}{' (오늘 한도 소진)' if p['dead'] else ''}" for p in self.p) + (" · " + json.dumps(self.used, ensure_ascii=False) if self.used else "")
