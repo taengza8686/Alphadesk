@@ -4,7 +4,7 @@ import Blockquote from '@tiptap/extension-blockquote';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { Slice, Fragment } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
-import { TextStyle, Color, BackgroundColor } from '@tiptap/extension-text-style';
+import { TextStyle, Color, BackgroundColor, FontSize } from '@tiptap/extension-text-style';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
@@ -14,6 +14,7 @@ import Suggestion from '@tiptap/suggestion';
 import { PluginKey, Plugin } from '@tiptap/pm/state';
 
 export const TEXT_COLORS = [['기본', null], ['회색', '#9b9a97'], ['갈색', '#ba856f'], ['주황', '#d9730d'], ['노랑', '#cb912f'], ['초록', '#4dab9a'], ['파랑', '#529cca'], ['보라', '#9a6dd7'], ['분홍', '#e255a1'], ['빨강', '#e03e3e']];
+export const FONT_SIZES = [['작게', '0.85em', 12], ['기본', null, 14], ['크게', '1.2em', 17], ['더 크게', '1.45em', 20], ['아주 크게', '1.8em', 24]];
 export const BG_COLORS = [['기본', null], ['회색', 'rgba(155,154,151,0.22)'], ['갈색', 'rgba(186,133,111,0.25)'], ['주황', 'rgba(217,115,13,0.25)'], ['노랑', 'rgba(223,171,1,0.25)'], ['초록', 'rgba(77,171,154,0.25)'], ['파랑', 'rgba(82,156,202,0.25)'], ['보라', 'rgba(154,109,215,0.25)'], ['분홍', 'rgba(226,85,161,0.25)'], ['빨강', 'rgba(224,62,62,0.25)']];
 
 // 콜아웃 블록 (아이콘 + 배경 박스)
@@ -116,10 +117,11 @@ function makeBubble(editor) {
   const el = document.createElement('div'); el.className = 'ne-bubble'; el.style.display = 'none';
   const btn = (a, label, title) => `<button type="button" data-a="${a}" title="${title}">${label}</button>`;
   el.innerHTML = btn('bold', '<b>B</b>', '굵게 (Ctrl+B)') + btn('italic', '<i>I</i>', '기울임 (Ctrl+I)') + btn('underline', '<u>U</u>', '밑줄 (Ctrl+U)') + btn('strike', '<s>S</s>', '취소선') + btn('code', '&lt;/&gt;', '코드') + btn('link', '🔗', '링크 (Ctrl+K)')
-    + '<span class="ne-sep"></span>' + btn('color', 'A<span style="font-size:9px">▾</span>', '글자색·배경색')
+    + '<span class="ne-sep"></span>' + btn('size', '<span style="font-size:10px">가</span><span style="font-size:14px">가</span><span style="font-size:9px">▾</span>', '글자 크기 (선택한 부분만)') + btn('color', 'A<span style="font-size:9px">▾</span>', '글자색·배경색')
+    + `<div class="ne-pal ne-szp" style="display:none"><div class="ne-pl">글자 크기 · 선택한 부분만</div>${FONT_SIZES.map(([n, v, px]) => `<button type="button" data-fs="${v || ''}" title="${n}"><span style="font-size:${px}px">${n}</span></button>`).join('')}</div>`
     + `<div class="ne-pal" style="display:none"><div class="ne-pl">글자색</div>${TEXT_COLORS.map(([n, c]) => `<button type="button" data-tc="${c || ''}" title="${n}"><span style="color:${c || 'inherit'}">A</span></button>`).join('')}<div class="ne-pl">배경색</div>${BG_COLORS.map(([n, c]) => `<button type="button" data-bc="${c || ''}" title="${n}"><span style="background:${c || 'transparent'};border:1px solid #475569">A</span></button>`).join('')}</div>`;
   document.body.appendChild(el);
-  const pal = el.querySelector('.ne-pal');
+  const pal = el.querySelector('.ne-pal:not(.ne-szp)'), szp = el.querySelector('.ne-szp');
   el.addEventListener('mousedown', e => {
     e.preventDefault();
     const b = e.target.closest('button'); if (!b) return;
@@ -130,20 +132,25 @@ function makeBubble(editor) {
     else if (b.dataset.a === 'strike') c.toggleStrike().run();
     else if (b.dataset.a === 'code') c.toggleCode().run();
     else if (b.dataset.a === 'link') setLink(editor);
-    else if (b.dataset.a === 'color') pal.style.display = pal.style.display === 'none' ? 'grid' : 'none';
+    else if (b.dataset.a === 'color') { szp.style.display = 'none'; pal.style.display = pal.style.display === 'none' ? 'grid' : 'none'; }
+    else if (b.dataset.a === 'size') { pal.style.display = 'none'; szp.style.display = szp.style.display === 'none' ? 'flex' : 'none'; }
+    else if (b.dataset.fs !== undefined) { (b.dataset.fs ? c.setFontSize(b.dataset.fs) : c.unsetFontSize()).run(); szp.style.display = 'none'; }
     else if (b.dataset.tc !== undefined) (b.dataset.tc ? c.setColor(b.dataset.tc) : c.unsetColor()).run();
     else if (b.dataset.bc !== undefined) (b.dataset.bc ? c.setBackgroundColor(b.dataset.bc) : c.unsetBackgroundColor()).run();
     upd();
   });
   const upd = () => {
     const { from, to, empty } = editor.state.selection;
-    if (empty || !editor.isEditable || !editor.isFocused || editor.isActive('image') || editor._ptrDown) { el.style.display = 'none'; pal.style.display = 'none'; return; }
+    if (empty || !editor.isEditable || !editor.isFocused || editor.isActive('image') || editor._ptrDown) { el.style.display = 'none'; pal.style.display = 'none'; szp.style.display = 'none'; return; }
     const a = editor.view.coordsAtPos(from), b = editor.view.coordsAtPos(to);
     el.style.display = 'block';
     const w = el.offsetWidth;
     el.style.left = Math.max(8, Math.min((a.left + b.left) / 2 - w / 2, innerWidth - w - 8)) + 'px';
     el.style.top = Math.max(8, a.top - el.offsetHeight - 8) + 'px';
     ['bold', 'italic', 'underline', 'strike', 'code', 'link'].forEach(k => el.querySelector(`[data-a="${k}"]`).classList.toggle('on', editor.isActive(k)));
+    const fs = editor.getAttributes('textStyle').fontSize || '';
+    el.querySelector('[data-a="size"]').classList.toggle('on', !!fs);
+    szp.querySelectorAll('[data-fs]').forEach(x => x.classList.toggle('on', x.dataset.fs === fs));
   };
   editor.on('selectionUpdate', upd); editor.on('blur', () => setTimeout(upd, 150)); editor.on('focus', upd); editor.on('pointer-up', () => setTimeout(upd, 0));
   const onScroll = () => { if (el.style.display !== 'none') upd(); };
@@ -793,7 +800,7 @@ export function create(el, opts = {}) {
     content: opts.html || '',
     extensions: [
       StarterKit.configure({ blockquote: false, heading: { levels: [1, 2, 3, 4] }, link: { openOnClick: !opts.editable, autolink: true, HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' } } }),
-      TextStyle, Color, BackgroundColor,
+      TextStyle, Color, BackgroundColor, FontSize,
       TaskList, TaskItem.configure({ nested: true }),
       Table.configure({ resizable: false }), TableRow, TableHeader, TableCell,
       Details.configure({ persist: true, HTMLAttributes: { class: 'ne-details' } }), DetailsSummary, DetailsContent,

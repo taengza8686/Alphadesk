@@ -123,3 +123,11 @@
 /* 끌어서 선택할 때 브라우저의 '스크롤 고정(앵커링)'이 화면을 되돌리지 않게 */
 #tab6, #tab6 .ne-doc { overflow-anchor: none; }
 .ne-doc { -webkit-user-drag: none; }
+
+/* 굵은 글씨에도 글자색이 먹도록 (색 지정 구간 안의 굵게는 그 색을 따름) */
+.ne-doc span[style^="color"] strong, .ne-doc span[style*=" color:"] strong, .ne-doc span[style*=";color:"] strong, .ne-doc span[style^="color"] b, .ne-doc span[style*=" color:"] b { color: inherit; }
+/* 글자 크기 메뉴 */
+.ne-szp { flex-direction: column; gap: 2px; min-width: 130px; right: auto; left: 0; }
+.ne-szp button { width: 100%; height: auto; min-height: 28px; justify-content: flex-start; padding: 2px 8px; color: #e2e8f0; }
+.ne-szp button span { width: auto; height: auto; line-height: 1.3; font-weight: 500; }
+.ne-szp button.on { background: #1e293b; color: #93c5fd; }
