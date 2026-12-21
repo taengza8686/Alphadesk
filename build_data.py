@@ -1524,6 +1524,7 @@ MACRO = [
     ("FEDBS", "연준 총자산 (대차대조표)", "연준 유동성", "fred", "WALCL", "$B", "amount", 0),
     ("RESERVES", "지급준비금 (은행 지준)", "연준 유동성", "fred", "WRESBAL", "$B", "amount", 0),
     ("RRP", "역레포 잔고 (ON RRP)", "연준 유동성", "fred", "RRPONTSYD", "$B", "amount", 0),
+    ("TGA", "TGA 잔고 (재무부 일반계정, 주평균)", "연준 유동성", "fred", "WTREGEN", "$B", "amount", 0),
     ("NETLIQ", "넷 유동성 (연준 자산 − TGA − 역레포)", "연준 유동성", "netliq", "WALCL-WTREGEN-RRPONTSYD", "$B", "amount", 0),
     ("MMFRET", "리테일 MMF 잔고 (주간)", "MMF 대기자금", "fred", "WRMFNS", "$B", "amount", 0),
     ("MMFTOT", "MMF 총자산 (분기, Z.1)", "MMF 대기자금", "fred", "MMMFFAQ027S", "$B", "amount", 0),
@@ -1685,7 +1686,7 @@ def _debt_to_penny() -> dict[str, pd.Series]:
 
 def macro_block(years: int = 5) -> dict | None:
     ysyms = [m[4] for m in MACRO if m[3] == "yahoo"]
-    fids = [m[4] for m in MACRO if m[3] == "fred"] + ["WTREGEN", "GFDEBTN"]   # WTREGEN(TGA): 넷 유동성 계산용 · GFDEBTN: 국가부채 대체
+    fids = list(dict.fromkeys([m[4] for m in MACRO if m[3] == "fred"] + ["WTREGEN", "GFDEBTN"]))   # WTREGEN(TGA): 넷 유동성 계산용 · GFDEBTN: 국가부채 대체
     dtp = _debt_to_penny() if any(m[3] == "treas" for m in MACRO) else {}
     px = download_prices(ysyms + list(FRED_FALLBACK.values()), LONG_YEARS, equity=False)   # 선물·환율은 24시간 거래라 그대로
     fr = fred_series(fids)
