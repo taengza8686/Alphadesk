@@ -3211,8 +3211,11 @@
       <div class="grid grid-cols-1 gap-4 mt-3">
         <div><svg viewBox="0 0 ${W} ${H}" class="w-full">${svg}</svg>
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400 mt-1">${pfs.map(p => `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${p.color};opacity:${p.id === act.id ? 1 : 0.5}"></span>${esc(p.name)}${p.id === act.id ? ' (선택)' : ''}</span>`).join('')}<span class="flex items-center gap-1.5"><span class="w-3 border-t-2 border-dashed border-slate-200"></span>${esc(bw.name)} (선택 포트폴리오의 벤치마크)</span></div></div>
-        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500 uppercase"><th class="text-left py-1 pr-3">팩터</th><th class="text-right px-2">포트폴리오</th><th class="text-right px-2">벤치마크</th><th class="text-right px-2">차이</th><th class="text-left pl-3">해석</th></tr></thead><tbody>${rows}</tbody></table>
+        <details class="pf-ftab group border-t border-slate-800 pt-2" ${window._pfFtabOpen ? 'open' : ''} ontoggle="window._pfFtabOpen = this.open">
+          <summary class="cursor-pointer select-none text-xs text-slate-400 hover:text-white list-none flex items-center gap-1.5"><span class="inline-block transition-transform group-open:rotate-90">▶</span>팩터별 수치 표 <span class="text-slate-600">(포트폴리오·벤치마크·차이·해석)</span></summary>
+        <div class="overflow-x-auto mt-2"><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500 uppercase"><th class="text-left py-1 pr-3">팩터</th><th class="text-right px-2">포트폴리오</th><th class="text-right px-2">벤치마크</th><th class="text-right px-2">차이</th><th class="text-left pl-3">해석</th></tr></thead><tbody>${rows}</tbody></table>
           <div class="text-[11px] text-slate-500 mt-2 leading-relaxed">벤치마크: ${esc(bmName)}${bw.fallback ? ` — 구성종목 정보가 없어 <b>Russell 1000 시가총액 가중</b>으로 대신 비교` : ' 구성종목 시가총액 가중'} · 차이 ±0.25σ 이상만 기울어짐으로 표시 · 막대에 마우스를 올리면 수치·데이터 범위</div></div>
+        </details>
       </div>`;
   }
   function renderPortfolioSection() {
