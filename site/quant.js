@@ -244,8 +244,17 @@
     const pr = (p, e) => `<tr class="border-t border-slate-800/70"><td class="py-1.5 pr-2">${esc(e.label)} <span class="text-slate-500 font-mono text-[10px]">${p}</span></td><td class="px-2 text-right font-mono ${pctCls(e.b30)}">${sgn(e.b30, 1)}%</td><td class="px-2 text-right font-mono ${pctCls(e.b7)}">${sgn(e.b7, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${e.up30} / ${e.dn30}</td><td class="px-2 text-right font-mono text-slate-400">${e.firmsUp} / ${e.firmsDn}</td>${['7', '30', '60', '90'].map(k => `<td class="px-2 text-right font-mono ${pctCls(e['cw' + k])}">${sgn(e['cw' + k], 2)}%</td>`).join('')}</tr>`;
     const S = E.sec || [];
     const secBars = S.map(s => { const v = s.b30 || 0, w = Math.min(100, Math.abs(v)); return `<div class="flex items-center gap-2 text-[11.5px]"><div class="w-36 shrink-0 truncate text-slate-300" title="${esc(s.sec)}">${esc(s.sec)} <span class="text-slate-500">${s.n}</span></div><div class="flex-1 flex items-center"><div class="w-1/2 flex justify-end">${v < 0 ? `<div class="h-3 rounded-l bg-rose-500/70" style="width:${w}%"></div>` : ''}</div><div class="w-px h-4 bg-slate-600"></div><div class="w-1/2">${v > 0 ? `<div class="h-3 rounded-r bg-lime-500/70" style="width:${w}%"></div>` : ''}</div></div><div class="w-14 text-right font-mono ${pctCls(s.b30)}">${sgn(s.b30, 0)}%</div><div class="w-16 text-right font-mono text-slate-400" title="시총가중 내년 EPS 30일 변화">${sgn(s.cw30, 1)}%</div></div>`; }).join('');
-    const tr = r => `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 font-mono text-white">${esc(r.t)}</td><td class="pr-2 text-slate-400 truncate max-w-[150px]">${esc(r.sec)}</td><td class="px-2 text-right font-mono ${pctCls(r.chg)}">${sgn(r.chg, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${r.up} / ${r.dn}</td></tr>`;
-    const th = '<thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">티커</th><th class="text-left">섹터</th><th class="text-right px-2">30일 변화</th><th class="text-right px-2">상향/하향</th></tr></thead>';
+    const tr = r => `<tr class="border-t border-slate-800/70"><td class="py-1 pr-2 font-mono text-white">${esc(r.t)}</td><td class="pr-2 text-slate-400 truncate max-w-[150px]">${esc(r.sec)}</td><td class="px-2 text-right font-mono ${pctCls(r.chg)}">${sgn(r.chg, 1)}%</td><td class="px-2 text-right font-mono text-slate-400">${r.up == null ? '-' : `${r.up} / ${r.dn}`}</td></tr>`;
+    const MV = E.movers || { '1M': { up: E.topUp || [], dn: E.topDn || [] } };
+    const MVL = { '1W': ['1W', '7일 전'], '1M': ['1M', '30일 전'], '3M': ['3M', '90일 전'], '6M': ['6M', '약 6개월 전'] };
+    let mk = window._epsMv && MVL[window._epsMv] ? window._epsMv : '1M';
+    const th = k => `<thead><tr class="text-[10px] text-slate-500"><th class="text-left py-1">티커</th><th class="text-left">섹터</th><th class="text-right px-2">${MVL[k][0]} 변화</th><th class="text-right px-2">${k === '1W' ? '7일 ' : k === '1M' ? '30일 ' : ''}상향/하향</th></tr></thead>`;
+    const mvBody = (k, side) => { const m = MV[k];
+      if (!m) return '<tr><td class="py-6 text-center text-slate-500" colspan="4">이 기간 자료가 아직 없습니다</td></tr>';
+      if (m.pending) return `<tr><td class="py-6 text-center text-slate-500 leading-relaxed" colspan="4">6개월 변화는 무료로 받을 수 없어 ${esc(m.since || '')}부터 매일 쌓고 있습니다(현재 ${m.days ?? 0}일).<br>약 90일이 쌓이면 표시됩니다.</td></tr>`;
+      const rows = m[side] || []; return rows.length ? rows.map(tr).join('') : '<tr><td class="py-6 text-center text-slate-500" colspan="4">해당 종목 없음</td></tr>'; };
+    const mvSub = k => `${MVL[k][1]} 대비 컨센서스 변화${k === '6M' && MV['6M'] && MV['6M'].ref ? ` (기준일 ${esc(MV['6M'].ref)}, 회계연도가 바뀐 종목 제외)` : ''}`;
+    const mvSel = `<select id="eps-mv-sel" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">${Object.keys(MVL).map(k => `<option value="${k}" ${k === mk ? 'selected' : ''}>${MVL[k][0]} 변화</option>`).join('')}</select>`;
     const path = ['+1y', '0y'].map(p => { const e = P[p] || {}; return { p, lab: e.label, v: [e.cw90, e.cw60, e.cw30, e.cw7] }; });
     const H = E.hist || [], hd = H.map(h => h.d);
     $('eps-root').innerHTML = `<div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5">
@@ -267,9 +276,13 @@
       </div>
       ${card('수정 비율 추이', H.length >= 5 ? `파란선 = 내년 EPS · 주황선 = 올해 EPS (30일 수정 비율) · ${wheelNote}` : `과거 수정 비율은 무료로 받을 수 없어 ${esc(H[0]?.d || E.asOf)}부터 매일 쌓고 있습니다(현재 ${H.length}일). 5일 이상 쌓이면 추이 차트가 나타납니다.`, H.length >= 5 ? '<div id="eps-ch1"></div>' : '')}
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        ${card('내년 EPS 상향폭 상위 (시총 상위 250개 중)', '30일 전 대비 컨센서스 변화', `<div class="overflow-x-auto"><table class="w-full text-xs">${th}<tbody>${(E.topUp || []).map(tr).join('')}</tbody></table></div>`)}
-        ${card('내년 EPS 하향폭 상위 (시총 상위 250개 중)', '30일 전 대비 컨센서스 변화', `<div class="overflow-x-auto"><table class="w-full text-xs">${th}<tbody>${(E.topDn || []).map(tr).join('')}</tbody></table></div>`)}
+        ${card('내년 EPS 상향폭 상위 (시총 상위 250개 중)', `<span class="eps-mv-sub">${mvSub(mk)}</span>`, `<div class="overflow-x-auto"><table class="w-full text-xs" id="eps-mv-up">${th(mk)}<tbody>${mvBody(mk, 'up')}</tbody></table></div>`, mvSel)}
+        ${card('내년 EPS 하향폭 상위 (시총 상위 250개 중)', `<span class="eps-mv-sub">${mvSub(mk)}</span>`, `<div class="overflow-x-auto"><table class="w-full text-xs" id="eps-mv-dn">${th(mk)}<tbody>${mvBody(mk, 'dn')}</tbody></table></div>`)}
       </div>`;
+    const sel = document.getElementById('eps-mv-sel');
+    if (sel) sel.onchange = () => { const k = sel.value; window._epsMv = k;
+      [['eps-mv-up', 'up'], ['eps-mv-dn', 'dn']].forEach(([id, side]) => { const t = document.getElementById(id); if (t) t.innerHTML = th(k) + `<tbody>${mvBody(k, side)}</tbody>`; });
+      document.querySelectorAll('.eps-mv-sub').forEach(x => x.innerHTML = mvSub(k)); };
     if (H.length >= 5) mount('eps-ch1', { id: 'eps1', d: hd, series: [{ v: H.map(h => h['+1y']?.[0]), color: '#60a5fa', label: '내년', fmt: z => z.toFixed(1) + '%' }, { v: H.map(h => h['0y']?.[0]), color: '#fb923c', label: '올해', fmt: z => z.toFixed(1) + '%' }], hlines: [{ y: 0, color: '#475569', dash: false }], yFmt: z => z.toFixed(0) + '%', minN: 5 });
   };
 

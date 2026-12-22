@@ -94,13 +94,45 @@ def summarize(df: pd.DataFrame, caps: dict, sectors: dict) -> dict:
         cw90, _ = _chg(x.reset_index(drop=True), "d90", w)
         sec.append({"sec": s, "n": int(len(x)), "b30": _r((u - d) / (u + d) * 100) if u + d else None, "cw30": _r(cw, 2), "cw90": _r(cw90, 2)})
     sec.sort(key=lambda z: -(z["b30"] if z["b30"] is not None else -999))
-    # 종목별 30일 수정폭 상·하위 (내년 EPS)
-    g = g[(g.d30.abs() > 0.5) & g.cur.notna() & (g.cur * g.d30 > 0)].copy()   # EPS가 너무 작거나 부호가 바뀐 종목은 변화율이 무의미해 제외
-    g["chg"] = (g.cur - g.d30) / g.d30.abs() * 100
-    g["net"] = g.up30.fillna(0) - g.dn30.fillna(0)
-    big = g[g.t.map(lambda t: caps.get(t, 0)).rank(ascending=False) <= 250]
-    rec = lambda x: [{"t": r.t, "chg": _r(r.chg, 1), "up": int(r.up30 or 0), "dn": int(r.dn30 or 0), "sec": sectors.get(r.t, "")} for r in x.itertuples()]
-    return {"per": per, "sec": sec, "topUp": rec(big.nlargest(12, "chg")), "topDn": rec(big.nsmallest(12, "chg"))}
+    # 종목별 수정폭 상·하위 (내년 EPS, 시총 상위 250개) — 1W·1M·3M (6M은 eps_revisions에서 자체 이력으로)
+    g0 = g[g.t.map(lambda t: caps.get(t, 0)).rank(ascending=False) <= 250]
+    movers = {}
+    for lab, k, uk, dk in (("1W", "d7", "up7", "dn7"), ("1M", "d30", "up30", "dn30"), ("3M", "d90", None, None)):
+        x = g0[(g0[k].abs() > 0.5) & g0.cur.notna() & (g0.cur * g0[k] > 0)].copy()   # EPS가 너무 작거나 부호가 바뀐 종목은 변화율이 무의미해 제외
+        x["chg"] = (x.cur - x[k]) / x[k].abs() * 100
+        rec = lambda z: [{"t": r.t, "chg": _r(r.chg, 1), "up": (int(getattr(r, uk) or 0) if uk else None), "dn": (int(getattr(r, dk) or 0) if dk else None),
+                          "sec": sectors.get(r.t, "")} for r in z.itertuples()]
+        movers[lab] = {"up": rec(x.nlargest(12, "chg")), "dn": rec(x.nsmallest(12, "chg")), "n": int(len(x))}
+    return {"per": per, "sec": sec, "movers": movers, "topUp": movers["1M"]["up"], "topDn": movers["1M"]["dn"]}
+
+
+def _six_month(df: pd.DataFrame, caps: dict, sectors: dict, tk_path: Path, day: dt.date) -> dict:
+    """6M 변화: Yahoo는 90일 전까지만 주므로, 매일 저장한 종목별 [현재, 90일 전] 값으로 계산.
+    오늘의 '90일 전 값'과 약 90일 전 스냅샷의 '현재 값'이 같아야(±2%) 같은 회계연도로 보고 쓴다 → 회계연도가 넘어간 종목은 자동 제외."""
+    g = df[df.p == "+1y"].set_index("t")
+    T = json.loads(tk_path.read_text()) if tk_path.exists() else {}
+    T[day.isoformat()] = {t: [_r(r.cur, 4), _r(r.d90, 4)] for t, r in g.iterrows() if pd.notna(r.cur) and pd.notna(r.d90)}
+    keep = sorted(T)[-140:]; T = {d: T[d] for d in keep}
+    tk_path.parent.mkdir(parents=True, exist_ok=True); tk_path.write_text(json.dumps(T, separators=(",", ":")))
+    first = dt.date.fromisoformat(keep[0])
+    cand = [d for d in keep if 85 <= (day - dt.date.fromisoformat(d)).days <= 100]
+    if not cand:
+        return {"up": [], "dn": [], "n": 0, "pending": True, "since": first.isoformat(), "days": (day - first).days}
+    ref = min(cand, key=lambda d: abs((day - dt.date.fromisoformat(d)).days - 91)); S = T[ref]
+    top = {t for t, _ in sorted(caps.items(), key=lambda kv: -kv[1])[:250]}
+    rows = []
+    for t in top:
+        if t not in g.index or t not in S:
+            continue
+        cur, d90 = g.at[t, "cur"], g.at[t, "d90"]
+        c_then, base = S[t]
+        if any(v is None or pd.isna(v) for v in (cur, d90, c_then, base)) or abs(base) <= 0.5 or cur * base <= 0:
+            continue
+        if abs(c_then - d90) > 0.02 * max(abs(d90), 0.01):
+            continue                                   # 회계연도가 바뀌었거나 값이 맞지 않음
+        rows.append({"t": t, "chg": _r((cur - base) / abs(base) * 100, 1), "up": None, "dn": None, "sec": sectors.get(t, "")})
+    rows.sort(key=lambda z: -z["chg"])
+    return {"up": rows[:12], "dn": rows[::-1][:12], "n": len(rows), "ref": ref}
 
 
 def eps_revisions(tickers: list[str], caps: dict, sectors: dict, hist_path: Path, day: dt.date, warn=print) -> dict | None:
@@ -111,6 +143,10 @@ def eps_revisions(tickers: list[str], caps: dict, sectors: dict, hist_path: Path
     df = table(raw)
     out = summarize(df, caps, sectors)
     out.update({"asOf": day.isoformat(), "nFirms": len(raw), "of": len(tickers)})
+    try:
+        out["movers"]["6M"] = _six_month(df, caps, sectors, hist_path.parent / "epsrev_tk.json", day)
+    except Exception as ex:  # noqa: BLE001
+        warn(f"이익 추정치 6M 계산 실패: {ex}")
     # 일별 이력(빌드 캐시)
     H = json.loads(hist_path.read_text()) if hist_path.exists() else []
     H = [h for h in H if h.get("d") != day.isoformat()]
