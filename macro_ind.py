@@ -104,6 +104,10 @@ INDICATORS = [
             C("AWH", "주당 평균 근로시간 (민간)", "AWHAETP", "pts", "시간", 1, 1),
         ]),
         ("ADP", "ADP 민간 고용", "ADPMNUSNERSA", "M", "jobs", "천 명", 0, 0.001, []),
+        # ADP 주간: FRED 주간 고용 수준(ADPWNUSNERSA)으로 NER Pulse와 같은 방식(최근 4주 주간 증감의 평균)을 계산
+        ("ADPW", "ADP 주간 고용 (4주 평균 주간 증감, NER Pulse 방식)", "ADPWNUSNERSA|pulse", "W", "amount", "천 명/주", 1, 0.001, [
+            C("ADPW_LVL", "ADP 주간 민간 고용 수준", "ADPWNUSNERSA", "jobs", "천 명", 0, 0.001),
+        ]),
         ("ICSA", "신규 실업수당 청구 (주간)", "ICSA", "W", "jobs", "천 건", 0, 0.001, [
             C("IC4WSA", "신규 청구 4주 평균", "IC4WSA", "jobs", "천 건", 0, 0.001),
             C("CCSA", "계속 청구", "CCSA", "jobs", "천 건", 0, 0.001),
@@ -212,11 +216,15 @@ def _chg(kind: str, freq: str, s: pd.Series, i: int):
 
 
 def _pack(key, name, sid, freq, kind, unit, dec, scale, warn, cache, fkey):
+    sid, _, tf = sid.partition("|")   # "|pulse" = 4주 평균 주간 증감으로 변환
     src = sid.split(":", 1)[1] if sid.startswith("EIA:") else sid
     if sid not in cache:
         cache[sid] = _eia(src, warn) if sid.startswith("EIA:") else (_fred(sid, fkey, warn) if fkey else None)
         time.sleep(0.25)   # FRED 호출 한도(분당 120회) 여유
     s = cache[sid]
+    if tf == "pulse" and s is not None:
+        s = s[~s.index.duplicated(keep="last")]
+        s = ((s - s.shift(4)) / 4).dropna()
     base = {"key": key, "name": name, "sid": src, "src": "EIA" if sid.startswith("EIA:") else "FRED", "freq": freq, "kind": kind, "unit": unit, "dec": dec}
     if s is None or len(s) < 2:
         return dict(base, last=None)
