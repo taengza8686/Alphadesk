@@ -1,5 +1,5 @@
 {
-"_note": "02-3 ETF Monitoring 유니버스. cat=지역/국가/섹터/산업/테마, sub=세부 분류, tag=설명, mkt=선진/신흥/글로벌. 제외: MLP(ETF 아님 — Maui Land & Pineapple 주식), BJK·GBLD(Yahoo 가격 없음, 상장폐지 추정)",
+"_note": "02-3 ETF Monitoring 유니버스. cat=지역/국가/섹터/산업/테마, sub=세부 분류, tag=설명, mkt=선진/신흥/글로벌. 제외: MLP(ETF 아님 — Maui Land & Pineapple 주식), BJK·GBLD(Yahoo 가격 없음, 상장폐지 추정), NERD(2026-12 청산)",
 "etfs": [
 {
 "t": "ACWI",
@@ -1201,12 +1201,6 @@
 },
 {
 "t": "HERO",
-"cat": "테마",
-"sub": "디지털 소비",
-"tag": "비디오게임·e스포츠"
-},
-{
-"t": "NERD",
 "cat": "테마",
 "sub": "디지털 소비",
 "tag": "비디오게임·e스포츠"

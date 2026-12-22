@@ -1079,7 +1079,7 @@
   function showToast(msg, type = 'success') {
     const box = $('toast-box');
     box.textContent = msg;
-    box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl text-xs border whitespace-pre-line ${type === 'error' ? 'bg-rose-950/95 border-rose-500/50 text-rose-100' : 'bg-slate-900/95 border-blue-500/40 text-slate-100'}`;
+    box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl text-xs border whitespace-pre-line ${type === 'error' ? 'toast-error bg-rose-950/95 border-rose-500/50 text-rose-100' : 'toast-ok bg-slate-900/95 border-blue-500/40 text-slate-100'}`;
     box.classList.remove('hidden');
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => box.classList.add('hidden'), 5200);
