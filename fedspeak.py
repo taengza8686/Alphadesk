@@ -84,7 +84,12 @@ class Gem:
 RULE = ("Score the monetary-policy stance of the named Federal Reserve official as expressed in each text. Scale: -2 strongly dovish (wants rate cuts / "
         "more easing soon), -1 leaning dovish, 0 neutral/balanced, +1 leaning hawkish, +2 strongly hawkish (wants hikes / tighter for longer). "
         "Judge the official's own view only (not other people's, not Trump's demands). Use null if the text says nothing about the official's view on rates, "
-        "inflation or policy (e.g. bank regulation, payments, politics, personal news). ")
+        "inflation or policy (e.g. bank regulation, payments, politics, personal news). "
+        "Also use null when the named official is not the person whose current view the text reports. ")
+SCORE_V = 2   # 채점 규칙 버전 — 올리면 기존 헤드라인도 차례로 다시 채점
+OLD_RULE = ("Each item has the article's publication date. Set \"old\": true when the headline is about remarks, decisions or events clearly from well before "
+            "that date (more than about 3 weeks earlier) — e.g. a look-back, history, anniversary, 'In December 2018 ...', or an old quote resurfaced — "
+            "otherwise false. Old items must get score null. ")
 
 
 # ---------------------------------------------------------------- 위원 명단
@@ -176,6 +181,8 @@ def gnews(s: requests.Session, m: dict, after: str | None = None, before: str | 
         except Exception:  # noqa: BLE001
             continue
         head = re.sub(r"\s+-\s+[^-]+$", "", t)
+        if after and not (after <= d < before):
+            continue                                   # 기간 지정 검색인데 기간 밖 기사(구글 뉴스가 가끔 섞어 줌)
         if match(head, m):
             out.append({"id": hashlib.md5((m["name"] + head).encode()).hexdigest()[:12], "who": m["name"], "d": d, "t": head[:220], "src": src[:40], "u": lk, "k": "h"})
     return out
@@ -253,15 +260,29 @@ def dissents(s: requests.Session, since: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------- 채점
+def _past_year(x: dict) -> bool:
+    """헤드라인에 기사 날짜보다 앞선 연도만 나오면(예: 'In December 2018 ...') 지난 일을 다룬 기사로 본다."""
+    try:
+        y = int(x["d"][:4])
+    except Exception:  # noqa: BLE001
+        return False
+    ys = [int(v) for v in re.findall(r"\b(19[5-9]\d|20\d\d)\b", x.get("t") or "")]
+    return bool(ys) and max(ys) < y
+
+
 def score_heads(g: Gem, items: list[dict], cap_calls: int) -> int:
-    todo = [x for x in items if "s" not in x]
+    for x in items:                                    # 규칙으로 걸러지는 옛 기사는 AI 없이 바로 제외
+        if x.get("k") == "h" and x.get("v", 1) < SCORE_V and _past_year(x):
+            x.update({"s": None, "old": True, "why": "지난 일을 다룬 기사", "v": SCORE_V})
+    todo = [x for x in items if "s" not in x] + [x for x in items if "s" in x and x.get("k") == "h" and x.get("v", 1) < SCORE_V]
     done = 0
     for i in range(0, len(todo), 30):
         if done >= cap_calls:
             break
         chunk = todo[i:i + 30]
-        payload = [{"i": k, "official": x["who"], "text": x["t"]} for k, x in enumerate(chunk)]
-        out = g.ask(RULE + "Each text is a news headline. Return a JSON array of {\"i\": index, \"score\": -2..2 or null, \"why\": 한국어 15자 이내 근거}.\n" + json.dumps(payload, ensure_ascii=False))
+        payload = [{"i": k, "official": x["who"], "date": x["d"], "text": x["t"]} for k, x in enumerate(chunk)]
+        out = g.ask(RULE + OLD_RULE + "Each text is a news headline. Return a JSON array of {\"i\": index, \"score\": -2..2 or null, \"old\": true/false, "
+                    "\"why\": 한국어 15자 이내 근거}.\n" + json.dumps(payload, ensure_ascii=False))
         done += 1
         if isinstance(out, dict):
             out = next((v for v in out.values() if isinstance(v, list)), None)
@@ -271,8 +292,14 @@ def score_heads(g: Gem, items: list[dict], cap_calls: int) -> int:
             try:
                 x = chunk[int(o["i"])]
                 sc = o.get("score")
-                x["s"] = None if sc is None else max(-2.0, min(2.0, float(sc)))
-                x["why"] = str(o.get("why") or "")[:40]
+                old = bool(o.get("old"))
+                x["s"] = None if (sc is None or old) else max(-2.0, min(2.0, float(sc)))
+                x["why"] = "지난 일을 다룬 기사" if old else str(o.get("why") or "")[:40]
+                x["v"] = SCORE_V
+                if old:
+                    x["old"] = True
+                else:
+                    x.pop("old", None)
             except Exception:  # noqa: BLE001
                 pass
     return done
@@ -352,7 +379,7 @@ def build(mem: list[dict], items: list[dict], diss: list[dict], dgs2: pd.Series 
             "hawks": sum(1 for c in cards if c["now"] is not None and c["now"] >= 0.5), "doves": sum(1 for c in cards if c["now"] is not None and c["now"] <= -0.5),
             "toHawk": sum(1 for c in cards if (c["chg30"] or 0) >= 0.3), "toDove": sum(1 for c in cards if (c["chg30"] or 0) <= -0.3)}
     return {"asOf": today.isoformat(), "cards": cards, "index": idx, "sum": summ, "dissents": diss[-12:],
-            "counts": {"heads": sum(1 for x in items if x["k"] == "h"), "speeches": sum(1 for x in items if x["k"] == "s"), "scored": sum(1 for x in items if x.get("s") is not None),
+            "counts": {"heads": sum(1 for x in items if x["k"] == "h"), "speeches": sum(1 for x in items if x["k"] == "s"), "scored": sum(1 for x in items if x.get("s") is not None), "old": sum(1 for x in items if x.get("old")),
                        "since": min([x["d"] for x in items] or [today.isoformat()])}}
 
 
@@ -452,5 +479,6 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
     cur = {m["name"] for m in mem}
     out = build(mem, [v for v in C["items"].values() if v.get("who") in cur], diss, dgs2, today)
     out["gem"] = {"calls": g.calls, "fail": g.fail, "fallback": g.fb_n, "fbInfo": g.fb.summary(), "pending": sum(1 for v in C["items"].values() if v["k"] == "h" and "s" not in v),
+                  "rescore": sum(1 for v in C["items"].values() if v["k"] == "h" and "s" in v and v.get("v", 1) < SCORE_V),
                   "backfillDone": sum(1 for v in C["backfill"].values() if len(v) >= 12), "of": len(mem)}
     return out
