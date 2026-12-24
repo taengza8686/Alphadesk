@@ -13,7 +13,12 @@ on:
     - cron: "37 0 * * 2-6"    # 09:37 KST 예비
     - cron: "17 1 * * 2-6"    # 10:17 KST 예비
     - cron: "7 2 * * 2-6"     # 11:07 KST 예비
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      auto:
+        description: "Cloudflare 예약 실행기에서 부른 경우 1 (이미 갱신됐으면 건너뜀)"
+        required: false
+        default: ""
   push:
     branches: [main]
 
@@ -37,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=false" >> $GITHUB_OUTPUT; exit 0; fi
+          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ inputs.auto }}" != "1" ]; then echo "skip=false" >> $GITHUB_OUTPUT; exit 0; fi
           # 가장 최근 미국 장 마감(21:20 UTC) 이후에 이미 성공한 빌드가 있으면 이번 예약은 건너뜀
           now=$(date -u +%s); cut=$(date -u -d "$(date -u +%F) 21:20" +%s); [ $now -lt $cut ] && cut=$((cut-86400))
           since=$(date -u -d @$cut +%Y-%m-%dT%H:%M:%SZ)
