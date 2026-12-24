@@ -1,0 +1,9 @@
+{
+  "name": "alphamining-cron",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // UTC 기준 — 06:50 / 08:20 / 10:20 KST (평일 미국장 다음 날 아침)
+  "triggers": { "crons": ["50 21 * * 1-5", "20 23 * * 1-5", "20 1 * * 2-6"] },
+  "observability": { "enabled": true }
+}
