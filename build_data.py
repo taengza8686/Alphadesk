@@ -523,6 +523,41 @@ def fill_missing_close(prices: dict[str, pd.DataFrame], syms: list[str], want: p
     return n
 
 
+def patch_price_holes(prices: dict[str, pd.DataFrame], path: Path, keep: int = 40) -> int:
+    """Yahoo가 가끔 중간 거래일 종가를 null로 줘서(dropna로) 그 날이 통째로 빠지는 문제 보정.
+    2026-12-23 빌드: 전 종목의 12-22 봉이 빠짐(그때 Yahoo 12-22 종가가 일시적으로 null) → 1D·누적 수익률이 이틀치로 계산됨.
+    지난 빌드의 최근 {keep}거래일 봉을 저장해 두고, 이번 데이터 범위 안에서 빠진 날짜만 지난 값으로 되살린다(새 값이 있으면 새 값 우선)."""
+    old = {}
+    try:
+        old = json.loads(path.read_text()) if path.exists() else {}
+    except Exception:  # noqa: BLE001
+        old = {}
+    n = 0
+    for s, df in prices.items():
+        rows = old.get(s)
+        if df is None or not len(df) or not rows:
+            continue
+        have = set(df.index.normalize())
+        lo, hi = df.index[-1].normalize() - pd.Timedelta(days=70), df.index[-1].normalize()
+        add = {pd.Timestamp(d): v for d, v in rows.items() if lo <= pd.Timestamp(d) < hi and pd.Timestamp(d) not in have and v[3] is not None}
+        if add:
+            a = pd.DataFrame([dict(zip(["Open", "High", "Low", "Close", "Volume"], v)) for v in add.values()], index=list(add))
+            prices[s] = pd.concat([df, a[[c for c in df.columns if c in a.columns]]]).sort_index()
+            n += 1
+    tail = {}
+    for s, df in prices.items():
+        if df is None or not len(df):
+            continue
+        t = df.tail(keep)
+        tail[s] = {d.strftime("%Y-%m-%d"): [None if pd.isna(r.get(k)) else round(float(r.get(k)), 4) for k in ("Open", "High", "Low", "Close", "Volume")] for d, r in t.iterrows()}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(tail, separators=(",", ":")))
+    except Exception:  # noqa: BLE001
+        pass
+    return n
+
+
 def intraday_paths(tick2y: dict[str, str], prices: dict[str, pd.DataFrame], step: int = 15) -> dict | None:
     """마지막으로 끝난 거래일의 장중 흐름(정규장 09:30~16:00 ET, 15분봉) — 전일 종가 대비 누적 수익률(%).
     02 스크리너 '테마별 요약'의 전일 장중 미니 차트용. 점 27개 = 시가 + 15분봉 종가 26개."""
@@ -2217,6 +2252,9 @@ def main() -> None:
     miss2 = [s for s in ysyms if s not in prices]
     if miss2:
         warn(f"가격 데이터 없음 {len(miss2)}종목: {', '.join(miss2[:30])}{' …' if len(miss2) > 30 else ''}")
+    n_hole = patch_price_holes(prices, CACHE / "px_tail.json")
+    if n_hole:
+        print(f"   중간 거래일 결측(Yahoo 종가 null) 보정: {n_hole}종목 — 지난 빌드 값으로 복원")
 
     benchmarks = {}
     for key, b in bench_cfg.items():
