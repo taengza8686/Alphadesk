@@ -519,7 +519,8 @@ def cleveland_speeches(s, who: str) -> list[dict]:
     for path, ymd in dict.fromkeys(re.findall(r'href="(/collections/speeches/20\d\d/sp-(\d{8})-[a-z0-9-]+)"', h)):
         i = h.find(path); seg = html.unescape(re.sub(r"<[^>]+>", " | ", h[i:i + 500]))
         if last(who).lower() in seg.lower():
-            t = re.sub(r"\s+", " ", seg.split("|")[1] if "|" in seg else "").strip()
+            mt = re.search(re.escape(path) + r'"[^>]*>\s*([^<]{3,200})<', h)
+            t = re.sub(r"\s+", " ", html.unescape(mt.group(1))).strip() if mt else ""
             out.append({"d": f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}", "u": "https://www.clevelandfed.org" + path, "title": t or "연설", "k": "s"})
     return out
 
