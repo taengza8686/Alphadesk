@@ -1,26 +1,23 @@
-"""지역 연은 공식 연설 목록 구조 확인 (임시)."""
+"""지역 연은 공식 연설 목록 구조 확인 3 (임시)."""
 import os, re, requests, html
 s = requests.Session(); s.headers.update({"User-Agent": os.environ.get("SEC_USER_AGENT") or "AlphaMining research dashboard"})
-def items(u):
-    x = s.get(u, timeout=25).text
-    its = re.findall(r"<item>(.*?)</item>", x, re.S)
+def near(h, pat, n=6, w=260):
     out = []
-    for it in its[:6]:
-        g = lambda tag: html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", (re.findall(rf"<{tag}[^>]*>(.*?)</{tag}>", it, re.S) or [""])[0])).strip()[:90]
-        out.append((g("pubDate")[:16], g("title")[:70], g("link")[-70:], (g("dc:creator") or g("author"))[:30]))
-    return len(its), out
-for u in ["https://www.bostonfed.org/feeds/rss_speeches.xml", "https://www.dallasfed.org/rss/speeches.xml", "https://www.frbsf.org/news-and-media/speeches/?feed=rss2"]:
+    for m in list(re.finditer(pat, h))[:n]:
+        seg = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " | ", h[m.start():m.start() + w]))
+        out.append(seg[:w])
+    return out
+h = s.get("https://www.bostonfed.org/news-and-events/speeches.aspx", timeout=25).text
+print("BOS", near(h, r'href="/news-and-events/speeches/202[56]/', 5))
+h = s.get("https://www.kansascityfed.org/speeches/", timeout=25).text
+print("KC", near(h, r'href="/speeches/[a-z0-9-]+/"', 5, 400))
+h = s.get("https://www.atlantafed.org/en/news-and-events/speeches", timeout=25).text
+print("ATL", len(h), near(h, r'href="[^"]*speeches/20\d\d[^"]*"', 5, 300))
+x = s.get("https://www.frbsf.org/feed/?post_type=speeches", timeout=25).text
+print("SF", [(re.findall(r"<title>(.*?)</title>", it)[0][:60], re.findall(r"<link>(.*?)</link>", it)[0][-60:], (re.findall(r"<pubDate>(.*?)</pubDate>", it) or [""])[0][:16]) for it in re.findall(r"<item>(.*?)</item>", x, re.S)[:5]])
+h = s.get("https://www.clevelandfed.org/collections/speeches", timeout=25).text
+print("CLE", near(h, r'sp-20\d{6}', 3, 200), re.findall(r'"(https?://[^"]*(?:json|api|search)[^"]*)"', h)[:5])
+for u in ["https://fraser.stlouisfed.org/series/statements-speeches-presidents-federal-reserve-bank-cleveland-3764", "https://fraser.stlouisfed.org/api/"]:
     try:
-        n, o = items(u); print("RSS", u, n); [print("   ", r) for r in o]
-    except Exception as e: print("RSS", u, "ERR", e)
-pages = {"Cleveland": "https://www.clevelandfed.org/collections/speeches", "Atlanta": "https://www.atlantafed.org/news/speeches",
-         "St. Louis": "https://www.stlouisfed.org/from-the-president/remarks", "Minneapolis": "https://www.minneapolisfed.org/speeches",
-         "Kansas City": "https://www.kansascityfed.org/speeches/", "Chicago": "https://www.chicagofed.org/", "Philadelphia": "https://www.philadelphiafed.org/the-economy/speeches"}
-for b, u in pages.items():
-    try:
-        h = s.get(u, timeout=25).text
-        hs = [x for x in dict.fromkeys(re.findall(r'href="([^"#]+)"', h)) if re.search(r"speech|remark", x, re.I)]
-        print("PAGE", b, len(hs), hs[:8], flush=True)
-        dates = re.findall(r"(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d", h)[:4]
-        print("     dates", dates, "| api", re.findall(r'["\'](/api/[^"\']{0,80})', h)[:3])
-    except Exception as e: print("PAGE", b, "ERR", e)
+        r = s.get(u, timeout=25); print("FRASER", u, r.status_code, len(r.text))
+    except Exception as e: print("FRASER", u, "ERR", e)
