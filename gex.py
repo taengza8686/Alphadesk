@@ -217,8 +217,12 @@ def index_gamma(name: str, idx_sym: str, legs: list[str], step: float, log, now:
 
 def _last_close(now: dt.datetime) -> dt.datetime:
     """마지막으로 끝난 정규장 마감 시각(16:00 ET). OI·호가가 그 시점 기준이라 IV·감마도 그 시점으로 계산."""
-    d = now.date() if (now.hour, now.minute) >= (16, 0) and now.weekday() < 5 else now.date() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    try:
+        from flowcal import NYSE_HOL as _hol
+    except Exception:  # noqa: BLE001
+        _hol = set()
+    d = now.date() if (now.hour, now.minute) >= (16, 0) and now.weekday() < 5 and now.date().isoformat() not in _hol else now.date() - dt.timedelta(days=1)
+    while d.weekday() >= 5 or d.isoformat() in _hol:
         d -= dt.timedelta(days=1)
     return dt.datetime.combine(d, dt.time(16, 0), NY)
 

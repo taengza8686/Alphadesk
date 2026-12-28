@@ -428,12 +428,21 @@ def last_closed_session() -> dt.date:
     from zoneinfo import ZoneInfo
     ny = dt.datetime.now(ZoneInfo("America/New_York"))
     d = ny.date()
-    if ny.weekday() < 5 and (ny.hour, ny.minute) >= (16, 20):
+    if ny.weekday() < 5 and (ny.hour, ny.minute) >= (16, 20) and d.isoformat() not in _nyse_hol():
         return d
     d -= dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    while d.weekday() >= 5 or d.isoformat() in _nyse_hol():
         d -= dt.timedelta(days=1)
     return d
+
+
+def _nyse_hol() -> set:
+    """미국 증시 휴장일(flowcal.NYSE_HOL). 2026-12-25 크리스마스를 거래일로 잘못 봐서 주말 내내 '기준일 미달'로 배포가 막힌 일 방지."""
+    try:
+        from flowcal import NYSE_HOL
+        return NYSE_HOL
+    except Exception:  # noqa: BLE001
+        return set()
 
 
 def download_prices(symbols: list[str], years: int, equity: bool = True) -> dict[str, pd.DataFrame]:
