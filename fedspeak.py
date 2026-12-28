@@ -224,7 +224,7 @@ def page_date(s: requests.Session, u: str) -> str | None:
     if not u or _BLOCKED.search(u):
         return None
     try:
-        r = s.get(u, timeout=(6, 10), headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"})
+        r = s.get(u, timeout=(6, 10), headers={"User-Agent": s.headers.get("User-Agent", "AlphaMining research dashboard")})
         h = r.text[:400000]
     except Exception:  # noqa: BLE001
         return None
@@ -460,6 +460,83 @@ def richmond_speeches(s: requests.Session) -> list[dict]:
         except Exception:  # noqa: BLE001
             continue
         out.append({"d": d, "u": lk if lk.startswith("http") else "https://www.richmondfed.org" + lk, "title": t, "k": "s"})
+    return out
+
+
+# ---- 지역 연은 공식 연설 목록 (2026-12 추가: 보스턴·클리블랜드·캔자스시티·댈러스) — 날짜는 각 연은이 직접 낸 값
+_MON = "January|February|March|April|May|June|July|August|September|October|November|December"
+
+
+def _page_meta(s: requests.Session, u: str, who: str) -> dict:
+    """연설 페이지 본문 앞부분에서 날짜(Month D, YYYY)를 읽고, 총재 성(姓)이 나오는지 확인."""
+    h = _get(s, u, 30)
+    for mk in ("<main", "<article", 'id="content"'):
+        i = h.find(mk)
+        if i > 0:
+            h = h[i:]; break
+    txt = html.unescape(re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", h[:60000], flags=re.S)))
+    m = re.search(rf"({_MON})\s+(\d{{1,2}}),\s+(20\d\d)", txt[:8000])
+    d = dt.datetime.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%B %d %Y").date().isoformat() if m else None
+    return {"d": d, "ok": last(who).lower() in txt[:8000].lower()}
+
+
+def _meta_list(s, links: list[tuple[str, str]], who: str, meta: dict, max_new: int, warn=print) -> list[dict]:
+    """(주소, 제목) 목록 → 페이지에서 날짜·연설자 확인(한 번 확인한 주소는 캐시). 한 번에 새 페이지 max_new개까지."""
+    out, new = [], 0
+    for u, t in links:
+        if u not in meta:
+            if new >= max_new:
+                continue
+            try:
+                meta[u] = _page_meta(s, u, who); new += 1; time.sleep(0.4)
+            except Exception as ex:  # noqa: BLE001
+                warn(f"Fed speak 연설 페이지 확인 실패: {str(ex)[:60]}"); new += 1; continue
+        m = meta[u]
+        if m.get("d") and m.get("ok"):
+            out.append({"d": m["d"], "u": u, "title": t, "k": "s"})
+    return out
+
+
+def boston_speeches(s, who: str, meta: dict, warn=print) -> list[dict]:
+    h = _get(s, "https://www.bostonfed.org/news-and-events/speeches.aspx")
+    links = []
+    for path, t in re.findall(r'href="(/news-and-events/speeches/20\d\d/[a-z0-9-]+\.aspx)"[^>]*title="([^"]*)"', h):
+        if int(path.split("/")[3]) >= dt.date.today().year - 1:
+            links.append(("https://www.bostonfed.org" + path, html.unescape(t)))
+    return _meta_list(s, list(dict.fromkeys(links)), who, meta, 6, warn)
+
+
+def kc_speeches(s, who: str, meta: dict, warn=print) -> list[dict]:
+    h = _get(s, "https://www.kansascityfed.org/speeches/")
+    links = [("https://www.kansascityfed.org" + p, html.unescape(t).strip()) for p, t in
+             re.findall(r'href="(/speeches/(?!speakers-bureau)[a-z0-9-]+/)"[^>]*>([^<]{5,200})<', h)]
+    return _meta_list(s, list(dict.fromkeys(links))[:25], who, meta, 6, warn)
+
+
+def cleveland_speeches(s, who: str) -> list[dict]:
+    h = _get(s, "https://www.clevelandfed.org/collections/speeches")
+    out = []
+    for path, ymd in dict.fromkeys(re.findall(r'href="(/collections/speeches/20\d\d/sp-(\d{8})-[a-z0-9-]+)"', h)):
+        i = h.find(path); seg = html.unescape(re.sub(r"<[^>]+>", " | ", h[i:i + 500]))
+        if last(who).lower() in seg.lower():
+            t = re.sub(r"\s+", " ", seg.split("|")[1] if "|" in seg else "").strip()
+            out.append({"d": f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}", "u": "https://www.clevelandfed.org" + path, "title": t or "연설", "k": "s"})
+    return out
+
+
+def dallas_speeches(s, who: str) -> list[dict]:
+    x = _get(s, "https://www.dallasfed.org/rss/speeches.xml")
+    out = []
+    for it in re.findall(r"<item>(.*?)</item>", x, re.S)[:100]:
+        lk = (re.findall(r"<link>(.*?)</link>", it, re.S) or [""])[0].strip()
+        if f"/speeches/{last(who).lower()}/" not in lk.lower():
+            continue                                   # 총재 본인 연설만(부총재 등 제외)
+        t = html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", (re.findall(r"<title>(.*?)</title>", it, re.S) or [""])[0])).strip()
+        try:
+            d = parsedate_to_datetime((re.findall(r"<pubDate>(.*?)</pubDate>", it) or [""])[0]).date().isoformat()
+        except Exception:  # noqa: BLE001
+            continue
+        out.append({"d": d, "u": lk, "title": t, "k": "s"})
     return out
 
 
@@ -701,6 +778,16 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         sp += [{**x, "who": rc} for x in richmond_speeches(s) if rc]
     except Exception as ex:  # noqa: BLE001
         warn(f"Fed speak 리치먼드 연은 연설 실패: {str(ex)[:80]}")
+    meta = C.setdefault("spmeta", {})
+    for bank, fn in (("Boston", lambda w: boston_speeches(s, w, meta, warn)), ("Kansas City", lambda w: kc_speeches(s, w, meta, warn)),
+                     ("Cleveland", lambda w: cleveland_speeches(s, w)), ("Dallas", lambda w: dallas_speeches(s, w))):
+        try:
+            w = next((m["name"] for m in mem if m.get("bank") == bank), None)
+            if w:
+                got = fn(w); sp += [{**x, "who": w} for x in got]
+                lap(f"{bank} 연은 연설 {len(got)}건")
+        except Exception as ex:  # noqa: BLE001
+            warn(f"Fed speak {bank} 연은 연설 목록 실패: {str(ex)[:80]}")
     cutoff = (today - dt.timedelta(days=PRIOR + 30)).isoformat()
     sp = sorted([x for x in sp if x["d"] >= cutoff], key=lambda x: x["d"], reverse=True)
     sp_calls = 0
@@ -708,7 +795,7 @@ def fed_speak(cache: Path, gkey: str | None, ua: str, dgs2: pd.Series | None, to
         sid = hashlib.md5(x["u"].encode()).hexdigest()[:12]
         if sid in items:
             continue
-        if sp_calls >= 6:
+        if sp_calls >= 10:
             break
         if time.time() - t0 > 700:
             break
