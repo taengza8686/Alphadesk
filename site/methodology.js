@@ -476,7 +476,7 @@ M.cta = { title: 'Projected CTA Flows — 추세추종 자금 포지션·트리�
 
 
   // ------------------------------------------------------------ 00-1 히트맵
-  M.heatmap = { title: 'S&P 500 구성종목 히트맵 (GICS 섹터 트리맵)', where: '00 Market Analysis › 히트맵 · 통합 화면 미니 히트맵', sections: [
+  M.heatmap = { title: 'S&P500 Heat Map (GICS 섹터 트리맵)', where: '00 Market Analysis › 히트맵 · 통합 화면 미니 히트맵', sections: [
     ['데이터', L(['구성종목·GICS 섹터·하위산업: Wikipedia "List of S&amp;P 500 companies" 표(빌드 때 확인, 7일 캐시).',
       '등락률·시가총액: AlphaMining 일별 데이터(Yahoo 종가로 직접 계산한 수익률, 시가총액은 Yahoo 값 또는 SEC 발행주식수 × 주가). <b>전 거래일 종가 기준</b>이며 장중 실시간이 아닙니다.',
       'AlphaMining 유니버스(Russell 1000 근사)에 없는 구성종목은 그리지 못하고, 화면 위에 제외 목록을 표시합니다.'])],

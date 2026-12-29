@@ -170,7 +170,7 @@
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <div class="xl:col-span-8 bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden shadow-xl">
             <div class="px-5 py-3 border-b border-terminal-border flex items-center justify-between bg-slate-900/50">
-              <span class="text-xs font-bold text-white">S&P 500 구성종목 히트맵 · 1D · GICS 섹터</span>
+              <span class="text-xs font-bold text-white">S&P500 Heat Map · 1D · GICS 섹터</span>
               <button onclick="switchTab('tabH','heatmap')" class="text-[11px] text-blue-400 hover:text-blue-300">전체 화면 →</button>
             </div>
             <div id="heatmap-mini" class="w-full h-[520px]"></div>
@@ -192,8 +192,8 @@
       <div data-sub="heatmap" class="space-y-5">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white tracking-tight">S&P 500 구성종목 히트맵</h2><span id="meth-heatmap"></span></div>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">GICS Level 1 섹터(11개) › GICS 하위산업 › 종목 · 박스 크기 = 시가총액 · 색 = 선택 기간 등락률 · 마우스를 올리면 상세, 종목을 누르면 기업 개요</p>
+          <div class="flex items-center gap-2"><h2 class="text-lg font-bold text-white tracking-tight">S&P500 Heat Map</h2><span id="meth-heatmap"></span></div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">GICS Level 1 섹터(11개) › GICS 하위산업 › 종목 · 박스 크기 = 시가총액 · 색 = 선택 기간 등락률 · 마우스 휠로 확대·축소, 끌어서 이동 · 마우스를 올리면 상세, 종목을 누르면 기업 개요</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-terminal-border" id="heat-period-group">
@@ -1211,7 +1211,7 @@
 
   // ---------------------------------------------------------------- navigation
   const NAV = [
-    { id: 'tabH', no: '00', title: 'Market Analysis', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P 500 구성종목 히트맵'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime'], ['timing', 'Trading Signal'], ['cta', 'Projected CTA Flows'], ['adr', 'ADR'], ['gamma', 'Market Gamma'], ['vrp', 'Variance Risk Premium'], ['shortint', 'Short Interest'], ['flow', '수급 캘린더'], ['corr', '평균 상관관계·분산'], ['epsrev', '이익 추정치 수정 비율'], ['credit', '신용 심리'], ['valuation', '밸류에이션·장기 기대수익']] },
+    { id: 'tabH', no: '00', title: 'Market Analysis', desc: '시장 체온·폭·심리를 한눈에', subs: [['overview', '통합'], ['heatmap', 'S&P500 Heat Map'], ['fg', '공포 & 탐욕 지수'], ['regime', 'Risk Regime'], ['timing', 'Trading Signal'], ['cta', 'Projected CTA Flows'], ['adr', 'ADR'], ['gamma', 'Market Gamma'], ['vrp', 'Variance Risk Premium'], ['shortint', 'Short Interest'], ['flow', '수급 캘린더'], ['corr', '평균 상관관계·분산'], ['epsrev', '이익 추정치 수정 비율'], ['credit', '신용 심리'], ['valuation', '밸류에이션·장기 기대수익']] },
     { id: 'tab0', no: '01', title: 'Market Monitoring', desc: '지수·섹터·뉴스·등락 상위 요약', subs: [['overview', '시황'], ['index', '미국 주요 지수 Chart'], ['sector', '섹터별 수익률'], ['news', '시장 주요 뉴스 헤드라인'], ['movers', 'S&P500 Top20/Bottom20'], ['macro', 'Macro Market'], ['macroind', 'Macro Indices'], ['fedwatch', '기준금리 선물'], ['recession', 'Recession Probability'], ['fedspeak', '연준 위원 스탠스']] },
     { id: 'tab1', no: '02', title: 'Market Screening', desc: '종목·테마별 수익률과 밸류에이션, 테마·섹터 로테이션, ETF 모니터링', subs: [['screener', '스크리너'], ['rotation', '테마 로테이션'], ['secrot', '섹터 로테이션'], ['etf', 'ETF Monitoring']] },
     { id: 'tab2', no: '03', title: 'Risk/Return 분포도' },
@@ -3869,6 +3869,7 @@
   const HEAT_KEY = { change: 'r1D', 'Perf.W': 'r1W', 'Perf.1M': 'r1M', 'Perf.3M': 'r3M', 'Perf.6M': 'r6M', 'Perf.YTD': 'rYTD', 'Perf.Y': 'r1Y' };
   const HEAT_SCALE = { r1D: 3, r1W: 6, r1M: 10, r3M: 15, r6M: 20, rYTD: 20, r1Y: 30 };   // 색이 가장 진해지는 등락률(±%)
   let heatZoom = null;
+  const heatView = { z: 1, ox: 0, oy: 0 };   // 휠 확대(Finviz식): 배율·보이는 위치
   const heatNorm = t => String(t || '').toUpperCase().replace(/[-/]/g, '.');
   function heatColor(v, k) {
     if (!isNum(v)) return '#2a2e39';
@@ -3917,7 +3918,12 @@
     if (!rows.length) { c.innerHTML = '<div class="h-full flex items-center justify-center text-slate-500 text-sm">S&P 500 구성종목 목록이 다음 자동 갱신 후 표시됩니다</div>'; return; }
     const zoom = opt.mini ? null : heatZoom;
     const use = zoom ? rows.filter(r => r.sec === zoom) : rows;
+    const V = opt.mini ? { z: 1, ox: 0, oy: 0 } : heatView;
+    const VW = W * V.z, VH = H * V.z;
+    V.ox = Math.max(0, Math.min(VW - W, V.ox)); V.oy = Math.max(0, Math.min(VH - H, V.oy));
+    const off = b => b.x + b.w < V.ox || b.y + b.h < V.oy || b.x > V.ox + W || b.y > V.oy + H;   // 화면 밖 박스는 그리지 않음
     const cell = (r, b) => {
+      if (off(b)) return '';
       const v = r.s[k], fs = Math.min(30, Math.max(0, Math.min(b.w / (r.s.ticker.length * 0.68 + 0.6), b.h * 0.34)));
       const lab = fs >= 7 ? `<div class="leading-none font-bold text-white" style="font-size:${fs.toFixed(1)}px">${esc(r.s.ticker)}</div>${fs >= 10 && b.h > fs * 2.3 ? `<div class="leading-none mt-0.5 text-white/90" style="font-size:${Math.max(8, fs * 0.55).toFixed(1)}px">${isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(2) + '%' : '-'}</div>` : ''}` : '';
       return `<div class="heat-cell absolute flex flex-col items-center justify-center text-center overflow-hidden cursor-pointer" data-t="${esc(r.s.ticker)}" style="left:${b.x.toFixed(1)}px;top:${b.y.toFixed(1)}px;width:${Math.max(0, b.w - 1).toFixed(1)}px;height:${Math.max(0, b.h - 1).toFixed(1)}px;background:${heatColor(v, k)}">${lab}</div>`;
@@ -3926,11 +3932,12 @@
     const fmt = v => isNum(v) ? `<span style="color:${v >= 0 ? '#4ade80' : '#f87171'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>` : '';
     let html = '';
     const leaves = (list, x, y, w, h) => squarify(list.map(r => ({ v: r.s.mktCap, r })).sort((a, b) => b.v - a.v), x, y, w, h).forEach(b => { html += cell(b.r, b); });
-    if (group === 'no_group') leaves(use, 0, 0, W, H);
+    if (group === 'no_group') leaves(use, 0, 0, VW, VH);
     else {
       const secs = {}; use.forEach(r => (secs[r.sec] = secs[r.sec] || []).push(r));
-      const sb = squarify(Object.entries(secs).map(([n, l]) => ({ v: l.reduce((a, r) => a + r.s.mktCap, 0), n, l })).sort((a, b) => b.v - a.v), 0, 0, W, H);
+      const sb = squarify(Object.entries(secs).map(([n, l]) => ({ v: l.reduce((a, r) => a + r.s.mktCap, 0), n, l })).sort((a, b) => b.v - a.v), 0, 0, VW, VH);
       sb.forEach(b => {
+        if (off(b)) return;
         const hd = b.h > 34 && b.w > 50 ? 16 : 0, pad = 1;
         html += `<div class="absolute border border-[#0b0f17]" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:#0b0f17"></div>`;
         if (hd) html += `<div class="heat-sec absolute px-1.5 flex items-center gap-1.5 text-[10.5px] font-bold text-slate-200 uppercase tracking-wide overflow-hidden whitespace-nowrap ${opt.mini ? '' : 'cursor-pointer hover:text-white'}" data-sec="${esc(b.n)}" title="${opt.mini ? '' : (zoom ? '전체로 돌아가기' : '이 섹터만 크게 보기')}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${hd}px">${esc(b.n)} ${fmt(capRet(b.l))}</div>`;
@@ -3943,14 +3950,40 @@
         });
       });
     }
-    c.innerHTML = `<div class="relative w-full h-full select-none" style="background:#0b0f17">${html}</div>`;
-    c.onmousemove = e => { const el = e.target.closest('.heat-cell'); if (!el) return heatTip(); const r = rows.find(x => x.s.ticker === el.dataset.t); heatTip(e, r?.s, r?.sec, r?.sub); };
-    c.onmouseleave = () => heatTip();
+    c.innerHTML = `<div class="relative w-full h-full select-none overflow-hidden" style="background:#0b0f17"><div class="absolute" style="left:${-V.ox}px;top:${-V.oy}px;width:${VW}px;height:${VH}px">${html}</div>`
+      + (!opt.mini && V.z > 1.01 ? `<div class="absolute top-2 right-2 flex items-center gap-1.5 z-10"><span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-[11px] font-mono text-slate-200">${V.z.toFixed(1)}×</span><button data-heat-reset class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold">전체 보기</button></div>` : '') + '</div>';
+    let drag = null, moved = false;
+    c.onmousemove = e => {
+      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+        if (moved) { heatTip(); V.ox = drag.ox - dx; V.oy = drag.oy - dy; heatRedraw(c, k, group, opt); } return; }
+      const el = e.target.closest('.heat-cell'); if (!el) return heatTip(); const r = rows.find(x => x.s.ticker === el.dataset.t); heatTip(e, r?.s, r?.sec, r?.sub); };
+    c.onmouseleave = () => { heatTip(); drag = null; };
+    if (!opt.mini) {
+      c.onmousedown = e => { if (e.button !== 0 || V.z <= 1.01 || e.target.closest('[data-heat-reset]')) return; drag = { x: e.clientX, y: e.clientY, ox: V.ox, oy: V.oy }; moved = false; c.style.cursor = 'grabbing'; };
+      c.onmouseup = () => { drag = null; c.style.cursor = ''; };
+      c.onwheel = e => {
+        const up = e.deltaY < 0;
+        if (!up && V.z <= 1.01) return;                    // 확대 안 된 상태에서 아래로 굴리면 화면 스크롤
+        e.preventDefault(); heatTip();
+        const rc = c.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+        const nz = Math.max(1, Math.min(14, V.z * (up ? 1.25 : 0.8)));
+        const wx = (V.ox + mx) / V.z, wy = (V.oy + my) / V.z;   // 마우스 아래 지점을 고정한 채 확대
+        V.z = nz; V.ox = wx * nz - mx; V.oy = wy * nz - my;
+        heatRedraw(c, k, group, opt);
+      };
+    }
     c.onclick = e => {
-      const sec = e.target.closest('.heat-sec'); if (sec && !opt.mini) { heatZoom = heatZoom ? null : sec.dataset.sec; renderHeatmap(); return; }
+      if (moved) { moved = false; return; }                  // 끌어서 이동한 경우 클릭으로 보지 않음
+      if (e.target.closest('[data-heat-reset]')) { heatView.z = 1; heatView.ox = heatView.oy = 0; renderHeatmap(); return; }
+      const sec = e.target.closest('.heat-sec'); if (sec && !opt.mini) { heatZoom = heatZoom ? null : sec.dataset.sec; heatView.z = 1; heatView.ox = heatView.oy = 0; renderHeatmap(); return; }
       const el = e.target.closest('.heat-cell'); if (el) { heatTip(); if (opt.mini) switchTab('tabH', 'heatmap'); else openCompanyDrawer(el.dataset.t); }
     };
     return { n: rows.length, miss };
+  }
+  let heatRAF = 0;
+  function heatRedraw(c, k, group, opt) {   // 휠·끌기 중에는 화면 한 번 그릴 때 한 번만 다시 그림
+    if (heatRAF) return;
+    heatRAF = requestAnimationFrame(() => { heatRAF = 0; drawTreemap(c, k, group, opt); });
   }
   function heatLegend(k) {
     const sc = HEAT_SCALE[k];
@@ -3966,7 +3999,7 @@
       const k = HEAT_KEY[heatPeriod] || 'r1D';
       c.dataset.key = 'own';
       const r = drawTreemap(c, k, heatGroup);
-      if (info) info.innerHTML = r ? `<span class="flex items-center gap-2 flex-wrap">${heatZoom ? `<button onclick="heatZoom=null;renderHeatmap()" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-semibold">← 전체 섹터</button> <b class="text-white">${esc(heatZoom)}</b> ·` : ''}
+      if (info) info.innerHTML = r ? `<span class="flex items-center gap-2 flex-wrap">${heatZoom ? `<button onclick="heatZoom=null;heatView.z=1;heatView.ox=heatView.oy=0;renderHeatmap()" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-semibold">← 전체 섹터</button> <b class="text-white">${esc(heatZoom)}</b> ·` : ''}
         <span>${esc(DATA?.meta?.priceAsOf || '-')} 종가 기준 · ${r.n}종목${r.miss.length ? ` (유니버스에 없는 ${r.miss.length}종목 제외: ${esc(r.miss.slice(0, 8).join(', '))}${r.miss.length > 8 ? ' …' : ''})` : ''} · 섹터 이름 옆 숫자 = 시총가중 등락률 · 섹터 이름을 누르면 확대</span>
         <span class="inline-flex ml-auto">${heatLegend(k)}</span></span>` : '';
       return;
@@ -4000,6 +4033,7 @@
     if (b.dataset.hp) heatPeriod = b.dataset.hp;
     if (b.dataset.hg) heatGroup = b.dataset.hg;
     if (b.dataset.hs) heatSource = b.dataset.hs;
+    if (b.dataset.hg || b.dataset.hs) { heatView.z = 1; heatView.ox = heatView.oy = 0; }
     renderHeatmap();
   });
 
