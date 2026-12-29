@@ -381,14 +381,23 @@
           <p class="text-xs text-slate-400 mt-1">원자재 · 금리 · 변동성 · 환율 · 가상자산 · 표의 지표를 누르면 위 차트가 바뀝니다 · 금리·스프레드는 변화폭(bp), 나머지는 등락률(%)</p>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-3">
-          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2"><span id="mac-name" class="text-base font-bold text-white">-</span><span id="mac-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
-              <div class="flex items-baseline gap-3 mt-1"><span id="mac-last" class="font-num text-2xl font-bold text-white">-</span><span id="mac-chg" class="font-mono text-sm"></span><span id="mac-asof" class="text-[11px] text-slate-500"></span></div>
-            </div>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-wrap"><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mac-slot"></div><span class="text-[11px] text-slate-500">버튼을 고른 뒤 아래 표에서 지표를 누르면 그 차트에 표시됩니다</span></div>
             <div class="flex flex-col items-end gap-2"><div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mac-range"></div><div id="mac-ma"></div></div>
           </div>
-          <div class="relative"><svg id="mac-chart" viewBox="0 0 900 300" preserveAspectRatio="none" class="w-full h-[300px]"></svg><div id="mac-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2 py-1 text-slate-200"></div></div>
+          <div id="mac-asof" class="text-[11px] text-slate-500"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div id="mac-panel" onclick="macSlot=0;renderMacro()" class="rounded-xl border p-3 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600/25 text-blue-300">기본 지표</span><span id="mac-name" class="text-sm font-bold text-white">-</span><span id="mac-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
+              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mac-last" class="font-num text-xl font-bold text-white">-</span><span id="mac-chg" class="font-mono text-xs"></span></div>
+              <div class="relative mt-2"><svg id="mac-chart" viewBox="0 0 600 300" preserveAspectRatio="none" class="w-full h-[260px]"></svg><div id="mac-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 whitespace-nowrap"></div></div>
+            </div>
+            <div id="mac2-panel" onclick="macSlot=1;renderMacro()" class="rounded-xl border p-3 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">비교 지표</span><span id="mac2-name" class="text-sm font-bold text-white">-</span><span id="mac2-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
+              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mac2-last" class="font-num text-xl font-bold text-white">-</span><span id="mac2-chg" class="font-mono text-xs"></span></div>
+              <div class="relative mt-2"><svg id="mac2-chart" viewBox="0 0 600 300" preserveAspectRatio="none" class="w-full h-[260px]"></svg><div id="mac2-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 whitespace-nowrap"></div></div>
+            </div>
+          </div>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
           <div class="overflow-x-auto tbl-freeze"><table class="w-full text-left text-xs whitespace-nowrap">
@@ -407,14 +416,23 @@
           <p class="text-xs text-slate-400 mt-1">미국 경제지표 · 월간 = MoM·YoY, 분기(GDP) = QoQ 연율·YoY, 주간 = WoW·YoY · 지표를 누르면 위 차트가 바뀌고, ▸ 표시가 있는 지표는 하위항목이 펼쳐집니다</p>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl p-5 space-y-3">
-          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap"><span id="mi-name" class="text-base font-bold text-white">-</span><span id="mi-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
-              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mi-last" class="font-num text-2xl font-bold text-white">-</span><span id="mi-chg" class="font-mono text-sm"></span><span id="mi-asof" class="text-[11px] text-slate-500"></span></div>
-            </div>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-wrap"><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mi-slot"></div><span class="text-[11px] text-slate-500">버튼을 고른 뒤 아래 표에서 지표를 누르면 그 차트에 표시됩니다</span></div>
             <div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mi-mode"></div><div class="inline-flex rounded-xl bg-slate-900 p-1 border border-terminal-border" id="mi-range"></div></div>
           </div>
-          <div class="relative"><svg id="mi-chart" viewBox="0 0 900 300" preserveAspectRatio="none" class="w-full h-[300px]"></svg><div id="mi-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"></div></div>
+          <div id="mi-span" class="text-[11px] text-slate-500"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div id="mi-panel" onclick="MI.slot=0;renderMacroInd()" class="rounded-xl border p-3 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600/25 text-blue-300">기본 지표</span><span id="mi-name" class="text-sm font-bold text-white">-</span><span id="mi-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
+              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mi-last" class="font-num text-xl font-bold text-white">-</span><span id="mi-chg" class="font-mono text-xs"></span><span id="mi-asof" class="text-[11px] text-slate-500"></span></div>
+              <div class="relative mt-2"><svg id="mi-chart" viewBox="0 0 600 300" preserveAspectRatio="none" class="w-full h-[260px]"></svg><div id="mi-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 whitespace-nowrap"></div></div>
+            </div>
+            <div id="mi2-panel" onclick="MI.slot=1;renderMacroInd()" class="rounded-xl border p-3 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">비교 지표</span><span id="mi2-name" class="text-sm font-bold text-white">-</span><span id="mi2-src" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400"></span></div>
+              <div class="flex items-baseline gap-3 mt-1 flex-wrap"><span id="mi2-last" class="font-num text-xl font-bold text-white">-</span><span id="mi2-chg" class="font-mono text-xs"></span><span id="mi2-asof" class="text-[11px] text-slate-500"></span></div>
+              <div class="relative mt-2"><svg id="mi2-chart" viewBox="0 0 600 300" preserveAspectRatio="none" class="w-full h-[260px]"></svg><div id="mi2-tip" class="hidden absolute pointer-events-none text-[11px] font-mono bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 whitespace-nowrap"></div></div>
+            </div>
+          </div>
         </div>
         <div class="bg-terminal-panel border border-terminal-border rounded-2xl overflow-hidden">
           <div class="overflow-x-auto tbl-freeze"><table class="w-full text-left text-xs whitespace-nowrap">
@@ -1700,7 +1718,7 @@
   }
 
   // ---------------------------------------------------------------- 01-5 Macro Market
-  let MACRO = null, macKey = 'WTI', macRange = '1Y', macMonths = 12;
+  let MACRO = null, macKey = 'WTI', macKey2 = null, macSlot = 0, macRange = '1Y', macMonths = 12;   // macSlot 0=기본 지표(왼쪽), 1=비교 지표(오른쪽)
   const MAC_RANGES = [['1M', 1], ['3M', 3], ['6M', 6], ['1Y', 12], ['3Y', 36], ['5Y', 60], ['10Y', 120], ['20Y', 240], ['30Y', 360]];
   // 차트 휠 줌: 아래로 스크롤 = 기간 늘림, 위로 = 기간 줄임 (오른쪽 끝=최신 고정)
   function wheelZoom(svg, get, set, minM, maxM, redraw) {
@@ -1712,6 +1730,7 @@
   }
   const spanTxt = m => m < 1 ? `${Math.max(1, Math.round(m * 30))}일` : m < 12 ? `${Math.round(m)}개월` : `${(m / 12).toFixed(m < 36 ? 1 : 0)}년`;
   const ZOOM_HINT = '<span class="text-[10px] text-slate-500">차트 위에서 스크롤 ↓ 기간 늘리기 · ↑ 줄이기</span>';
+  const MAC_FMT = {};
   async function renderMacro() {
     if (!MACRO) {
       $('mac-tbody').innerHTML = '<tr><td colspan="11" class="py-8 text-center text-slate-500">불러오는 중…</td></tr>';
@@ -1722,63 +1741,77 @@
     const fmtV = (x, v) => isNum(v) ? (x.kind === 'yield' ? v.toFixed(2) + '%' : x.kind === 'spread' ? (v * 100).toFixed(0) + 'bp' : x.kind === 'amount' ? '$' + v.toLocaleString('en-US', { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec }) + 'B' : v.toLocaleString('en-US', { minimumFractionDigits: x.dec, maximumFractionDigits: x.dec })) : '-';
     const isBp = x => x.kind === 'yield' || x.kind === 'spread';
     const isAmt = x => x.kind === 'amount';   // TGA 등 금액 지표: 기간 증감을 같은 단위($B)로
+    MAC_FMT.bp = isBp; MAC_FMT.amt = isAmt;
     const fmtC = (x, v) => { if (!isNum(v)) return '<span class="text-slate-600">-</span>';
       const col = v > 0 ? 'text-emerald-400' : v < 0 ? 'text-rose-400' : 'text-slate-400';
       return `<span class="font-mono ${col}">${v > 0 ? '+' : v < 0 ? '−' : ''}${isBp(x) ? Math.abs(v).toFixed(0) + 'bp' : isAmt(x) ? '$' + Math.abs(v).toFixed(0) + 'B' : Math.abs(v).toFixed(2) + '%'}</span>`; };
+    MAC_FMT.v = fmtV; MAC_FMT.c = fmtC;
     let lastGrp = '';
     $('mac-tbody').innerHTML = items.map(x => {
       const head = x.group !== lastGrp ? `<tr class="bg-slate-900/60"><td colspan="11" class="sticky-col py-1.5 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-wide">${esc(x.group)}</td></tr>` : '';
       lastGrp = x.group; const act = x.key === macKey;
       if (!isNum(x.last)) return head + `<tr><td class="sticky-col py-2.5 px-4 font-semibold text-slate-500">${esc(x.name)}</td><td colspan="10" class="py-2.5 px-3 text-[11px] text-amber-300/80">${esc(x.source || '데이터 없음')}</td></tr>`;
-      return head + `<tr onclick="macKey='${x.key}'; renderMacro()" class="cursor-pointer hover:bg-slate-800/60 ${act ? 'bg-blue-950/40' : ''}">
-        <td class="sticky-col py-2.5 px-4 font-semibold ${act ? 'text-blue-300' : 'text-white'}">${esc(x.name)} <span class="text-[10px] text-slate-500 font-normal">${esc(x.unit)}</span></td>
+      const act2 = x.key === macKey2;
+      return head + `<tr onclick="if(macSlot){macKey2='${x.key}'}else{macKey='${x.key}'}; renderMacro()" class="cursor-pointer hover:bg-slate-800/60 ${act ? 'bg-blue-950/40' : act2 ? 'bg-amber-950/30' : ''}">
+        <td class="sticky-col py-2.5 px-4 font-semibold ${act ? 'text-blue-300' : act2 ? 'text-amber-300' : 'text-white'}">${esc(x.name)} <span class="text-[10px] text-slate-500 font-normal">${esc(x.unit)}</span>${act ? ' <span class="text-[9px] px-1 rounded bg-blue-600/30 text-blue-300 font-normal">기본</span>' : ''}${act2 ? ' <span class="text-[9px] px-1 rounded bg-amber-500/25 text-amber-300 font-normal">비교</span>' : ''}</td>
         <td class="py-2.5 px-3 text-right font-num font-bold text-white">${fmtV(x, x.last)}</td>
         ${['r1D', 'r1W', 'r1M', 'r3M', 'r6M', 'r1Y', 'rYTD', 'r3Y'].map(k => `<td class="py-2.5 px-3 text-right">${fmtC(x, x.chg?.[k])}</td>`).join('')}
         <td class="py-2.5 px-4 text-right font-mono text-[10px] text-slate-500">${esc(x.asOf || '-')}</td></tr>`;
     }).join('');
     const x = items.find(i => i.key === macKey && i.hist) || items.find(i => i.hist); if (!x) return;
     macKey = x.key;
-    $('mac-name').textContent = x.name; $('mac-src').textContent = x.source || '';
-    $('mac-last').textContent = fmtV(x, x.last) + (isBp(x) || isAmt(x) ? '' : ' ' + x.unit);
-    $('mac-chg').innerHTML = `1D ${fmtC(x, x.chg?.r1D)} · 1M ${fmtC(x, x.chg?.r1M)} · YTD ${fmtC(x, x.chg?.rYTD)}`;
     const HS = x.histL || x.hist, maxM = Math.max(1, (Date.parse(x.hist.d[x.hist.d.length - 1]) - Date.parse(HS.d[0])) / (30.44 * 864e5));
     if (macMonths > maxM) macMonths = maxM;
     const months = macMonths;
-    $('mac-asof').innerHTML = `${esc(x.asOf)} 기준 · 표시 ${spanTxt(months)} ${ZOOM_HINT}`;
+    $('mac-slot').innerHTML = [['기본 지표', 0, 'bg-blue-600'], ['비교 지표', 1, 'bg-amber-500']].map(([l, k, c]) => `<button onclick="macSlot=${k};renderMacro()" class="px-3 py-1 rounded-lg text-xs font-semibold ${macSlot === k ? c + ' text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
+    $('mac-panel').className = `rounded-xl border p-3 cursor-pointer transition-colors ${macSlot === 0 ? 'border-blue-500/70 bg-blue-950/10' : 'border-slate-800'}`;
+    $('mac2-panel').className = `rounded-xl border p-3 cursor-pointer transition-colors ${macSlot === 1 ? 'border-amber-500/70 bg-amber-950/10' : 'border-slate-800'}`;
+    $('mac-asof').innerHTML = `${esc(x.asOf)} 기준 · 두 차트 모두 표시 ${spanTxt(months)} ${ZOOM_HINT}`;
     $('mac-range').innerHTML = MAC_RANGES.filter(([, m]) => m <= maxM * 1.08 || m <= 60).map(([k, m]) => `<button onclick="macRange='${k}'; macMonths=${m}; renderMacro()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === macRange && Math.abs(macMonths - m) < 0.01 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
-    const SRC = months > 60 && x.histL ? x.histL : x.hist;   // 5년 넘는 구간은 주간 이력
     $('mac-ma').innerHTML = maBarHtml('mac');
+    macDraw('mac', x, months, maxM);
+    const x2 = macKey2 && items.find(i => i.key === macKey2 && i.hist);
+    if (x2) macDraw('mac2', x2, months, maxM);
+    else { ['mac2-name', 'mac2-src', 'mac2-last', 'mac2-chg'].forEach(id => $(id).textContent = id === 'mac2-name' ? '선택 안 함' : ''); $('mac2-chart').innerHTML = `<text x="300" y="150" text-anchor="middle" fill="#64748b" font-size="13">위의 '비교 지표'를 누른 뒤 아래 표에서 지표를 고르세요</text>`; $('mac2-chart').onmousemove = null; $('mac2-chart').onwheel = null; }
+  }
+  function macDraw(pf, x, months, maxM) {   // 01-5 차트 하나 그리기 (pf: 'mac' 왼쪽 기본 / 'mac2' 오른쪽 비교)
+    const fmtV = MAC_FMT.v, fmtC = MAC_FMT.c, isBp = MAC_FMT.bp, isAmt = MAC_FMT.amt;
+    $(pf + '-name').textContent = x.name; $(pf + '-src').textContent = x.source || '';
+    $(pf + '-last').textContent = fmtV(x, x.last) + (isBp(x) || isAmt(x) ? '' : ' ' + x.unit);
+    $(pf + '-chg').innerHTML = `1D ${fmtC(x, x.chg?.r1D)} · 1M ${fmtC(x, x.chg?.r1M)} · YTD ${fmtC(x, x.chg?.rYTD)}`;
+    const SRC = months > 60 && x.histL ? x.histL : x.hist;   // 5년 넘는 구간은 주간 이력
     const R = resampleTF(SRC.d, [SRC.c], SRC === x.histL && maTf('mac') === 'D' ? 'W' : maTf('mac')), maL = maLines(R.s[0]);
     const end = new Date(R.d[R.d.length - 1] + 'T00:00:00Z'); end.setUTCMonth(end.getUTCMonth() - months);
     const st = end.toISOString().slice(0, 10);
     let i0 = R.d.findIndex(d => d >= st); if (i0 < 0) i0 = 0;
     const D = R.d.slice(i0), C = R.s[0].slice(i0), n = C.length;
     const maVis = maVisible(maL, i0, R.d.length - 1);
-    const W = 900, H = 300, pl = 58, pr = 10, pt = 10, pb = 24;
+    const W = 600, H = 300, pl = 58, pr = 10, pt = 10, pb = 24;
     let mn = Math.min(...C, ...maVis), mx = Math.max(...C, ...maVis); const pad = (mx - mn) * 0.06 || Math.abs(mx) * 0.01 || 1; mn -= pad; mx += pad;
     const X = k => pl + (W - pl - pr) * (n > 1 ? k / (n - 1) : 0), Y = v => pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn));
     const up = C[n - 1] >= C[0], col = up ? '#10b981' : '#f43f5e';
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => mn + (mx - mn) * f).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1e293b"/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" fill="#64748b" font-size="10">${fmtV(x, v)}</text>`).join('');
     const xt = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round((n - 1) * f)).map(k => `<text x="${X(k)}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10">${D[k].slice(2)}</text>`).join('');
     const line = C.map((v, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join('');
-    $('mac-chart').innerHTML = `<defs><linearGradient id="macg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${ticks}${xt}
-      <path d="${line}L${X(n - 1)},${H - pb}L${X(0)},${H - pb}Z" fill="url(#macg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.8"/>${maSvgPaths(maL, i0, R.d.length - 1, X, Y)}
-      <line id="mac-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/><circle id="mac-dot" r="3.5" fill="${col}" visibility="hidden"/>`;
-    const svg = $('mac-chart'), tip = $('mac-tip');
+    $(pf + '-chart').innerHTML = `<defs><linearGradient id="${pf}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${ticks}${xt}
+      <path d="${line}L${X(n - 1)},${H - pb}L${X(0)},${H - pb}Z" fill="url(#${pf}g)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.8"/>${maSvgPaths(maL, i0, R.d.length - 1, X, Y)}
+      <line id="${pf}-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/><circle id="${pf}-dot" r="3.5" fill="${col}" visibility="hidden"/>`;
+    const svg = $(pf + '-chart'), tip = $(pf + '-tip');
     svg.onmousemove = e => { const r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W;
       const k = Math.max(0, Math.min(n - 1, Math.round((fx - pl) / (W - pl - pr) * (n - 1))));
-      $('mac-cross').setAttribute('x1', X(k)); $('mac-cross').setAttribute('x2', X(k)); $('mac-cross').setAttribute('visibility', 'visible');
-      $('mac-dot').setAttribute('cx', X(k)); $('mac-dot').setAttribute('cy', Y(C[k])); $('mac-dot').setAttribute('visibility', 'visible');
+      $(pf + '-cross').setAttribute('x1', X(k)); $(pf + '-cross').setAttribute('x2', X(k)); $(pf + '-cross').setAttribute('visibility', 'visible');
+      $(pf + '-dot').setAttribute('cx', X(k)); $(pf + '-dot').setAttribute('cy', Y(C[k])); $(pf + '-dot').setAttribute('visibility', 'visible');
       const chg = isAmt(x) ? `${C[k] - C[0] >= 0 ? '+' : '−'}$${Math.abs(C[k] - C[0]).toFixed(0)}B` : isBp(x) ? `${((C[k] - C[0]) * 100 >= 0 ? '+' : '')}${((C[k] - C[0]) * 100).toFixed(0)}bp` : `${(C[k] / C[0] - 1) * 100 >= 0 ? '+' : ''}${((C[k] / C[0] - 1) * 100).toFixed(2)}%`;
       const maTxt = maL.map(l => isNum(l.v[i0 + k]) ? ` · <span style="color:${l.color}">MA${l.n} ${fmtV(x, l.v[i0 + k])}</span>` : '').join('');
       tip.innerHTML = `${D[k]} · <b>${fmtV(x, C[k])}</b> · 구간 ${chg}${maTxt}`; tip.classList.remove('hidden');
-      tip.style.left = Math.min(r.width - 380, Math.max(0, X(k) / W * r.width + 10)) + 'px'; tip.style.top = '8px'; };
-    svg.onmouseleave = () => { tip.classList.add('hidden'); $('mac-cross')?.setAttribute('visibility', 'hidden'); $('mac-dot')?.setAttribute('visibility', 'hidden'); };
+      tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(0, X(k) / W * r.width + 10)) + 'px'; tip.style.top = '8px'; };
+    svg.onmouseleave = () => { tip.classList.add('hidden'); $(pf + '-cross')?.setAttribute('visibility', 'hidden'); $(pf + '-dot')?.setAttribute('visibility', 'hidden'); };
+
     wheelZoom(svg, () => macMonths, v => { macMonths = v; macRange = ''; }, 0.5, maxM, renderMacro);
   }
 
   // ---------------------------------------------------------------- 01-6 Macro Indices (미국 경제지표)
-  const MI = { data: null, key: 'GDP', mode: 'c1', range: '5Y', months: 60, open: new Set(['GDP']) };
+  const MI = { data: null, key: 'GDP', key2: null, slot: 0, mode: 'c1', range: '5Y', months: 60, open: new Set(['GDP']) };   // slot 0=기본 지표(왼쪽), 1=비교 지표(오른쪽)
   const MI_FREQ = { M: ['MoM', 'YoY'], Q: ['QoQ 연율', 'YoY'], W: ['WoW', 'YoY'] };
   function miFlat() { const out = []; (MI.data?.groups || []).forEach(g => g.items.forEach(it => { out.push(it); (it.children || []).forEach(c => out.push(Object.assign(c, { parent: it.key, freq: it.freq }))); })); return out; }
   function miVal(x, v) { if (!isNum(v)) return '-'; const d = x.dec ?? 1; const t = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -1807,7 +1840,8 @@
       const [l1, l2] = MI_FREQ[x.freq] || ['전기', 'YoY'];
       const name = `<td class="sticky-col py-2.5 ${child ? 'pl-9' : 'px-4'} pr-4 ${child ? 'text-slate-300' : 'font-semibold'} ${act ? 'text-blue-300' : child ? '' : 'text-white'}">${hasK ? `<span class="inline-block w-3 text-slate-500">${open ? '▾' : '▸'}</span>` : child ? '' : '<span class="inline-block w-3"></span>'}${esc(x.name)} <span class="text-[10px] text-slate-500 font-normal">${esc(x.unit)}${child ? '' : ' · ' + l1 + '/' + l2}</span></td>`;
       if (!isNum(x.last)) return `<tr class="${child ? 'bg-slate-950/40' : ''}">${name}<td colspan="6" class="py-2.5 px-3 text-[11px] text-amber-300/80">데이터 없음 (${esc(x.src)} ${esc(x.sid)})</td></tr>`;
-      return `<tr onclick="miPick('${x.key}', ${hasK ? 1 : 0})" class="cursor-pointer hover:bg-slate-800/60 ${act ? 'bg-blue-950/40' : child ? 'bg-slate-950/40' : ''}">${name}
+      const act2 = x.key === MI.key2;
+      return `<tr onclick="miPick('${x.key}', ${hasK ? 1 : 0})" class="cursor-pointer hover:bg-slate-800/60 ${act ? 'bg-blue-950/40' : act2 ? 'bg-amber-950/30' : child ? 'bg-slate-950/40' : ''}">${name.replace('</td>', (act ? ' <span class="text-[9px] px-1 rounded bg-blue-600/30 text-blue-300 font-normal">기본</span>' : '') + (act2 ? ' <span class="text-[9px] px-1 rounded bg-amber-500/25 text-amber-300 font-normal">비교</span>' : '') + '</td>')}
         <td class="py-2.5 px-3 text-right font-num font-bold ${child ? 'text-slate-200' : 'text-white'}">${miVal(x, x.last)}${x.freq === 'W' && isNum(x.avg4) ? `<div class="text-[10px] font-normal text-slate-500">4주 평균 ${miVal(x, x.avg4)}</div>` : ''}</td>
         <td class="py-2.5 px-3 text-right">${miChgHtml(x, x.chg, 'c1')}</td><td class="py-2.5 px-3 text-right">${miChgHtml(x, x.yoy, 'cy')}</td>
         <td class="py-2.5 px-3 text-right opacity-70">${miChgHtml(x, x.prevChg, 'c1')}</td><td class="py-2.5 px-3 text-right opacity-70">${miChgHtml(x, x.prevYoy, 'cy')}</td>
@@ -1818,22 +1852,33 @@
     const x = all.find(i => i.key === MI.key && i.hist) || all.find(i => i.hist); if (!x) return;
     MI.key = x.key;
     const [l1, l2] = MI_FREQ[x.freq] || ['전기', 'YoY'];
-    $('mi-name').textContent = x.name; $('mi-src').textContent = `${x.src} ${x.sid}`;
-    $('mi-last').textContent = miVal(x, x.last) + (x.kind === 'rate' ? '' : ' ' + x.unit);
-    $('mi-chg').innerHTML = `${l1} ${miChgHtml(x, x.chg, 'c1')} · ${l2} ${miChgHtml(x, x.yoy, 'cy')}`;
+    $('mi-slot').innerHTML = [['기본 지표', 0, 'bg-blue-600'], ['비교 지표', 1, 'bg-amber-500']].map(([l, k, c]) => `<button onclick="MI.slot=${k};renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${MI.slot === k ? c + ' text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
+    $('mi-panel').className = `rounded-xl border p-3 cursor-pointer transition-colors ${MI.slot === 0 ? 'border-blue-500/70 bg-blue-950/10' : 'border-slate-800'}`;
+    $('mi2-panel').className = `rounded-xl border p-3 cursor-pointer transition-colors ${MI.slot === 1 ? 'border-amber-500/70 bg-amber-950/10' : 'border-slate-800'}`;
     const modes = [['level', '수준'], ['c1', l1], ['cy', l2]];
     $('mi-mode').innerHTML = modes.map(([k, l]) => `<button onclick="MI.mode='${k}';renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.mode ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${l}</button>`).join('');
     const miMax = Math.max(12, (Date.parse(x.hist.d[x.hist.d.length - 1]) - Date.parse(x.hist.d[0])) / (30.44 * 864e5)), miMin = x.freq === 'Q' ? 24 : x.freq === 'W' ? 3 : 12;
     if (MI.months > miMax) MI.months = miMax;
     $('mi-range').innerHTML = ['2Y', '5Y', '10Y', '20Y', '30Y'].filter(k => +k.replace('Y', '') * 12 <= miMax * 1.08 || k === '2Y').map(k => `<button onclick="MI.range='${k}';MI.months=${+k.replace('Y', '') * 12};renderMacroInd()" class="px-3 py-1 rounded-lg text-xs font-semibold ${k === MI.range && Math.abs(MI.months - +k.replace('Y', '') * 12) < 0.01 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">${k}</button>`).join('');
-    $('mi-asof').innerHTML = `${esc(miPeriod(x, x.asOf))} 기준 · 표시 ${spanTxt(MI.months)} ${ZOOM_HINT}`;
+    $('mi-span').innerHTML = `두 차트 모두 표시 ${spanTxt(MI.months)} · 전기 대비·전년 대비 이름은 기본 지표 주기 기준 ${ZOOM_HINT}`;
+    miDraw('mi', x, miMin, miMax);
+    const x2 = MI.key2 && all.find(i => i.key === MI.key2 && i.hist);
+    if (x2) miDraw('mi2', x2, miMin, miMax);
+    else { ['mi2-name', 'mi2-src', 'mi2-last', 'mi2-chg', 'mi2-asof'].forEach(id => $(id).textContent = id === 'mi2-name' ? '선택 안 함' : ''); $('mi2-chart').innerHTML = `<text x="300" y="150" text-anchor="middle" fill="#64748b" font-size="13">위의 '비교 지표'를 누른 뒤 아래 표에서 지표를 고르세요</text>`; $('mi2-chart').onmousemove = null; $('mi2-chart').onwheel = null; }
+  }
+  function miDraw(pf, x, miMin, miMax) {   // 01-6 차트 하나 그리기 (pf: 'mi' 왼쪽 기본 / 'mi2' 오른쪽 비교)
+    const [l1, l2] = MI_FREQ[x.freq] || ['전기', 'YoY'];
+    $(pf + '-asof').textContent = `${miPeriod(x, x.asOf)} 기준`;
+    $(pf + '-name').textContent = x.name; $(pf + '-src').textContent = `${x.src} ${x.sid}`;
+    $(pf + '-last').textContent = miVal(x, x.last) + (x.kind === 'rate' ? '' : ' ' + x.unit);
+    $(pf + '-chg').innerHTML = `${l1} ${miChgHtml(x, x.chg, 'c1')} · ${l2} ${miChgHtml(x, x.yoy, 'cy')}`;
     const st = new Date(Date.parse(x.hist.d[x.hist.d.length - 1]) - MI.months * 30.44 * 864e5).toISOString().slice(0, 10);
     const arr = MI.mode === 'level' ? x.hist.v : MI.mode === 'c1' ? x.hist.c1 : x.hist.cy;
     const pts = x.hist.d.map((d, i) => [d, arr[i]]).filter(p => p[0] >= st && isNum(p[1]));
-    const svg = $('mi-chart'), tip = $('mi-tip');
+    const svg = $(pf + '-chart'), tip = $(pf + '-tip');
     wheelZoom(svg, () => MI.months, v => { MI.months = v; MI.range = ''; }, miMin, miMax, renderMacroInd);
-    if (pts.length < 2) { svg.innerHTML = '<text x="450" y="150" text-anchor="middle" fill="#64748b" font-size="13">표시할 기간 데이터가 부족합니다</text>'; return; }
-    const W = 900, H = 300, pl = 62, pr = 10, pt = 10, pb = 24, n = pts.length, V = pts.map(p => p[1]);
+    if (pts.length < 2) { svg.innerHTML = '<text x="300" y="150" text-anchor="middle" fill="#64748b" font-size="13">표시할 기간 데이터가 부족합니다</text>'; return; }
+    const W = 600, H = 300, pl = 62, pr = 10, pt = 10, pb = 24, n = pts.length, V = pts.map(p => p[1]);
     const bars = MI.mode === 'c1';
     let mn = Math.min(...V, bars || MI.mode === 'cy' ? 0 : Infinity), mx = Math.max(...V, bars || MI.mode === 'cy' ? 0 : -Infinity);
     const pad = (mx - mn) * 0.08 || Math.abs(mx) * 0.02 || 1; mn -= pad; mx += pad;
@@ -1845,18 +1890,19 @@
     let body;
     if (bars) body = pts.map((p, k) => `<rect x="${(X(k) - bw * 0.38).toFixed(1)}" width="${Math.max(1, bw * 0.76).toFixed(1)}" y="${Math.min(Y(0), Y(p[1])).toFixed(1)}" height="${Math.abs(Y(p[1]) - Y(0)).toFixed(1)}" fill="${p[1] >= 0 ? '#10b981' : '#f43f5e'}" opacity="0.85"/>`).join('');
     else { const col = '#3b82f6', line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
-      body = `<defs><linearGradient id="mig" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${MI.mode === 'level' ? `<path d="${line}L${X(n - 1)},${H - pb}L${X(0)},${H - pb}Z" fill="url(#mig)"/>` : ''}<path d="${line}" fill="none" stroke="${col}" stroke-width="1.8"/>`; }
-    svg.innerHTML = ticks + xt + zero + body + `<line id="mi-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/>`;
+      body = `<defs><linearGradient id="${pf}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${MI.mode === 'level' ? `<path d="${line}L${X(n - 1)},${H - pb}L${X(0)},${H - pb}Z" fill="url(#${pf}g)"/>` : ''}<path d="${line}" fill="none" stroke="${col}" stroke-width="1.8"/>`; }
+    svg.innerHTML = ticks + xt + zero + body + `<line id="${pf}-cross" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/>`;
     svg.onmousemove = e => { const rc = svg.getBoundingClientRect(), fx = (e.clientX - rc.left) / rc.width * W;
       const k = Math.max(0, Math.min(n - 1, bars ? Math.floor((fx - pl) / bw) : Math.round((fx - pl) / (W - pl - pr) * (n - 1))));
-      const c = $('mi-cross'); c.setAttribute('x1', X(k)); c.setAttribute('x2', X(k)); c.setAttribute('visibility', 'visible');
+      const c = $(pf + '-cross'); c.setAttribute('x1', X(k)); c.setAttribute('x2', X(k)); c.setAttribute('visibility', 'visible');
       const i = x.hist.d.indexOf(pts[k][0]);
       tip.innerHTML = `${miPeriod(x, pts[k][0])} · <b>${miVal(x, x.hist.v[i])}</b> · ${l1} ${miChgTxt(x, x.hist.c1[i], 'c1') || '-'} · ${l2} ${miChgTxt(x, x.hist.cy[i], 'cy') || '-'}`;
-      tip.classList.remove('hidden'); tip.style.left = Math.min(rc.width - 360, Math.max(0, X(k) / W * rc.width + 10)) + 'px'; tip.style.top = '8px'; };
-    svg.onmouseleave = () => { tip.classList.add('hidden'); $('mi-cross')?.setAttribute('visibility', 'hidden'); };
+      tip.classList.remove('hidden'); tip.style.left = Math.min(rc.width - tip.offsetWidth - 4, Math.max(0, X(k) / W * rc.width + 10)) + 'px'; tip.style.top = '8px'; };
+    svg.onmouseleave = () => { tip.classList.add('hidden'); $(pf + '-cross')?.setAttribute('visibility', 'hidden'); };
+
     wheelZoom(svg, () => MI.months, v => { MI.months = v; MI.range = ''; }, miMin, miMax, renderMacroInd);
   }
-  function miPick(key, toggle) { if (toggle && MI.key === key) { MI.open.has(key) ? MI.open.delete(key) : MI.open.add(key); } else if (toggle) MI.open.add(key); MI.key = key; renderMacroInd(); }
+  function miPick(key, toggle) { const cur = MI.slot ? MI.key2 : MI.key; if (toggle && cur === key) { MI.open.has(key) ? MI.open.delete(key) : MI.open.add(key); } else if (toggle) MI.open.add(key); if (MI.slot) MI.key2 = key; else MI.key = key; renderMacroInd(); }
 
   MA_RENDER.mac = () => renderMacro();
   // ---------------------------------------------------------------- 04 통합 + 최적 포트폴리오
