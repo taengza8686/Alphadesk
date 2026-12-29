@@ -108,6 +108,46 @@ function pastedImages(cd) {
   return fs;
 }
 
+// 워드 등에서 글+그림을 함께 붙일 때: HTML 속 그림이 내 PC 임시파일(file://) 주소라 브라우저가 못 읽음 →
+// 같은 클립보드의 RTF에 들어 있는 그림 원본(\pngblip·\jpegblip 16진수)을 순서대로 꺼내 올리고, HTML의 그림 주소를 바꿔 끼운다.
+function rtfImages(rtf) {
+  const out = [];
+  if (!rtf) return out;
+  const re = /\\(pngblip|jpegblip)(?:[^{}]|\{[^{}]*\})*?([0-9a-fA-F]{2}[0-9a-fA-F\s]{200,})\}/g;
+  let m;
+  while ((m = re.exec(rtf)) && out.length < 40) {
+    const hex = m[2].replace(/\s+/g, ''); if (hex.length < 200) continue;
+    const u = new Uint8Array(hex.length >> 1);
+    for (let i = 0; i < u.length; i++) u[i] = parseInt(hex.substr(i * 2, 2), 16);
+    const png = m[1] === 'pngblip';
+    out.push(new File([u], `word-${out.length + 1}.${png ? 'png' : 'jpg'}`, { type: png ? 'image/png' : 'image/jpeg' }));
+  }
+  return out;
+}
+function b64File(mime, b64, i) {
+  const b = atob(b64); const u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k);
+  return new File([u], `pasted-${i + 1}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime });
+}
+async function pasteMixed(editor, upload, html, rtf, range) {
+  const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map(m => m[0]);
+  const fromRtf = rtfImages(rtf); let ri = 0, fail = 0;
+  const urls = [];
+  for (let i = 0; i < imgs.length; i++) {
+    const src = (imgs[i].match(/\ssrc\s*=\s*"([^"]*)"/i) || imgs[i].match(/\ssrc\s*=\s*'([^']*)'/i) || [])[1] || '';
+    let f = null;
+    const d = src.match(/^data:(image\/(?:png|jpe?g|gif|webp));base64,(.+)$/i);
+    if (d) { try { f = b64File(d[1].toLowerCase(), d[2], i); } catch (e) { f = null; } }
+    else if (/^file:/i.test(src) || !src) f = fromRtf[ri++] || null;
+    else { urls.push(src); continue; }                          // 웹 주소 그림은 그대로
+    if (!f) { urls.push(null); fail++; continue; }
+    try { urls.push(await upload(await compressImage(f))); } catch (e) { urls.push(null); fail++; }
+  }
+  let k = 0;
+  const out = html.replace(/<img\b[^>]*>/gi, () => { const u = urls[k++]; return u ? `<img src="${u}">` : ''; });
+  editor.chain().focus().insertContentAt(range, out).run();
+  if (fail) alert(`그림 ${fail}개를 가져오지 못했습니다. 워드에서 그 그림만 따로 복사해 붙여 주세요(브라우저가 워드의 임시 그림 파일을 직접 읽을 수 없는 경우).`);
+}
+
 async function uploadAndInsert(editor, upload, files, pos) {
   for (const f0 of files) {
     if (!/^image\//.test(f0.type)) continue;
@@ -827,7 +867,14 @@ export function create(el, opts = {}) {
     editorProps: {
       attributes: { class: 'ne-doc' },
       transformPastedHTML: cleanPastedHTML,
-      handlePaste: (view, e, slice) => { const fs = pastedImages(e.clipboardData); if (fs.length && opts.editable) { if (!upload) { alert('이미지를 올릴 권한이 없거나 편집기가 아직 준비되지 않았습니다(새로고침 후 다시 시도)'); return true; } uploadAndInsert(editor, upload, fs); return true; } if (opts.editable && opts.splitPaste !== false && !editor.isActive('codeBlock') && !editor.isActive('table') && slice && pasteLines(editor, slice)) return true; return false; },
+      handlePaste: (view, e, slice) => {
+        const cd = e.clipboardData, ph = (cd && cd.getData('text/html')) || '';
+        if (opts.editable && /<img\b[^>]*\ssrc\s*=\s*["']?(data:image|file:)/i.test(ph)) {   // 글+그림 혼합(워드·웹)
+          if (!upload) { alert('이미지를 올릴 권한이 없거나 편집기가 아직 준비되지 않았습니다(새로고침 후 다시 시도)'); return true; }
+          const { from, to } = view.state.selection;
+          pasteMixed(editor, upload, ph, cd.getData('text/rtf') || '', { from, to }); return true;
+        }
+        const fs = pastedImages(cd); if (fs.length && opts.editable) { if (!upload) { alert('이미지를 올릴 권한이 없거나 편집기가 아직 준비되지 않았습니다(새로고침 후 다시 시도)'); return true; } uploadAndInsert(editor, upload, fs); return true; } if (opts.editable && opts.splitPaste !== false && !editor.isActive('codeBlock') && !editor.isActive('table') && slice && pasteLines(editor, slice)) return true; return false; },
       handleDrop: (view, e) => { const fs = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length && upload && opts.editable) { const p = view.posAtCoords({ left: e.clientX, top: e.clientY }); uploadAndInsert(editor, upload, fs, p?.pos); return true; } return false; },
     },
     onUpdate: ({ editor }) => opts.onUpdate && opts.onUpdate(editor),
