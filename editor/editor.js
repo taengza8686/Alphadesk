@@ -89,10 +89,25 @@ async function compressImage(file) {
     const s = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    let blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    if (blob && blob.size > 1800000) blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.6));   // 서버 한도(약 1.9MB) 안으로
     return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
   } catch (e) { return file; }
 }
+// 붙여넣은 그림 찾기: 파일 목록이 비어 있어도 항목(items)이나 HTML 속 base64 그림(data:image)까지 확인
+function pastedImages(cd) {
+  if (!cd) return [];
+  let fs = [...(cd.files || [])].filter(f => f.type.startsWith('image/'));
+  if (!fs.length) fs = [...(cd.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if (!fs.length) {
+    const h = cd.getData && cd.getData('text/html') || '';
+    [...h.matchAll(/<img[^>]+src="data:(image\/(?:png|jpe?g|gif|webp));base64,([^"]+)"/gi)].slice(0, 10).forEach((m, i) => {
+      try { const b = atob(m[2]); const u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); fs.push(new File([u], `pasted-${i + 1}.${m[1].split('/')[1].replace('jpeg', 'jpg')}`, { type: m[1] })); } catch (e) { /* 깨진 그림은 건너뜀 */ }
+    });
+  }
+  return fs;
+}
+
 async function uploadAndInsert(editor, upload, files, pos) {
   for (const f0 of files) {
     if (!/^image\//.test(f0.type)) continue;
@@ -102,7 +117,7 @@ async function uploadAndInsert(editor, upload, files, pos) {
       if (!url) continue;
       const ch = editor.chain().focus();
       (pos != null ? ch.insertContentAt(pos, { type: 'image', attrs: { src: url } }) : ch.setImage({ src: url })).run();
-    } catch (e) { alert('이미지 업로드 실패: ' + (e.message || e)); }
+    } catch (e) { alert('이미지 업로드 실패: ' + (e.message || e) + (f.size ? ` (파일 ${(f.size / 1e6).toFixed(2)}MB)` : '')); }
   }
 }
 function pickImage(editor, upload) {
@@ -812,7 +827,7 @@ export function create(el, opts = {}) {
     editorProps: {
       attributes: { class: 'ne-doc' },
       transformPastedHTML: cleanPastedHTML,
-      handlePaste: (view, e, slice) => { const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length && upload && opts.editable) { uploadAndInsert(editor, upload, fs); return true; } if (opts.editable && opts.splitPaste !== false && !editor.isActive('codeBlock') && !editor.isActive('table') && slice && pasteLines(editor, slice)) return true; return false; },
+      handlePaste: (view, e, slice) => { const fs = pastedImages(e.clipboardData); if (fs.length && opts.editable) { if (!upload) { alert('이미지를 올릴 권한이 없거나 편집기가 아직 준비되지 않았습니다(새로고침 후 다시 시도)'); return true; } uploadAndInsert(editor, upload, fs); return true; } if (opts.editable && opts.splitPaste !== false && !editor.isActive('codeBlock') && !editor.isActive('table') && slice && pasteLines(editor, slice)) return true; return false; },
       handleDrop: (view, e) => { const fs = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length && upload && opts.editable) { const p = view.posAtCoords({ left: e.clientX, top: e.clientY }); uploadAndInsert(editor, upload, fs, p?.pos); return true; } return false; },
     },
     onUpdate: ({ editor }) => opts.onUpdate && opts.onUpdate(editor),
