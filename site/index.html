@@ -3283,12 +3283,12 @@
     const bw = betaParts.reduce((a, x) => a + x.w, 0);
     const wBeta = bw > 0 ? betaParts.reduce((a, x) => a + x.w * x.b, 0) / bw : null;
 
-    $('port-kpi-return').textContent = fmtPct(portRet);
+    $('port-kpi-return').textContent = fmtPct(portRet, 2);
     $('port-kpi-return').className = `font-num text-2xl font-bold mt-1 ${(portRet ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
     $('port-kpi-period-sub').textContent = res ? `${res.dates[0]} ~ ${res.dates[res.dates.length - 1]} (${PERIOD_LABEL[periodKey]})` : '-';
-    $('port-kpi-alpha').textContent = isNum(alpha) ? `${alpha >= 0 ? '+' : ''}${alpha.toFixed(1)}%p` : '-';
+    $('port-kpi-alpha').textContent = isNum(alpha) ? `${alpha >= 0 ? '+' : ''}${alpha.toFixed(2)}%p` : '-';
     $('port-kpi-alpha').className = `font-num text-2xl font-bold mt-1 ${(alpha ?? 0) >= 0 ? 'text-blue-400' : 'text-rose-400'}`;
-    $('port-kpi-bm-sub').textContent = `${bm.name || bmKey} (${fmtPct(bmRet)}) 대비`;
+    $('port-kpi-bm-sub').textContent = `${bm.name || bmKey} (${fmtPct(bmRet, 2)}) 대비`;
     $('port-kpi-beta').textContent = isNum(wBeta) ? wBeta.toFixed(2) : '-';
     $('port-kpi-weight').textContent = `${totalWeight.toFixed(1)}%`;
     const warn = $('port-kpi-weight-warn');
